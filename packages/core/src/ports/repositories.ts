@@ -4,7 +4,7 @@ import type { Note } from "../domain/note";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
 import type { LinkedIdentity } from "../domain/identity";
-import type { GitHubConnection, TrackedRepo } from "../domain/github";
+import type { GitHubConnection, Issue, IssueState, PullRequest, PullRequestState, TrackedRepo } from "../domain/github";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
 
@@ -72,6 +72,8 @@ export interface TaskRepository {
   list(owner: UserId, filter: TaskFilter, page: PageRequest): Promise<Page<Task>>;
   save(task: Task): Promise<void>;
   delete(owner: UserId, id: TaskId): Promise<void>;
+  /** The task made from a GitHub issue, identified by "owner/name#number". */
+  findByGitHubIssue(owner: UserId, ref: string): Promise<Task | null>;
 }
 
 export interface NoteFilter {
@@ -105,4 +107,20 @@ export interface TrackedRepoRepository {
   findByGitHubId(owner: UserId, githubId: string): Promise<TrackedRepo | null>;
   save(repo: TrackedRepo): Promise<void>;
   delete(owner: UserId, id: TrackedRepoId): Promise<void>;
+}
+
+export interface CodeFilter<S extends string> {
+  repositoryId?: TrackedRepoId;
+  projectId?: ProjectId;
+  state?: S[];
+}
+
+/** Pull requests and issues copied from GitHub. Rows belong to a tracked repository and leave with it. */
+export interface GitHubDataRepository {
+  upsertPullRequests(repositoryId: TrackedRepoId, items: Omit<PullRequest, "id" | "repositoryId" | "repoFullName" | "projectId">[]): Promise<void>;
+  upsertIssues(repositoryId: TrackedRepoId, items: Omit<Issue, "id" | "repositoryId" | "repoFullName" | "projectId">[]): Promise<void>;
+  /** Most recently changed first. */
+  listPullRequests(owner: UserId, filter: CodeFilter<PullRequestState>, limit: number): Promise<PullRequest[]>;
+  listIssues(owner: UserId, filter: CodeFilter<IssueState>, limit: number): Promise<Issue[]>;
+  findIssue(owner: UserId, id: string): Promise<Issue | null>;
 }

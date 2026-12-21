@@ -29,6 +29,10 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `POST /github/repositories` | angemeldet | `{connectionId, fullNames[]}` (höchstens 50, je `owner/name`, bei GitHub geprüft); bereits gewählte bleiben |
 | `PATCH /github/repositories/{id}` | angemeldet | `{projectId}` einem Projekt zuordnen oder `null` zum Lösen |
 | `DELETE /github/repositories/{id}` | angemeldet | nicht mehr verfolgen |
+| `POST /github/repositories/{id}/sync` | angemeldet | holt Pull Requests und Issues eines Repositories; Antwort `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; Fehler sind `409` (Token oder Repository) oder `502` und werden als `syncError` gespeichert |
+| `GET /github/pull-requests?repo=&project=&state=&limit=` | angemeldet | kopierte Pull Requests, neueste zuerst; `state` ist eine Kommaliste aus `open`, `closed`, `merged`; `limit` höchstens 500 |
+| `GET /github/issues?repo=&project=&state=&limit=` | angemeldet | kopierte Issues, gleiche Filter; `state` ist `open` und/oder `closed` |
+| `POST /github/issues/{id}/task` | angemeldet | legt aus dem Issue eine Aufgabe an (`201`, `{task, created: true}`); gibt es schon eine `200` und `created: false`; `422`, wenn das Repository kein Projekt hat |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | nur Setup-Modus | Assistent (Header `X-Setup-Token`) |
 
 Außerhalb von `/api/v1`: `GET /healthz` (Prozess läuft), `GET /readyz` (Datenbank erreichbar), `GET /config.json` (Laufzeit-Konfiguration der Web-App).

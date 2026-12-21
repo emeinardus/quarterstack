@@ -2,7 +2,10 @@
 
 /** Everything that does not have a tab of its own. */
 export function More() {
-  const items = [{ href: "/github", title: "GitHub", text: "Konten verbinden, Repositories wählen, Projekten zuordnen" }];
+  const items = [
+    { href: "/github/activity", title: "Code", text: "Pull Requests und Issues deiner Repositories" },
+    { href: "/github", title: "GitHub", text: "Konten verbinden, Repositories wählen, Projekten zuordnen" },
+  ];
   return (
     <div className="stack">
       <h1>Mehr</h1>

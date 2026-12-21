@@ -41,6 +41,12 @@ class FakeClient implements GitHubClient {
   async listRepositories(token: string) {
     return { items: this.account(token).repos, truncated: false };
   }
+  async listPullRequests() {
+    return { items: [], truncated: false };
+  }
+  async listIssues() {
+    return { items: [], truncated: false };
+  }
   async getRepository(token: string, fullName: string) {
     return this.account(token).repos.find((r) => r.fullName === fullName) ?? null;
   }

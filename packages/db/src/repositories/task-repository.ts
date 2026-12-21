@@ -42,6 +42,11 @@ export class SqlTaskRepository implements TaskRepository {
     await this.db.kysely.insertInto("tasks").values(row).onConflict((oc) => oc.column("id").doUpdateSet(changes)).execute();
   }
 
+  async findByGitHubIssue(owner: UserId, ref: string): Promise<Task | null> {
+    const row = await this.db.kysely.selectFrom("tasks").selectAll().where("owner_id", "=", owner).where("github_issue_id", "=", ref).executeTakeFirst();
+    return row ? toTask(row) : null;
+  }
+
   async delete(owner: UserId, id: TaskId): Promise<void> {
     await this.db.kysely.deleteFrom("tasks").where("owner_id", "=", owner).where("id", "=", id).execute();
   }

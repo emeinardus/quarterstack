@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { GitHubConnection, GitHubConnectionInfo, TrackedRepo } from "../domain/github";
 import { ulid, type GitHubConnectionId, type ProjectId, type TrackedRepoId, type UserId } from "../domain/ids";
-import { DomainError, invalid, notFound, upstream } from "../errors";
-import { GitHubTokenRejected, type GitHubClient, type RemoteRepo } from "../ports/github";
+import { invalid, notFound } from "../errors";
+import type { GitHubClient, RemoteRepo } from "../ports/github";
 import type { Clock, Crypto } from "../ports/infrastructure";
+import { GitHubAccess } from "./github-access";
 import type { GitHubConnectionRepository, ProjectRepository, TrackedRepoFilter, TrackedRepoRepository } from "../ports/repositories";
 
 export const MAX_SELECT_AT_ONCE = 50;
@@ -23,7 +24,11 @@ export class GitHubService {
     private readonly client: GitHubClient,
     private readonly crypto: Crypto,
     private readonly clock: Clock,
-  ) {}
+  ) {
+    this.access = new GitHubAccess(crypto, clock);
+  }
+
+  private readonly access: GitHubAccess;
 
   async listConnections(owner: UserId): Promise<GitHubConnectionInfo[]> {
     return (await this.connections.list(owner)).map((c) => this.info(c));
@@ -34,7 +39,7 @@ export class GitHubService {
    * The token is checked against GitHub first, so a bad token is never saved.
    */
   async connect(owner: UserId, input: { token: string; scopes: string; expiresInSeconds?: number | null }): Promise<GitHubConnectionInfo> {
-    const viewer = await this.call(() => this.client.viewer(input.token));
+    const viewer = await this.access.call(() => this.client.viewer(input.token));
     const now = this.clock.now();
     const existing = await this.connections.findByGitHubUser(owner, viewer.id);
     const connection: GitHubConnection = {
@@ -62,7 +67,7 @@ export class GitHubService {
   async available(owner: UserId, id: GitHubConnectionId): Promise<{ items: AvailableRepo[]; truncated: boolean }> {
     const connection = await this.requireConnection(owner, id);
     const [remote, tracked] = await Promise.all([
-      this.call(() => this.client.listRepositories(this.token(connection))),
+      this.access.call(() => this.client.listRepositories(this.access.token(connection))),
       this.repos.list(owner, { connectionId: id }),
     ]);
     const byGitHubId = new Map(tracked.map((t) => [t.githubId, t.id]));
@@ -76,10 +81,10 @@ export class GitHubService {
     if (names.length > MAX_SELECT_AT_ONCE) throw invalid("fullNames", `at most ${MAX_SELECT_AT_ONCE} repositories at once`);
     for (const n of names) if (!FULL_NAME.test(n)) throw invalid("fullNames", `"${n.slice(0, 60)}" is not a repository name (owner/name)`);
     const connection = await this.requireConnection(owner, id);
-    const token = this.token(connection);
+    const token = this.access.token(connection);
     const result: TrackedRepo[] = [];
     for (const name of names) {
-      const remote = await this.call(() => this.client.getRepository(token, name));
+      const remote = await this.access.call(() => this.client.getRepository(token, name));
       if (!remote) throw invalid("fullNames", `${name} does not exist or this account cannot see it`);
       const existing = await this.repos.findByGitHubId(owner, remote.id);
       if (existing) {
@@ -99,6 +104,8 @@ export class GitHubService {
         archived: remote.archived,
         defaultBranch: remote.defaultBranch,
         projectId: null,
+        syncedAt: null,
+        syncError: null,
         createdAt: now,
       };
       await this.repos.save(repo);
@@ -126,7 +133,7 @@ export class GitHubService {
   }
 
   private info(c: GitHubConnection): GitHubConnectionInfo {
-    return { id: c.id, login: c.login, scopes: c.scopes, expired: !!c.expiresAt && c.expiresAt <= this.clock.now(), createdAt: c.createdAt };
+    return { id: c.id, login: c.login, scopes: c.scopes, expired: this.access.expired(c), createdAt: c.createdAt };
   }
 
   private async requireConnection(owner: UserId, id: GitHubConnectionId): Promise<GitHubConnection> {
@@ -139,21 +146,5 @@ export class GitHubService {
     const r = await this.repos.findById(owner, id);
     if (!r) throw notFound("repository");
     return r;
-  }
-
-  /** The decrypted token, only ever handed to the client port. */
-  private token(c: GitHubConnection): string {
-    if (c.expiresAt && c.expiresAt <= this.clock.now()) throw new DomainError("conflict", "the GitHub token has expired, connect the account again");
-    return this.crypto.decrypt(c.token);
-  }
-
-  private async call<T>(fn: () => Promise<T>): Promise<T> {
-    try {
-      return await fn();
-    } catch (err) {
-      if (err instanceof GitHubTokenRejected) throw new DomainError("conflict", "GitHub rejected the token, connect the account again");
-      if (err instanceof DomainError) throw err;
-      throw upstream("GitHub could not be reached");
-    }
   }
 }

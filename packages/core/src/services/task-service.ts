@@ -14,6 +14,8 @@ export interface TaskInput {
   status?: TaskStatus;
   priority?: TaskPriority;
   dueDate?: string | null;
+  /** Set when the task was made from a GitHub issue ("owner/name#12"). */
+  githubIssueId?: string | null;
 }
 
 export class TaskService {
@@ -37,7 +39,7 @@ export class TaskService {
       status: input.status ?? "open",
       priority: input.priority ?? "medium",
       dueDate: input.dueDate ?? null,
-      githubIssueId: null,
+      githubIssueId: input.githubIssueId ?? null,
       createdAt: now,
       updatedAt: now,
     };
@@ -63,6 +65,11 @@ export class TaskService {
     await this.tasks.save(updated);
     await this.reindex(updated);
     return updated;
+  }
+
+  /** The task made from a GitHub issue ("owner/name#12"), if any. */
+  findByGitHubIssue(owner: UserId, ref: string): Promise<Task | null> {
+    return this.tasks.findByGitHubIssue(owner, ref);
   }
 
   async get(owner: UserId, id: TaskId): Promise<Task> {

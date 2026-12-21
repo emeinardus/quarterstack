@@ -117,7 +117,44 @@ export interface GitHubRepositoriesTable {
   archived: number;
   default_branch: string;
   project_id: string | null;
+  synced_at: Timestamp | null;
+  sync_error: string | null;
   created_at: Timestamp;
+}
+
+export interface GitHubPullRequestsTable {
+  id: string;
+  repository_id: string;
+  number: number;
+  title: string;
+  author: string | null;
+  state: string;
+  draft: number;
+  head_ref: string;
+  base_ref: string;
+  head_sha: string;
+  url: string;
+  assignees: string;
+  labels: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+  closed_at: Timestamp | null;
+  merged_at: Timestamp | null;
+}
+
+export interface GitHubIssuesTable {
+  id: string;
+  repository_id: string;
+  number: number;
+  title: string;
+  author: string | null;
+  state: string;
+  url: string;
+  assignees: string;
+  labels: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+  closed_at: Timestamp | null;
 }
 
 export interface ConfigAuditTable {
@@ -138,6 +175,8 @@ export interface Database {
   search_index: SearchIndexTable;
   github_connections: GitHubConnectionsTable;
   github_repositories: GitHubRepositoriesTable;
+  github_pull_requests: GitHubPullRequestsTable;
+  github_issues: GitHubIssuesTable;
   config_audit: ConfigAuditTable;
   identities: IdentitiesTable;
 }

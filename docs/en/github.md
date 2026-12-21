@@ -30,12 +30,26 @@ Web app: *More → GitHub*.
 
 **More than one account** (for example private and an organization's): connect each one in turn. GitHub always connects the account that is signed in at github.com at that moment, so switch accounts there first. Connecting the same account again replaces its token instead of adding a second entry.
 
+## 4. Pull requests and issues
+
+Web app: *More → Code* (`/github/activity`).
+
+- **Refresh.** *Refresh* fetches pull requests and issues of the selected repositories from GitHub, one repository at a time. After you select new repositories this happens automatically.
+- **Incremental.** After the first sync only what changed since the last one is fetched (with 5 minutes of overlap). The first sync copies up to 500 most recently changed pull requests and 500 issues per repository; if there are more, the sync is marked as cut off (`truncated`). Newer changes are always fetched first.
+- **Filter.** *Pull Requests* / *Issues* tabs, by repository, and *Only open*.
+- **Issue → task.** *As task* creates a task from an issue in the project of its repository (assign the repository to a project first). The task links back to the issue. Pressing it again does not create a second task.
+- **Last sync.** Each repository shows when it was last fetched. If a fetch failed, the reason is shown there; the next successful one clears it. Messages never contain the token.
+- **Not live yet.** Data is only as fresh as the last refresh. Webhooks and automatic refreshing follow in a later version.
+
+Pull requests are *open*, *closed* or *merged*; drafts are marked. Issues do not include pull requests.
+
 ## What is stored, and where
 
 - The token is encrypted with `ENCRYPTION_KEY` (AES-256-GCM) before it is saved. It is never returned by the API, never shown in the web app and never written to logs.
 - It is decrypted only for the moment a request to GitHub is made.
 - *Disconnect* deletes it. To also withdraw the permission at GitHub, remove the app under *GitHub → Settings → Applications*.
 - Per repository Quarterdeck stores the name, owner, visibility (private or public), archived flag and default branch, plus your project assignment.
+- Per pull request and issue: number, title, author name, state, branch names (pull requests), labels, assignee names, link and dates. **Not** stored: descriptions, comments, diffs or code. Removing a repository or disconnecting the account deletes its copied pull requests and issues.
 
 ## GitHub Enterprise Server
 
@@ -48,6 +62,7 @@ Set `GITHUB_URL` (web address) and `GITHUB_API_URL` (usually `<address>/api/v3`)
 | GitHub rejected the token, connect the account again | The token was revoked or is no longer valid. Use *Connect with GitHub* again. |
 | The GitHub token has expired | GitHub told Quarterdeck when the token ends (typical for GitHub Apps). Connect again. |
 | GitHub refused the request (rate limit reached) | Wait a little and retry. |
+| the repository no longer exists or this account lost access to it | Renamed, deleted or access lost. Remove it, or select it again under its new name. |
 | GitHub could not be reached | Network problem or wrong `GITHUB_API_URL`. |
 | state mismatch | The sign-in took longer than 10 minutes or was started in another browser. Start again. |
 

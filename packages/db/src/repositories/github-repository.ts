@@ -90,6 +90,8 @@ export class SqlTrackedRepoRepository implements TrackedRepoRepository {
       archived: r.archived ? 1 : 0,
       default_branch: r.defaultBranch,
       project_id: r.projectId,
+      synced_at: r.syncedAt ? this.db.ts(r.syncedAt) : null,
+      sync_error: r.syncError,
       created_at: this.db.ts(r.createdAt),
     };
     const { id: _id, owner_id: _o, created_at: _c, ...changes } = row;
@@ -128,6 +130,8 @@ function toRepo(r: Selectable<GitHubRepositoriesTable>): TrackedRepo {
     archived: Number(r.archived) === 1,
     defaultBranch: r.default_branch,
     projectId: r.project_id as ProjectId | null,
+    syncedAt: r.synced_at ? toDate(r.synced_at) : null,
+    syncError: r.sync_error,
     createdAt: toDate(r.created_at),
   };
 }

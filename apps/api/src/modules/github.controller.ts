@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomUUID } from "node:crypto";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from "@nestjs/common";
-import { DomainError, type GitHubConnectionId, type GitHubService, type ProjectId, type TrackedRepoId } from "@quarterdeck/core";
+import { DomainError, type GitHubConnectionId, type GitHubDataService, type GitHubService, type IssueState, type ProjectId, type PullRequestState, type TrackedRepoId } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { FLOW_COOKIE, sealFlow } from "../auth/flow-cookie";
@@ -9,7 +9,7 @@ import type { GitHubConnectFlow } from "../github/connect-flow";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import type { CookiePolicy } from "../http/cookies";
 import { parse } from "../http/validate";
-import { COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_SETTINGS, SIGNIN_SETTINGS } from "../tokens";
+import { COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, SIGNIN_SETTINGS } from "../tokens";
 import { safeRedirect, type SigninSettings } from "./external-auth.controller";
 
 export interface GitHubSettings {
@@ -19,6 +19,11 @@ export interface GitHubSettings {
   scopes: string;
 }
 
+const only = <T extends string>(csv: string | undefined, allowed: readonly T[]): T[] | undefined =>
+  csv ? csv.split(",").filter((s): s is T => (allowed as readonly string[]).includes(s)) : undefined;
+const PR_STATES = ["open", "closed", "merged"] as const satisfies readonly PullRequestState[];
+const ISSUE_STATES = ["open", "closed"] as const satisfies readonly IssueState[];
+
 const SelectBody = z.object({ connectionId: z.string().min(1), fullNames: z.array(z.string().max(200)).max(50) });
 const LinkBody = z.object({ projectId: z.string().min(1).nullable() });
 
@@ -27,6 +32,7 @@ const LinkBody = z.object({ projectId: z.string().min(1).nullable() });
 export class GitHubController {
   constructor(
     @Inject(GITHUB) private readonly github: GitHubService,
+    @Inject(GITHUB_DATA) private readonly data: GitHubDataService,
     @Inject(GITHUB_CONNECT) private readonly connect: GitHubConnectFlow | null,
     @Inject(GITHUB_SETTINGS) private readonly settings: GitHubSettings,
     @Inject(SIGNIN_SETTINGS) private readonly signin: SigninSettings,
@@ -81,5 +87,31 @@ export class GitHubController {
   @HttpCode(204)
   async unselect(@Req() req: AuthedRequest, @Param("id") id: string) {
     await this.github.unselect(currentUser(req).id, id as TrackedRepoId);
+  }
+
+  /** Fetches what changed on GitHub since the last time. One repository per request, so it stays short. */
+  @Post("repositories/:id/sync")
+  sync(@Req() req: AuthedRequest, @Param("id") id: string) {
+    return this.data.sync(currentUser(req).id, id as TrackedRepoId);
+  }
+
+  @Get("pull-requests")
+  async pullRequests(@Req() req: AuthedRequest, @Query("repo") repo?: string, @Query("project") project?: string, @Query("state") state?: string, @Query("limit") limit?: string) {
+    const items = await this.data.pullRequests(currentUser(req).id, { repositoryId: repo as TrackedRepoId | undefined, projectId: project as ProjectId | undefined, state: only<PullRequestState>(state, PR_STATES) }, Number(limit ?? 100));
+    return { items };
+  }
+
+  @Get("issues")
+  async issues(@Req() req: AuthedRequest, @Query("repo") repo?: string, @Query("project") project?: string, @Query("state") state?: string, @Query("limit") limit?: string) {
+    const items = await this.data.issues(currentUser(req).id, { repositoryId: repo as TrackedRepoId | undefined, projectId: project as ProjectId | undefined, state: only<IssueState>(state, ISSUE_STATES) }, Number(limit ?? 100));
+    return { items };
+  }
+
+  /** Makes a task in the repository's project; asking again returns the same task (200 instead of 201). */
+  @Post("issues/:id/task")
+  async issueToTask(@Req() req: AuthedRequest, @Param("id") id: string, @Res({ passthrough: true }) res: Response) {
+    const r = await this.data.issueToTask(currentUser(req).id, id);
+    res.status(r.created ? 201 : 200);
+    return r;
   }
 }

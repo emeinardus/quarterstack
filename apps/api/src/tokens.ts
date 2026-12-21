@@ -13,5 +13,6 @@ export const LOGIN_PROVIDERS = Symbol("LOGIN_PROVIDERS");
 export const SIGNIN_SETTINGS = Symbol("SIGNIN_SETTINGS");
 export const LOCAL_ENABLED = Symbol("LOCAL_ENABLED");
 export const GITHUB = Symbol("GITHUB");
+export const GITHUB_DATA = Symbol("GITHUB_DATA");
 export const GITHUB_CONNECT = Symbol("GITHUB_CONNECT");
 export const GITHUB_SETTINGS = Symbol("GITHUB_SETTINGS");

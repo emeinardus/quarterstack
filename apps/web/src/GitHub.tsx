@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useState } from "react";
-import { api, errorText, type GitHubConnection, type GitHubStatus, type Page, type Project, type RemoteRepo, type TrackedRepo } from "./api";
+import { api, errorText, formatTimestamp, type GitHubConnection, type GitHubStatus, type Page, type Project, type RemoteRepo, type TrackedRepo } from "./api";
 import { filterRepos, groupByOwner } from "./githubRepos";
 
 const MAX_AT_ONCE = 50;
@@ -11,6 +11,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
   const [tracked, setTracked] = useState<TrackedRepo[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [picking, setPicking] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(() => {
     const q = new URLSearchParams(location.search);
     if (q.get("github") === "connected") return { ok: true, text: "GitHub-Konto verbunden." };
@@ -35,6 +36,16 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** One request per repository keeps each one short; failures are kept on the repository and shown in the list. */
+  async function syncAll(ids: string[]) {
+    for (let i = 0; i < ids.length; i++) {
+      setProgress(`Hole Pull Requests und Issues … ${i + 1} von ${ids.length}`);
+      await api(apiUrl, `/v1/github/repositories/${ids[i]}/sync`, { method: "POST" }).catch(() => undefined);
+    }
+    setProgress(null);
+    await load();
+  }
+
   async function run(fn: () => Promise<unknown>) {
     setNotice(null);
     try {
@@ -58,6 +69,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
   return (
     <div className="stack">
       <h1>GitHub</h1>
+      {progress && <div className="chip" role="status">{progress}</div>}
       {notice && <div className={notice.ok ? "chip ok" : "error"} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
 
       {!status.configured && (
@@ -92,9 +104,10 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
                   <Picker
                     apiUrl={apiUrl}
                     connection={c}
-                    onDone={async () => {
+                    onDone={async (addedIds) => {
                       setPicking(null);
                       await load();
+                      if (addedIds.length) await syncAll(addedIds);
                     }}
                     onError={(text) => setNotice({ ok: false, text })}
                   />
@@ -112,7 +125,10 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
       )}
 
       <section className="stack" aria-label="Ausgewählte Repositories">
-        <h2 style={{ margin: 0 }}>Ausgewählte Repositories</h2>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <h2 style={{ margin: 0 }}>Ausgewählte Repositories</h2>
+          {tracked.length > 0 && <a className="btn" href="/github/activity">Pull Requests und Issues</a>}
+        </div>
         <div className="card">
           {tracked.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>Noch keine Repositories ausgewählt.</p>}
           {tracked.map((r) => (
@@ -123,7 +139,9 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
                   {r.private && <span className="chip">privat</span>}
                   {r.archived && <span className="chip warn">archiviert</span>}
                   <span>{connectionOf(r.connectionId)?.login}</span>
+                  <span>{r.syncedAt ? `· aktualisiert ${formatTimestamp(r.syncedAt)}` : "· noch nicht abgerufen"}</span>
                 </div>
+                {r.syncError && <div className="small" style={{ color: "#f0bd98" }}>Letzter Abruf fehlgeschlagen: {r.syncError}</div>}
               </div>
               <div className="row">
                 <select
@@ -145,7 +163,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
   );
 }
 
-function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; connection: GitHubConnection; onDone: () => Promise<void>; onError: (text: string) => void }) {
+function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; connection: GitHubConnection; onDone: (addedIds: string[]) => Promise<void>; onError: (text: string) => void }) {
   const [repos, setRepos] = useState<RemoteRepo[] | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [query, setQuery] = useState("");
@@ -173,8 +191,8 @@ function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; conne
   async function save() {
     setBusy(true);
     try {
-      await api(apiUrl, "/v1/github/repositories", { method: "POST", json: { connectionId: connection.id, fullNames: [...chosen] } });
-      await onDone();
+      const r = await api<{ items: { id: string }[] }>(apiUrl, "/v1/github/repositories", { method: "POST", json: { connectionId: connection.id, fullNames: [...chosen] } });
+      await onDone(r.items.map((x) => x.id));
     } catch (e) {
       onError(errorText(e));
       setBusy(false);
@@ -210,7 +228,7 @@ function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; conne
       </div>
       <div className="row">
         <button type="button" className="btn pri" disabled={chosen.size === 0 || busy} onClick={() => void save()}>{chosen.size ? `${chosen.size} übernehmen` : "Übernehmen"}</button>
-        <button type="button" className="btn" onClick={() => void onDone()}>Schließen</button>
+        <button type="button" className="btn" onClick={() => void onDone([])}>Schließen</button>
         {chosen.size >= MAX_AT_ONCE && <span className="small muted">Höchstens {MAX_AT_ONCE} auf einmal.</span>}
       </div>
     </div>

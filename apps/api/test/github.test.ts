@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
 import { createDb, migrateToLatest, type Db } from "@quarterdeck/db";
-import { GitHubTokenRejected, type GitHubClient, type PasswordHasher, type RemoteRepo } from "@quarterdeck/core";
+import { GitHubTokenRejected, type GitHubClient, type PasswordHasher, type RemoteIssue, type RemotePullRequest, type RemoteRepo } from "@quarterdeck/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { GitHubOAuth } from "../src/github/oauth";
@@ -24,6 +24,14 @@ class FakeGitHub implements GitHubClient {
   }
   async listRepositories() {
     return { items: this.repos, truncated: false };
+  }
+  pulls: RemotePullRequest[] = [];
+  issues: RemoteIssue[] = [];
+  async listPullRequests() {
+    return { items: this.pulls, truncated: false };
+  }
+  async listIssues() {
+    return { items: this.issues, truncated: false };
   }
   async getRepository(_t: string, fullName: string) {
     return this.repos.find((r) => r.fullName === fullName) ?? null;
@@ -190,5 +198,59 @@ describe("GitHub connection", () => {
     const r = await a.get(`/api/v1/github/connections/${c.id}/available`);
     expect(r.status).toBe(409);
     expect(JSON.stringify(r.body)).not.toContain(TOKEN);
+  });
+
+  it("syncs pull requests and issues, lists them and turns an issue into a task", async () => {
+    const github = new FakeGitHub();
+    const day = (d: number) => new Date(Date.UTC(2026, 11, d));
+    github.pulls = [{ number: 4, title: "Fix header", author: "ana", state: "open", draft: true, headRef: "fix", baseRef: "main", headSha: "s1", url: "https://github.com/ana/site/pull/4", assignees: [], labels: ["ui"], createdAt: day(1), updatedAt: day(2), closedAt: null, mergedAt: null }];
+    github.issues = [{ number: 8, title: "Footer broken", author: "bo", state: "open", url: "https://github.com/ana/site/issues/8", assignees: [], labels: ["bug"], createdAt: day(1), updatedAt: day(2), closedAt: null }];
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth, github }));
+    await a.register("ana@example.org");
+    await connectAccount(a);
+    const [c] = (await a.get("/api/v1/github")).body.connections;
+    const [site] = (await a.post("/api/v1/github/repositories", { connectionId: c.id, fullNames: ["ana/site"] }).expect(201)).body.items;
+    expect(site).toMatchObject({ syncedAt: null, syncError: null });
+
+    const done = (await a.post(`/api/v1/github/repositories/${site.id}/sync`, {}).expect(201)).body;
+    expect(done).toMatchObject({ fullName: "ana/site", pullRequests: 1, issues: 1, truncated: false });
+    expect((await a.get("/api/v1/github/repositories")).body.items[0].syncedAt).not.toBeNull();
+
+    const prs = (await a.get("/api/v1/github/pull-requests?state=open,bogus").expect(200)).body.items;
+    expect(prs).toHaveLength(1);
+    expect(prs[0]).toMatchObject({ number: 4, draft: true, labels: ["ui"], repoFullName: "ana/site" });
+    expect((await a.get("/api/v1/github/pull-requests?state=merged")).body.items).toEqual([]);
+    const issues = (await a.get(`/api/v1/github/issues?repo=${site.id}`)).body.items;
+    expect(issues).toHaveLength(1);
+
+    await a.post(`/api/v1/github/issues/${issues[0].id}/task`, {}).expect(422);
+    const project = (await a.post("/api/v1/projects", { name: "Website" })).body;
+    await a.patch(`/api/v1/github/repositories/${site.id}`, { projectId: project.id }).expect(200);
+    const first = await a.post(`/api/v1/github/issues/${issues[0].id}/task`, {}).expect(201);
+    expect(first.body).toMatchObject({ created: true, task: { title: "Footer broken", projectId: project.id, githubIssueId: "ana/site#8" } });
+    const again = await a.post(`/api/v1/github/issues/${issues[0].id}/task`, {}).expect(200);
+    expect(again.body).toMatchObject({ created: false, task: { id: first.body.task.id } });
+
+    const b = agent(app!);
+    await b.register("bo@example.org");
+    expect((await b.get("/api/v1/github/pull-requests")).body.items).toEqual([]);
+    await b.post(`/api/v1/github/repositories/${site.id}/sync`, {}).expect(404);
+    await b.post(`/api/v1/github/issues/${issues[0].id}/task`, {}).expect(404);
+  });
+
+  it("shows a sync failure as a problem and remembers it on the repository", async () => {
+    const github = new FakeGitHub();
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth, github }));
+    await a.register("ana@example.org");
+    await connectAccount(a);
+    const [c] = (await a.get("/api/v1/github")).body.connections;
+    const [site] = (await a.post("/api/v1/github/repositories", { connectionId: c.id, fullNames: ["ana/site"] }).expect(201)).body.items;
+    github.listPullRequests = async () => {
+      throw new Error(`boom ${TOKEN}`);
+    };
+    const r = await a.post(`/api/v1/github/repositories/${site.id}/sync`, {});
+    expect(r.status).toBe(502);
+    expect(JSON.stringify(r.body)).not.toContain(TOKEN);
+    expect((await a.get("/api/v1/github/repositories")).body.items[0].syncError).toBe("GitHub could not be reached");
   });
 });

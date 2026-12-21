@@ -127,6 +127,18 @@ export function formatDate(iso: string): string {
   return y && m && d ? `${d}.${m}.${y}` : iso;
 }
 
+/** "21.12.2026, 10:30" in the browser's time zone (or the given one). */
+export function formatTimestamp(iso: string, timeZone?: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone }).format(d);
+}
+
+/** Links from GitHub are only followed when they are plain web addresses. */
+export function safeHref(url: string): string | undefined {
+  return /^https?:\/\//i.test(url) ? url : undefined;
+}
+
 export interface GitHubConnection {
   id: string;
   login: string;
@@ -163,4 +175,38 @@ export interface TrackedRepo {
   archived: boolean;
   defaultBranch: string;
   projectId: string | null;
+  syncedAt: string | null;
+  syncError: string | null;
+}
+
+export interface PullRequest {
+  id: string;
+  repositoryId: string;
+  repoFullName: string;
+  projectId: string | null;
+  number: number;
+  title: string;
+  author: string | null;
+  state: "open" | "closed" | "merged";
+  draft: boolean;
+  headRef: string;
+  baseRef: string;
+  url: string;
+  labels: string[];
+  updatedAt: string;
+}
+
+export interface Issue {
+  id: string;
+  repositoryId: string;
+  repoFullName: string;
+  projectId: string | null;
+  number: number;
+  title: string;
+  author: string | null;
+  state: "open" | "closed";
+  url: string;
+  labels: string[];
+  assignees: string[];
+  updatedAt: string;
 }

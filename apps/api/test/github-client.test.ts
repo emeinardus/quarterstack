@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DomainError, GitHubTokenRejected } from "@quarterdeck/core";
+import { DomainError, GitHubRepoGone, GitHubTokenRejected } from "@quarterdeck/core";
 import { FetchGitHubClient } from "../src/github/client";
 
 const apiRepo = (n: number) => ({ id: n, full_name: `o/r${n}`, name: `r${n}`, private: n % 2 === 0, archived: false, default_branch: "trunk", description: null, owner: { login: "o", type: "Organization" } });
@@ -60,5 +60,52 @@ describe("FetchGitHubClient", () => {
     expect(down).toMatchObject({ type: "upstream" });
     expect(down.message).not.toContain("secret-token");
     expect((await client(() => new Response("{}", { status: 500 })).c.viewer("t").catch((e) => e)).message).toContain("500");
+  });
+
+  const apiPull = (n: number, updated: string, extra: Record<string, unknown> = {}) => ({
+    number: n, title: `PR ${n}`, state: "open", draft: false, html_url: `https://git.example.org/o/r/pull/${n}`, user: { login: "ana" },
+    head: { ref: "feat", sha: "abc" }, base: { ref: "main" }, assignees: [{ login: "bo" }], labels: [{ name: "wip" }],
+    created_at: "2026-12-01T10:00:00Z", updated_at: updated, closed_at: null, merged_at: null, ...extra,
+  });
+  const apiIssue = (n: number, updated: string, extra: Record<string, unknown> = {}) => ({
+    number: n, title: `Issue ${n}`, state: "open", html_url: `https://git.example.org/o/r/issues/${n}`, user: null,
+    assignees: [], labels: [{ name: "bug" }, "plain"], created_at: "2026-12-01T10:00:00Z", updated_at: updated, closed_at: null, ...extra,
+  });
+
+  it("maps pull requests, tells merged from closed and stops at items older than `since`", async () => {
+    const { c, urls } = client(() => json([
+      apiPull(3, "2026-12-20T10:00:00Z"),
+      apiPull(2, "2026-12-19T10:00:00Z", { state: "closed", closed_at: "2026-12-19T10:00:00Z", merged_at: "2026-12-19T10:00:00Z" }),
+      apiPull(1, "2026-12-01T10:00:00Z", { state: "closed" }),
+    ]));
+    const r = await c.listPullRequests("tok", "o/r", { since: new Date("2026-12-10T00:00:00Z") });
+    expect(r.items.map((p) => [p.number, p.state])).toEqual([[3, "open"], [2, "merged"]]);
+    expect(r.items[0]).toMatchObject({ author: "ana", headRef: "feat", baseRef: "main", headSha: "abc", assignees: ["bo"], labels: ["wip"], draft: false });
+    expect(r.truncated).toBe(false);
+    expect(urls[0]).toContain("/repos/o/r/pulls?state=all&sort=updated&direction=desc&per_page=100&page=1");
+  });
+
+  it("leaves pull requests out of the issue list and passes `since` on", async () => {
+    const { c, urls } = client(() => json([apiIssue(7, "2026-12-20T10:00:00Z"), apiIssue(6, "2026-12-20T09:00:00Z", { pull_request: { url: "x" } }), apiIssue(5, "2026-12-19T10:00:00Z", { state: "closed", closed_at: "2026-12-19T10:00:00Z" })]));
+    const r = await c.listIssues("tok", "o/r", { since: new Date("2026-12-10T00:00:00Z") });
+    expect(r.items.map((i) => [i.number, i.state])).toEqual([[7, "open"], [5, "closed"]]);
+    expect(r.items[0]).toMatchObject({ author: null, labels: ["bug", "plain"] });
+    expect(urls[0]).toContain("since=2026-12-10T00%3A00%3A00.000Z");
+  });
+
+  it("says when more changed than the page limit allows", async () => {
+    const { c, urls } = client(() => json(Array.from({ length: 100 }, (_, i) => apiIssue(i, "2026-12-20T10:00:00Z"))));
+    const r = await c.listIssues("tok", "o/r", { maxPages: 2 });
+    expect(r.truncated).toBe(true);
+    expect(urls).toHaveLength(2);
+  });
+
+  it("raises RepoGone for a missing repository and refuses odd names", async () => {
+    await expect(client(() => new Response("{}", { status: 404 })).c.listPullRequests("tok", "o/r")).rejects.toBeInstanceOf(GitHubRepoGone);
+    await expect(client(() => new Response("{}", { status: 410 })).c.listIssues("tok", "o/r")).rejects.toBeInstanceOf(GitHubRepoGone);
+    const { c, urls } = client(() => json([]));
+    await expect(c.listIssues("tok", "../x")).rejects.toBeInstanceOf(GitHubRepoGone);
+    await expect(c.listIssues("tok", "o/r/extra")).rejects.toBeInstanceOf(GitHubRepoGone);
+    expect(urls).toEqual([]);
   });
 });

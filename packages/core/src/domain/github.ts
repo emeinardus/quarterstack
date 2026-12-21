@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { GitHubConnectionId, ProjectId, TrackedRepoId, UserId } from "./ids";
+import type { GitHubConnectionId, IssueId, ProjectId, PullRequestId, TrackedRepoId, UserId } from "./ids";
 import type { EncryptedValue } from "../ports/infrastructure";
 
 /** A GitHub account a person connected. The token is stored encrypted and never leaves the backend. */
@@ -39,5 +39,51 @@ export interface TrackedRepo {
   archived: boolean;
   defaultBranch: string;
   projectId: ProjectId | null;
+  /** When the pull requests and issues were last fetched; null before the first sync. */
+  syncedAt: Date | null;
+  /** Why the last sync failed, in words that are safe to show; null when it worked. */
+  syncError: string | null;
   createdAt: Date;
+}
+
+export type PullRequestState = "open" | "closed" | "merged";
+export type IssueState = "open" | "closed";
+
+export interface PullRequest {
+  id: PullRequestId;
+  repositoryId: TrackedRepoId;
+  repoFullName: string;
+  projectId: ProjectId | null;
+  number: number;
+  title: string;
+  author: string | null;
+  state: PullRequestState;
+  draft: boolean;
+  headRef: string;
+  baseRef: string;
+  headSha: string;
+  url: string;
+  assignees: string[];
+  labels: string[];
+  createdAt: Date;
+  updatedAt: Date;
+  closedAt: Date | null;
+  mergedAt: Date | null;
+}
+
+export interface Issue {
+  id: IssueId;
+  repositoryId: TrackedRepoId;
+  repoFullName: string;
+  projectId: ProjectId | null;
+  number: number;
+  title: string;
+  author: string | null;
+  state: IssueState;
+  url: string;
+  assignees: string[];
+  labels: string[];
+  createdAt: Date;
+  updatedAt: Date;
+  closedAt: Date | null;
 }

@@ -21,3 +21,5 @@ export * from "./services/search-service";
 export * from "./domain/github";
 export * from "./ports/github";
 export * from "./services/github-service";
+export * from "./services/github-access";
+export * from "./services/github-data-service";

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
 import { Auth } from "./Auth";
+import { Activity } from "./Activity";
 import { Capture } from "./Capture";
 import { GitHub } from "./GitHub";
 import { Knowledge } from "./Knowledge";
@@ -63,6 +64,7 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/projects")) return <Projects apiUrl={apiUrl} />;
   if (path.startsWith("/knowledge")) return <Knowledge apiUrl={apiUrl} />;
   if (path.startsWith("/capture")) return <Capture apiUrl={apiUrl} />;
+  if (path.startsWith("/github/activity")) return <Activity apiUrl={apiUrl} />;
   if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} />;
   if (path.startsWith("/more")) return <More />;
   return <p className="muted">Kommt in einem der nächsten Sprints.</p>;

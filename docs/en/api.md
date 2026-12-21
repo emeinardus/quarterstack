@@ -29,6 +29,10 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST /github/repositories` | signed in | `{connectionId, fullNames[]}` (at most 50, each `owner/name`, checked against GitHub); already selected ones are kept |
 | `PATCH /github/repositories/{id}` | signed in | `{projectId}` assign to a project or `null` to detach |
 | `DELETE /github/repositories/{id}` | signed in | stop tracking |
+| `POST /github/repositories/{id}/sync` | signed in | fetch pull requests and issues of one repository; returns `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; failures are `409` (token or repository) or `502` and are saved as `syncError` |
+| `GET /github/pull-requests?repo=&project=&state=&limit=` | signed in | copied pull requests, newest first; `state` is a comma list of `open`, `closed`, `merged`; `limit` at most 500 |
+| `GET /github/issues?repo=&project=&state=&limit=` | signed in | copied issues, same filters; `state` is `open` and/or `closed` |
+| `POST /github/issues/{id}/task` | signed in | creates a task from the issue (`201`, `{task, created: true}`); if one exists already `200` and `created: false`; `422` when the repository has no project |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | setup mode only | wizard (header `X-Setup-Token`) |
 
 Outside `/api/v1`: `GET /healthz` (process alive), `GET /readyz` (database reachable), `GET /config.json` (web app runtime config).

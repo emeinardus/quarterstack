@@ -2,8 +2,8 @@
 import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
-import { AesGcmCrypto, AreaService, AuthService, GitHubService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
-import { SqlAreaRepository, SqlGitHubConnectionRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AesGcmCrypto, AreaService, AuthService, GitHubDataService, GitHubService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
+import { SqlAreaRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
@@ -22,7 +22,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { AREAS, AUTH, COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_SETTINGS, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS } from "./tokens";
+import { AREAS, AUTH, COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -76,25 +76,26 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
     controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController);
     const index = new SqlSearchIndex(db);
+    const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
-    const github = new GitHubService(
-      new SqlGitHubConnectionRepository(db),
-      new SqlTrackedRepoRepository(db),
-      new SqlProjectRepository(db),
-      deps.githubClient ?? new FetchGitHubClient(githubUrls),
-      new AesGcmCrypto(config.ENCRYPTION_KEY),
-      systemClock,
-    );
+    const githubClient = deps.githubClient ?? new FetchGitHubClient(githubUrls);
+    const crypto = new AesGcmCrypto(config.ENCRYPTION_KEY);
+    const connections = new SqlGitHubConnectionRepository(db);
+    const trackedRepos = new SqlTrackedRepoRepository(db);
+    const taskRepo = new SqlTaskRepository(db);
+    const tasks = new TaskService(taskRepo, projectRepo, systemClock, index);
+    const github = new GitHubService(connections, trackedRepos, projectRepo, githubClient, crypto, systemClock);
+    const githubData = new GitHubDataService(connections, trackedRepos, new SqlGitHubDataRepository(db), githubClient, crypto, systemClock, tasks);
     const githubOAuth = deps.githubOAuth ?? (config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET ? new GitHubOAuth(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : null, githubUrls) : null);
     const githubSettings: GitHubSettings = { configured: !!githubOAuth, mode: config.GITHUB_AUTH_MODE, scopes: config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : "" };
-    const projectRepo = new SqlProjectRepository(db);
     providers.push(
       { provide: AUTH, useValue: auth },
       { provide: PROJECTS, useValue: new ProjectService(projectRepo, systemClock, index) },
-      { provide: TASKS, useValue: new TaskService(new SqlTaskRepository(db), projectRepo, systemClock, index) },
+      { provide: TASKS, useValue: tasks },
       { provide: NOTES, useValue: new NoteService(new SqlNoteRepository(db), projectRepo, systemClock, index) },
       { provide: SEARCH, useValue: new SearchService(index) },
       { provide: GITHUB, useValue: github },
+      { provide: GITHUB_DATA, useValue: githubData },
       { provide: GITHUB_SETTINGS, useValue: githubSettings },
       { provide: GITHUB_CONNECT, useValue: githubOAuth ? new GitHubConnectFlow(githubOAuth, github, `${apiBase}/v1/auth/github/callback`) : null },
       { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },
