@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AesGcmCrypto, AreaService, AuthService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PasswordHasher } from "@quarterdeck/core";
-import { SqlAreaRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AesGcmCrypto, AreaService, AuthService, DigestService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PasswordHasher } from "@quarterdeck/core";
+import { SqlAreaRepository, SqlDigestRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
@@ -23,11 +23,12 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { AREAS, AUTH, COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
+import { AREAS, AUTH, COOKIE_POLICY, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
 import { WebhooksController } from "./modules/webhooks.controller";
+import { DigestController, type DigestInfo } from "./modules/digest.controller";
 import { NotificationsController, type NotificationInfo } from "./modules/notifications.controller";
 import { createMailer } from "./mail/mailers";
 import { FetchGitHubClient } from "./github/client";
@@ -80,7 +81,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
-    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController);
+    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController, DigestController);
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
@@ -99,6 +100,9 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       mailSends: notificationInfo.mailSends,
       settingsUrl: `${signin.webUrl.replace(/\/+$/, "")}/notifications`,
     });
+    const digest = new DigestService(new SqlDigestRepository(db), taskRepo, new SqlGitHubDataRepository(db), connections, notifications, systemClock, { language: config.NOTIFICATION_LANGUAGE, webUrl: signin.webUrl }, deps.logger);
+    const cronSecret = config.CRON_SECRET ?? null;
+    const digestInfo: DigestInfo = { scheduler: config.SCHEDULER === "internal" ? "internal" : cronSecret ? "external" : "off", mailSends: notificationInfo.mailSends };
     const githubOAuth = deps.githubOAuth ?? (config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET ? new GitHubOAuth(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : null, githubUrls) : null);
     const webhookSecret = config.GITHUB_WEBHOOK_SECRET ?? null;
     const githubSettings: GitHubSettings = {
@@ -118,6 +122,9 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: GITHUB_SETTINGS, useValue: githubSettings },
       { provide: GITHUB_WEBHOOK, useValue: new GitHubWebhookService(trackedRepos, new SqlGitHubDataRepository(db), systemClock, { notifier: notifications, connections, language: config.NOTIFICATION_LANGUAGE }) },
       { provide: NOTIFICATIONS, useValue: notifications },
+      { provide: DIGEST, useValue: digest },
+      { provide: DIGEST_INFO, useValue: digestInfo },
+      { provide: CRON_SECRET, useValue: cronSecret },
       { provide: NOTIFICATION_INFO, useValue: notificationInfo },
       { provide: WEBHOOK_SECRET, useValue: webhookSecret },
       { provide: GITHUB_CONNECT, useValue: githubOAuth ? new GitHubConnectFlow(githubOAuth, github, `${apiBase}/v1/auth/github/callback`) : null },

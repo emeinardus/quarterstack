@@ -35,6 +35,7 @@ export function agent(app: INestApplication) {
       return r;
     },
     post: (url: string, body: object, withCsrf = true) => (withCsrf ? a.post(url).set("x-csrf-token", csrf) : a.post(url)).send(body),
+    put: (url: string, body: object) => a.put(url).set("x-csrf-token", csrf).send(body),
     patch: (url: string, body: object) => a.patch(url).set("x-csrf-token", csrf).send(body),
     del: (url: string) => a.delete(url).set("x-csrf-token", csrf),
     get: (url: string) => a.get(url),

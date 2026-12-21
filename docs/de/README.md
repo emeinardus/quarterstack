@@ -12,7 +12,7 @@
 | [Projekte und Bereiche](projects-and-areas.md) | Projekte, selbst angelegte Bereiche |
 | [Aufgaben, Notizen und Suche](tasks-notes-search.md) | Aufgaben, Markdown-Notizen, schnelles Erfassen, Suche |
 | [GitHub-Verbindung](github.md) | OAuth-App, Konten verbinden, Repositories wählen, Projekten zuordnen |
-| [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll |
+| [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
 | [Betrieb und Hosting](deployment.md) | Docker, Container- und Serverless-Plattformen, getrenntes Frontend, Datenbanken |
 | [Logging und Datenschutz](logging-and-privacy.md) | Was geloggt wird, wohin, keine Telemetrie |
 | [Cloud-Verbrauch](cloud-usage.md) | Anbieter-Plugins für Verbrauchsübersichten |

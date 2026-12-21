@@ -2,14 +2,14 @@
 import type { NotificationId, UserId } from "./ids";
 
 /** What a notification is about. New producers add a category here; people then get a switch for it. */
-export const NOTIFICATION_CATEGORIES = ["pull_request_opened", "assigned", "repository_problem"] as const;
+export const NOTIFICATION_CATEGORIES = ["pull_request_opened", "assigned", "repository_problem", "daily_digest"] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** Where a notification can go. In-app is the inbox; e-mail needs a configured mail driver. */
 export const NOTIFICATION_CHANNELS = ["app", "email"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
-/** Used until a person changes it: everything in the inbox, nothing by e-mail. */
+/** Used until a person changes it: everything in the inbox, nothing by e-mail. (The digest itself only exists once a person switches it on.) */
 export const DEFAULT_CHANNELS: Record<NotificationChannel, boolean> = { app: true, email: false };
 
 export interface Notification {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
-import { api, CATEGORY_LABELS, errorText, formatTimestamp, safeHref, type AppNotification, type EmailDelivery, type NotificationPreferences } from "./api";
+import { api, CATEGORY_LABELS, errorText, formatTimestamp, safeHref, type AppNotification, type DigestSettings, type EmailDelivery, WEEKDAY_LABELS, type NotificationPreferences } from "./api";
 
 /** Inbox, switches per category and channel, and the e-mail log. */
 export function Notifications({ apiUrl }: { apiUrl: string }) {
@@ -8,14 +8,18 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
   const [unread, setUnread] = useState(0);
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [deliveries, setDeliveries] = useState<EmailDelivery[]>([]);
+  const [digest, setDigest] = useState<DigestSettings | null>(null);
+  const [preview, setPreview] = useState<{ title: string; body: string; empty: boolean } | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function load() {
-    const [n, p, d] = await Promise.all([
+    const [n, p, d, dg] = await Promise.all([
       api<{ items: AppNotification[]; unread: number }>(apiUrl, "/v1/notifications"),
       api<NotificationPreferences>(apiUrl, "/v1/notifications/preferences"),
       api<{ items: EmailDelivery[] }>(apiUrl, "/v1/notifications/deliveries"),
+      api<DigestSettings>(apiUrl, "/v1/digest"),
     ]);
+    setDigest(dg);
     setItems(n.items);
     setUnread(n.unread);
     setPrefs(p);
@@ -40,6 +44,15 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
   const markRead = (ids?: string[]) => run(() => api(apiUrl, "/v1/notifications/read", { method: "POST", json: ids ? { ids } : {} }));
   const toggle = (category: string, channel: "app" | "email", enabled: boolean) =>
     run(() => api(apiUrl, "/v1/notifications/preferences", { method: "PATCH", json: { category, channel, enabled } }));
+  const saveDigest = (next: Partial<DigestSettings>) => {
+    if (!digest) return;
+    const merged = { ...digest, ...next };
+    if (merged.weekdays.length === 0) return setNotice({ ok: false, text: "Wähle mindestens einen Wochentag." });
+    setPreview(null);
+    void run(() => api(apiUrl, "/v1/digest", { method: "PUT", json: { enabled: merged.enabled, time: merged.time, timezone: merged.timezone, weekdays: merged.weekdays } }));
+  };
+  const showPreview = () => run(async () => setPreview(await api(apiUrl, "/v1/digest/preview")));
+  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const testMail = () =>
     run(async () => {
       const r = await api<{ sent: boolean }>(apiUrl, "/v1/notifications/test-email", { method: "POST" });
@@ -63,7 +76,7 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
               <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div style={{ overflowWrap: "anywhere", minWidth: 0, flex: 1 }}>
                   <strong>{n.title}</strong>
-                  <div className="small muted">{n.body}</div>
+                  <div className="small muted" style={{ whiteSpace: "pre-line" }}>{n.body}</div>
                 </div>
                 {!n.readAt && <button type="button" className="btn" onClick={() => void markRead([n.id])}>Gelesen</button>}
               </div>
@@ -75,6 +88,57 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
           );
         })}
       </section>
+
+      {digest && (
+        <section className="card" style={{ padding: 16 }} aria-label="Tagesüberblick" id="digest">
+          <h2 style={{ marginTop: 0 }}>Tagesüberblick</h2>
+          <p className="muted small">Einmal am Tag eine Zusammenfassung: überfällige und heute fällige Aufgaben, dir zugewiesene Issues und Pull Requests, offene Pull Requests anderer. Ist nichts zu melden, kommt auch nichts. Ob sie in die App, per E-Mail oder in beides geht, stellst du unten bei „Wohin?“ ein.</p>
+          {digest.scheduler === "off" && <p className="error" role="alert">Auf diesem Server löst nichts den Tagesüberblick aus. Setze <code>SCHEDULER=internal</code> oder richte einen Cron mit <code>CRON_SECRET</code> ein.</p>}
+          <div className="stack">
+            <label className="row" style={{ minHeight: 44, gap: 8 }}>
+              <input type="checkbox" checked={digest.enabled} onChange={(e) => saveDigest({ enabled: e.target.checked })} />
+              Tagesüberblick schicken
+            </label>
+            {digest.enabled && (
+              <>
+                <div className="row" style={{ flexWrap: "wrap", gap: 12 }}>
+                  <label className="stack" style={{ gap: 4 }}>
+                    <span className="small muted">Uhrzeit</span>
+                    <input type="time" value={digest.time} onChange={(e) => e.target.value && saveDigest({ time: e.target.value })} style={{ minHeight: 44 }} />
+                  </label>
+                  <label className="stack" style={{ gap: 4, flex: 1, minWidth: 180 }}>
+                    <span className="small muted">Zeitzone</span>
+                    <input value={digest.timezone} list="zones" onChange={(e) => setDigest({ ...digest, timezone: e.target.value })} onBlur={(e) => saveDigest({ timezone: e.target.value })} style={{ minHeight: 44 }} />
+                    <datalist id="zones">{["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "Europe/London", "America/New_York", "America/Los_Angeles", "UTC", browserZone].map((z) => <option key={z} value={z} />)}</datalist>
+                  </label>
+                </div>
+                {digest.timezone !== browserZone && <button type="button" className="btn" onClick={() => saveDigest({ timezone: browserZone })}>Zeitzone dieses Geräts nehmen ({browserZone})</button>}
+                <div className="row" style={{ flexWrap: "wrap", gap: 4 }} role="group" aria-label="Wochentage">
+                  {WEEKDAY_LABELS.map((label, i) => {
+                    const day = i + 1;
+                    const on = digest.weekdays.includes(day);
+                    return (
+                      <button key={day} type="button" className={on ? "btn pri" : "btn"} aria-pressed={on} style={{ minWidth: 44, minHeight: 44 }} onClick={() => saveDigest({ weekdays: on ? digest.weekdays.filter((d) => d !== day) : [...digest.weekdays, day].sort() })}>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="muted small" style={{ margin: 0 }}>Er kommt zur eingestellten Uhrzeit, spätestens {Math.round(digest.catchUpMinutes / 60)} Stunden danach, falls der Server kurz nicht erreichbar war. Danach entfällt er für diesen Tag.</p>
+              </>
+            )}
+            <div className="row">
+              <button type="button" className="btn" onClick={() => void showPreview()}>Vorschau</button>
+            </div>
+            {preview && (preview.empty ? <p className="muted small" style={{ margin: 0 }}>Im Moment gäbe es nichts zu melden.</p> : (
+              <div className="card" style={{ padding: 12 }}>
+                <strong>{preview.title}</strong>
+                <div className="small muted" style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{preview.body}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {prefs && (
         <section className="card" style={{ padding: 16 }} aria-label="Einstellungen">

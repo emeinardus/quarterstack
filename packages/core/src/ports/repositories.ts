@@ -7,6 +7,7 @@ import type { LinkedIdentity } from "../domain/identity";
 import type { GitHubConnection, Issue, IssueState, PullRequest, PullRequestState, TrackedRepo } from "../domain/github";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
+import type { DigestSettings } from "../domain/digest";
 import type { EmailDelivery, Notification, NotificationCategory, NotificationChannel } from "../domain/notification";
 
 export interface Page<T> {
@@ -149,6 +150,17 @@ export interface NotificationRepository {
   markRead(owner: UserId, ids: NotificationId[] | undefined, at: Date): Promise<void>;
   recordDelivery(delivery: EmailDelivery): Promise<void>;
   listDeliveries(owner: UserId, limit: number): Promise<(EmailDelivery & { title: string })[]>;
+}
+
+export interface DigestRepository {
+  find(owner: UserId): Promise<DigestSettings | null>;
+  save(settings: DigestSettings): Promise<void>;
+  listEnabled(): Promise<DigestSettings[]>;
+  /** True for the first caller of a person and local date: that one builds the digest. */
+  claim(owner: UserId, localDate: string, at: Date): Promise<boolean>;
+  release(owner: UserId, localDate: string): Promise<void>;
+  /** Forgets claims for dates before `localDate` (they only matter for the day they were made). */
+  prune(localDate: string): Promise<void>;
 }
 
 export interface StoredPreference {

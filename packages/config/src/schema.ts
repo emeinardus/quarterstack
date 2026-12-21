@@ -45,6 +45,7 @@ export const SECRET_KEYS = new Set([
   "VAPID_PRIVATE_KEY",
   "CLAUDE_CODE_OAUTH_TOKEN",
   "OIDC_CLIENT_SECRET",
+  "CRON_SECRET",
 ]);
 
 export const AUTH_METHODS = ["local", "oidc", "github"] as const;
@@ -121,6 +122,8 @@ export const configSchema = z
     LOG_DESTINATION: z.string().regex(/^(stdout|file:.+)$/, "must be stdout or file:<path>").default("stdout"),
     /** Log one line per HTTP request (method, path, status, duration; never bodies or headers). */
     LOG_REQUESTS: bool.default("false"),
+    SCHEDULER: z.enum(["internal", "off"]).default("internal"),
+    CRON_SECRET: z.string().min(24, "at least 24 characters").optional(),
     ENCRYPTION_KEY_PREVIOUS: base64Key32.optional(),
     USAGE_SYNC_INTERVAL: positiveInt.default(60),
     QD_SOURCE_URL: z.string().default("https://github.com/emeinardus/quarterdeck"),

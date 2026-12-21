@@ -19,4 +19,7 @@ export const GITHUB_SETTINGS = Symbol("GITHUB_SETTINGS");
 export const GITHUB_WEBHOOK = Symbol("GITHUB_WEBHOOK");
 export const NOTIFICATIONS = Symbol("NOTIFICATIONS");
 export const NOTIFICATION_INFO = Symbol("NOTIFICATION_INFO");
+export const DIGEST = Symbol("DIGEST");
+export const DIGEST_INFO = Symbol("DIGEST_INFO");
+export const CRON_SECRET = Symbol("CRON_SECRET");
 export const WEBHOOK_SECRET = Symbol("WEBHOOK_SECRET");

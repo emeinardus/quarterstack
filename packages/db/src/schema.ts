@@ -195,6 +195,21 @@ export interface EmailDeliveriesTable {
   created_at: Timestamp;
 }
 
+export interface DigestSettingsTable {
+  user_id: string;
+  enabled: number;
+  time: string;
+  timezone: string;
+  weekdays: string;
+  updated_at: Timestamp;
+}
+
+export interface DigestRunsTable {
+  user_id: string;
+  local_date: string;
+  created_at: Timestamp;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -210,6 +225,8 @@ export interface Database {
   notifications: NotificationsTable;
   notification_preferences: NotificationPreferencesTable;
   email_deliveries: EmailDeliveriesTable;
+  digest_settings: DigestSettingsTable;
+  digest_runs: DigestRunsTable;
   config_audit: ConfigAuditTable;
   identities: IdentitiesTable;
 }

@@ -38,6 +38,10 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `PATCH /notifications/preferences` | angemeldet | Body `{category, channel: "app"\|"email", enabled}`; Antwort wie beim GET |
 | `POST /notifications/test-email` | angemeldet | schickt eine Testmail an die eigene Adresse; `{sent}` ist bei `MAIL_DRIVER=log` `false`; `502` mit Grund, wenn der Versand scheitert |
 | `GET /notifications/deliveries?limit=` | angemeldet | die letzten Mail-Versuche: `{items: [{status, error, title, createdAt}]}` |
+| `GET /digest` | angemeldet | die Einstellungen des Tagesüberblicks `{enabled, time, timezone, weekdays, scheduler, catchUpMinutes, mailSends}`; `scheduler` ist `internal`, `external` (Cron mit `CRON_SECRET`) oder `off` |
+| `PUT /digest` | angemeldet | Body `{enabled, time: "HH:MM", timezone: "Europe/Berlin", weekdays: [1..7]}` (1 = Montag); `422` bei unbekannter Zeitzone oder Uhrzeit oder ohne Wochentag |
+| `GET /digest/preview` | angemeldet | `{title, body, empty}`: was der Tagesüberblick jetzt sagen würde; es wird nichts gesendet |
+| `POST` oder `GET /internal/digest/run` | `Authorization: Bearer <CRON_SECRET>` | sendet die fälligen Tagesüberblicke; Antwort `{checked, due, notified, empty, failed}`; `404` ohne `CRON_SECRET`, `401` bei falschem |
 | `POST /webhooks/github` | GitHub-Signatur | nimmt GitHub-Webhooks entgegen (`ping`, `pull_request`, `issues`, `repository`); `X-Hub-Signature-256` muss zu `GITHUB_WEBHOOK_SECRET` passen; Antwort `200 {event, matched}` oder `{event, ignored}`, `401` bei falscher Signatur, `404` ohne Secret, `422` bei fehlerhaftem Inhalt |
 | `POST /github/issues/{id}/task` | angemeldet | legt aus dem Issue eine Aufgabe an (`201`, `{task, created: true}`); gibt es schon eine `200` und `created: false`; `422`, wenn das Repository kein Projekt hat |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | nur Setup-Modus | Assistent (Header `X-Setup-Token`) |

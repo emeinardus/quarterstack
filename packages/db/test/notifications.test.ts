@@ -46,6 +46,7 @@ describe.each(dialects)("notifications on %s", (_n, url) => {
       { category: "pull_request_opened", app: true, email: false },
       { category: "assigned", app: true, email: false },
       { category: "repository_problem", app: true, email: false },
+      { category: "daily_digest", app: true, email: false },
     ]);
     await service.notify(a, input("k1"));
     const { items, unread } = await service.list(a);

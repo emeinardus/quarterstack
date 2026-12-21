@@ -52,6 +52,8 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `LOG_LEVEL` | active | fatal, error, warn, info (default), debug or trace. |
 | `LOG_FORMAT` | *planned* | json (default) or pretty. |
 | `LOG_DESTINATION` | active | Where logs go: stdout (default; collected by Docker or the platform) or file:/path. There is no telemetry. Example: `file:/data/quarterdeck.log` |
+| `SCHEDULER` | active | internal (default): the server checks every minute whether a daily digest is due. Use off on serverless platforms, where a cron calls the endpoint instead (see CRON_SECRET). Example: `internal` |
+| `CRON_SECRET` | active | Switches on POST /api/v1/internal/digest/run, which an external cron calls every minute (header Authorization: Bearer <value>). At least 24 characters. Without a value the endpoint answers 404. **Secret.** |
 | `LOG_REQUESTS` | active | true: one line per request (method, path, status, duration), never bodies or headers. |
 | `ENCRYPTION_KEY_PREVIOUS` | *planned* | Previous key during a key rotation. **Secret.** |
 | `USAGE_SYNC_INTERVAL` | *planned* | Minutes between usage fetches from cloud providers (default 60). |

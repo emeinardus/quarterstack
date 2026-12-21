@@ -38,6 +38,10 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `PATCH /notifications/preferences` | signed in | body `{category, channel: "app"\|"email", enabled}`; answers like the GET |
 | `POST /notifications/test-email` | signed in | sends a test mail to your own address; `{sent}` is `false` with `MAIL_DRIVER=log`; `502` with the reason when sending fails |
 | `GET /notifications/deliveries?limit=` | signed in | the last e-mail attempts: `{items: [{status, error, title, createdAt}]}` |
+| `GET /digest` | signed in | the digest settings `{enabled, time, timezone, weekdays, scheduler, catchUpMinutes, mailSends}`; `scheduler` is `internal`, `external` (cron with `CRON_SECRET`) or `off` |
+| `PUT /digest` | signed in | body `{enabled, time: "HH:MM", timezone: "Europe/Berlin", weekdays: [1..7]}` (1 = Monday); `422` for an unknown time zone or time, or no weekday |
+| `GET /digest/preview` | signed in | `{title, body, empty}`: what the digest would say now; nothing is sent |
+| `POST` or `GET /internal/digest/run` | `Authorization: Bearer <CRON_SECRET>` | sends the digests that are due; answers `{checked, due, notified, empty, failed}`; `404` without `CRON_SECRET`, `401` for a wrong one |
 | `POST /webhooks/github` | GitHub's signature | receives GitHub webhooks (`ping`, `pull_request`, `issues`, `repository`); `X-Hub-Signature-256` must match `GITHUB_WEBHOOK_SECRET`; answers `200 {event, matched}` or `{event, ignored}`, `401` for a bad signature, `404` when no secret is set, `422` for a malformed payload |
 | `POST /github/issues/{id}/task` | signed in | creates a task from the issue (`201`, `{task, created: true}`); if one exists already `200` and `created: false`; `422` when the repository has no project |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | setup mode only | wizard (header `X-Setup-Token`) |

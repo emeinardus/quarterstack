@@ -41,7 +41,7 @@ export class NotificationService implements Notifier {
       userId,
       category: input.category,
       title: input.title.slice(0, 200),
-      body: input.body.slice(0, 1000),
+      body: input.body.slice(0, 4000),
       link: input.link ?? null,
       dedupKey: input.dedupKey.slice(0, 200),
       inApp: channels.app,

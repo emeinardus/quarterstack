@@ -17,7 +17,8 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | GitHub-Daten: Pull Requests und Issues der gewählten Repositories, Abruf auf Knopfdruck, Issue → Aufgabe | funktioniert |
 | GitHub-Webhooks: Live-Updates für Pull Requests und Issues, Repository-Umbenennungen | funktioniert |
 | Benachrichtigungen: Posteingang, Regeln je Kategorie, E-Mail per SMTP, Resend oder Postmark, Versandprotokoll | funktioniert |
-| Automatisches Aktualisieren ohne Webhooks, Daily Digest | geplant |
+| Tagesüberblick: Zusammenfassung zu deiner Zeit und Zeitzone, einmal pro Tag, Posteingang oder E-Mail | funktioniert |
+| Automatisches Aktualisieren ohne Webhooks | geplant |
 | Skills-Manager | geplant |
 | Claude-Reviews, Releases | geplant |
 | Cloud-Verbrauch: Plugin-Schnittstelle | funktioniert; Anbieter-Plugins geplant |

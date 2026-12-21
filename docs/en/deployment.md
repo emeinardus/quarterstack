@@ -23,6 +23,8 @@ The core runs behind a generic Node handler (`apps/api/src/serverless.ts`); plat
 
 On serverless platforms the configuration comes only from the platform's environment. Migrations run on the first request of a new instance (with a lock). SQLite is refused there.
 
+**Scheduled jobs.** The daily digest needs something that wakes the server every minute. On a long-running server this is built in (`SCHEDULER=internal`). On serverless platforms set `SCHEDULER=off` and let a cron service call the digest endpoint, see [Notifications](notifications.md#daily-digest).
+
 ## Separate frontend
 
 ```bash

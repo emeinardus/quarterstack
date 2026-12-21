@@ -9,8 +9,9 @@ Quarterdeck meldet dir, was in deinen Repositories passiert: in der App (Postein
 | Neuer Pull Request | Jemand anderes eröffnet einen Pull Request in einem Repository, das du verfolgst. Eigene Pull Requests melden sich nicht. |
 | Dir zugewiesen | Ein Issue oder Pull Request wird deinem verbundenen GitHub-Konto zugewiesen. Ist ein Pull Request neu und dir zugewiesen, bekommst du nur diese Meldung. |
 | Problem mit einem Repository | Ein verfolgtes Repository wurde bei GitHub gelöscht. |
+| Tagesüberblick | Deine eigene Zusammenfassung zur eingestellten Uhrzeit, siehe [Tagesüberblick](#tagesüberblick). |
 
-Benachrichtigungen kommen aus **Webhooks** von GitHub (siehe [GitHub-Verbindung](github.md), Abschnitt 5). Ohne Webhook wird nichts gemeldet; ein manuelles Aktualisieren erzeugt nie Benachrichtigungen, der erste Abruf überflutet dich also nicht. Jedes Ereignis meldet sich nur einmal, auch wenn GitHub es zweimal zustellt.
+Benachrichtigungen zu Repositories kommen aus **Webhooks** von GitHub (siehe [GitHub-Verbindung](github.md), Abschnitt 5). Ohne Webhook wird nichts gemeldet; ein manuelles Aktualisieren erzeugt nie Benachrichtigungen, der erste Abruf überflutet dich also nicht. Jedes Ereignis meldet sich nur einmal, auch wenn GitHub es zweimal zustellt.
 
 ## Wohin sie gehen
 
@@ -35,6 +36,41 @@ In der Konfiguration der Instanz setzen (siehe [Konfiguration](configuration.md)
 Dazu `MAIL_FROM` (Absender, z. B. `Quarterdeck <qd@example.org>`; die Domain muss bei deinem Anbieter erlaubt sein) und `NOTIFICATION_LANGUAGE` (`de` Standard oder `en`; Sprache der Benachrichtigungen und E-Mails der ganzen Instanz).
 
 *Testmail an mich* auf der Benachrichtigungsseite schickt eine Nachricht an deine eigene Adresse und nennt bei einem Fehler den Grund.
+
+## Tagesüberblick
+
+Einmal am Tag kann Quarterdeck dir eine Zusammenfassung schicken: überfällige Aufgaben, heute fällige Aufgaben, dir zugewiesene Issues und Pull Requests, offene Pull Requests anderer und wie viele Pull Requests gestern gemergt wurden. Alles stammt aus dem, was Quarterdeck schon gespeichert hat; beim Erstellen wird nichts bei GitHub abgefragt. Abschnitte ohne Einträge entfallen, und gibt es gar nichts zu melden, wird nichts gesendet.
+
+Einrichten unter *Mehr → Benachrichtigungen → Tagesüberblick*:
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| Tagesüberblick schicken | Aus, bis du ihn einschaltest. |
+| Uhrzeit | Ortszeit, zum Beispiel 07:30. |
+| Zeitzone | Ein IANA-Name wie `Europe/Berlin`. Die Schaltfläche daneben übernimmt die Zeitzone deines Geräts. Sommer- und Winterzeit werden beachtet. |
+| Wochentage | Montag bis Sonntag; mindestens einer. |
+| Vorschau | Zeigt, was der Tagesüberblick jetzt sagen würde. Es wird nichts gesendet. |
+
+Wohin er geht (Posteingang, E-Mail, beides), stellst du wie bei jeder anderen Benachrichtigung in der Zeile *Tagesüberblick* unter *Wohin?* ein. Der Posteingang ist an, E-Mail aus, bis du sie einschaltest.
+
+**Genau einmal pro Tag.** Eine Person bekommt höchstens einen Tagesüberblick pro Ortstag, auch wenn mehrere Server oder ein Cron und der Server gleichzeitig prüfen. Er kommt zur eingestellten Zeit oder in den Minuten danach. War der Server nicht erreichbar, wird er bis zu drei Stunden nach der Uhrzeit nachgeholt; danach entfällt der Tag, denn eine Morgenübersicht am Abend hilft niemandem. Scheitert das Erstellen, versucht es die nächste Minute innerhalb dieses Fensters erneut.
+
+### Was ihn auslöst
+
+Jemand muss jede Minute fragen, ob ein Tagesüberblick fällig ist:
+
+| Aufbau | Was zu tun ist |
+| --- | --- |
+| Server, Docker, VPS (Standard) | `SCHEDULER=internal`: der Server prüft jede Minute selbst. Nichts weiter nötig. |
+| Serverless-Plattform, mehrere Server | `SCHEDULER=off` und ein `CRON_SECRET` (mindestens 24 Zeichen) setzen. Ein Cron-Dienst ruft jede Minute `POST` oder `GET /api/v1/internal/digest/run` mit dem Header `Authorization: Bearer <CRON_SECRET>` auf. Die Antwort ist `{checked, due, notified, empty, failed}`. |
+
+Ohne `CRON_SECRET` antwortet der Endpunkt mit `404`, bei falschem mit `401`. Das Geheimnis wird zeitkonstant verglichen und erscheint nie in der App oder im Log. Bei Vercel schickt ein Cron-Job mit dem Pfad `/api/v1/internal/digest/run` das Geheimnis selbst mit, wenn `CRON_SECRET` als Umgebungsvariable gesetzt ist; der kostenlose Vercel-Tarif erlaubt aber nur einen Lauf pro Tag, für minutengenaue Zeiten brauchst du also einen Tarif mit Minuten-Crons oder einen anderen Cron-Dienst.
+
+Die Benachrichtigungsseite warnt, wenn auf deinem Server nichts den Tagesüberblick auslöst.
+
+### Datenschutz
+
+Der Tagesüberblick enthält Aufgabentitel sowie Titel und Repository-Namen von Pull Requests und Issues. Schickst du ihn per E-Mail, läuft dieser Text über deinen Mail-Anbieter (siehe [Benachrichtigungen](notifications.md)). Lass E-Mail für den Tagesüberblick aus, wenn dir das zu viel ist.
 
 ## Versandprotokoll
 

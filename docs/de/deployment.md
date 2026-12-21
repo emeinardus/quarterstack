@@ -23,6 +23,8 @@ Der Kern läuft hinter einem allgemeinen Node-Handler (`apps/api/src/serverless.
 
 Auf Serverless-Plattformen kommt die Konfiguration nur aus der Umgebung der Plattform. Migrationen laufen beim ersten Aufruf einer neuen Instanz (mit Sperre). SQLite wird dort abgelehnt.
 
+**Geplante Aufgaben.** Der Tagesüberblick braucht etwas, das den Server jede Minute weckt. Auf einem dauerhaft laufenden Server ist das eingebaut (`SCHEDULER=internal`). Auf Serverless-Plattformen `SCHEDULER=off` setzen und einen Cron-Dienst den Endpunkt aufrufen lassen, siehe [Benachrichtigungen](notifications.md#tagesüberblick).
+
 ## Getrenntes Frontend
 
 ```bash

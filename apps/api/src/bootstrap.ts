@@ -3,8 +3,10 @@ import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
+import type { DigestService } from "@quarterdeck/core";
 import { createApp } from "./create-app";
 import { createLogger, type AppLogger } from "./logger";
+import { DIGEST } from "./tokens";
 import { SetupService } from "./setup/setup.service";
 
 export interface Booted {
@@ -13,6 +15,8 @@ export interface Booted {
   mode: "ready" | "setup";
   port: number;
   setupCode?: string;
+  /** Starts the once-a-minute check for due digests; null when SCHEDULER=off. Call once the server listens. */
+  startScheduler?: (() => void) | null;
 }
 
 /**
@@ -59,5 +63,21 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
       next();
     });
   }
-  return { app, log, mode: "ready", port: config.PORT };
+  const digest = app.get<DigestService>(DIGEST, { strict: false });
+  const startScheduler =
+    config.SCHEDULER === "internal"
+      ? () => {
+          let running = false;
+          const timer = setInterval(() => {
+            if (running) return; // a slow run is never overlapped by the next minute
+            running = true;
+            digest
+              .runDue()
+              .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "digest check failed"))
+              .finally(() => (running = false));
+          }, 60_000);
+          timer.unref();
+        }
+      : null;
+  return { app, log, mode: "ready", port: config.PORT, startScheduler };
 }

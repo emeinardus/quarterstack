@@ -25,5 +25,8 @@ export * from "./services/github-access";
 export * from "./services/github-data-service";
 export * from "./services/github-webhook-service";
 export * from "./services/notification-service";
+export * from "./services/digest-service";
+export * from "./services/digest-schedule";
+export * from "./domain/digest";
 export * from "./services/mail-templates";
 export * from "./domain/notification";

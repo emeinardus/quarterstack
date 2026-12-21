@@ -242,5 +242,18 @@ export interface EmailDelivery {
 export const CATEGORY_LABELS: Record<string, { title: string; text: string }> = {
   pull_request_opened: { title: "Neuer Pull Request", text: "Jemand anderes eröffnet einen Pull Request in einem deiner Repositories." },
   assigned: { title: "Dir zugewiesen", text: "Ein Issue oder Pull Request wird deinem GitHub-Konto zugewiesen." },
+  daily_digest: { title: "Tagesüberblick", text: "Aufgaben, Zuweisungen und offene Pull Requests, einmal am Tag zu deiner Uhrzeit." },
   repository_problem: { title: "Problem mit einem Repository", text: "Ein verfolgtes Repository wurde bei GitHub gelöscht." },
 };
+
+export interface DigestSettings {
+  enabled: boolean;
+  time: string;
+  timezone: string;
+  weekdays: number[];
+  scheduler: "internal" | "external" | "off";
+  catchUpMinutes: number;
+  mailSends: boolean;
+}
+
+export const WEEKDAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
