@@ -22,10 +22,11 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Push-Nachrichten an Browser und Handys (VAPID, Geräte je Person, erlaubte Push-Dienste) | funktioniert; standardmäßig aus |
 | Tagesüberblick: Zusammenfassung zu deiner Zeit und Zeitzone, einmal pro Tag, Posteingang oder E-Mail | funktioniert |
 | Automatisches Aktualisieren ohne Webhooks | geplant |
+| Snippets, Fokus-Block, Standup, offline lesen und erfassen, Graph einer Notiz ([Alltag](daily-work.md)) | funktioniert |
 | Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
 | Releases: Übersicht der beobachteten Repositories, Versionsvorschlag aus Conventional Commits, Notes von GitHub, Entwurf oder Veröffentlichung mit Sicherheitsprüfungen | funktioniert |
 | Claude-Reviews: Regeln je Repository und Branch, eigene Skills als Review-Anweisung, Lauf im Wegwerf-Container oder lokal, Claude nur lesend, auf Wunsch als eine Review gepostet (genehmigt und mergt nie) | funktioniert; braucht einen dauerhaft laufenden Server |
-| Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; anbieterspezifische Plugins noch nicht dabei |
+| Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; optionale Plugins für Vercel, Neon und Cloudflare (noch nicht mit echten Konten geprüft) |
 | Export und Import aller Daten (`qd db export/import`): Sicherungen, SQLite zu PostgreSQL und zurück | funktioniert |
 | Beispieldaten: `qd demo load` und `qd demo remove` | funktioniert |
 | Einstellungsseite: Schlüssel und Secrets im Browser ändern (Admins), vor dem Schreiben geprüft, Verlauf, Neustart | funktioniert; Secrets lassen sich ersetzen, nie lesen |
@@ -40,6 +41,5 @@ Das gehört zum Plan für 1.0 und fehlt heute.
 - Schritte für E-Mail und Claude im Browser-Assistenten (`qd setup` hat sie).
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.
 - Nachweis der Verbrauchs-Plugins für Vercel, Neon und Cloudflare mit echten Konten; Plugins für AWS und Azure.
-- Lesen und Erfassen ohne Netz, gezeichneter Graph, Standup, Fokus-Block, Snippets.
 - Vertragstests für GitHub, Releases, Reviews, Cloud-Verbrauch und Einstellungen (OpenAPI-Vertrag und Tests für die Kernbereiche gibt es).
 - Wird angenommen, wirkt aber nicht: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`.

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { flush, forget, setOfflineUser, type Queued } from "./offline";
+import { Snippets } from "./Snippets";
+import { Standup } from "./Standup";
 import { useEffect, useState } from "react";
-import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
+import { api, ApiError, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
 import { Auth } from "./Auth";
 import { Account } from "./Account";
 import { Activity } from "./Activity";
@@ -50,6 +53,31 @@ export function App() {
 
   // The dot on "Mehr": how many notifications are unread, looked up again when the person comes back to the tab.
   const apiUrl = config?.apiUrl;
+  const userId = status?.user?.id;
+  const [online, setOnline] = useState(navigator.onLine);
+
+  // Back online: fetch a fresh CSRF token, then send what was captured meanwhile.
+  useEffect(() => {
+    if (!apiUrl || !userId) return;
+    setOfflineUser(userId);
+    const sync = async () => {
+      setOnline(navigator.onLine);
+      if (!navigator.onLine) return;
+      try {
+        setCsrfToken((await api<AuthStatus>(apiUrl, "/v1/auth/status")).csrfToken);
+      } catch {
+        return;
+      }
+      await flush(userId, (entry) => sendQueued(apiUrl, entry));
+    };
+    void sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, [apiUrl, userId]);
   const signedIn = !!status?.user;
   useEffect(() => {
     if (!apiUrl || !signedIn) return;
@@ -83,15 +111,34 @@ export function App() {
 
   const logout = async () => {
     await api(config.apiUrl, "/v1/auth/logout", { method: "POST" });
+    await forget();
     setCsrfToken(null);
     setStatus({ ...status, signedIn: false, user: null });
   };
 
   return (
     <Shell apiUrl={config.apiUrl} user={status.user} onLogout={logout} unread={unread}>
+      {!online && <div className="chip" role="status">{t("Offline: showing what was loaded last.", "Offline: angezeigt wird der zuletzt geladene Stand.")}</div>}
       <Page path={location.pathname} apiUrl={config.apiUrl} />
     </Shell>
   );
+}
+
+/** False keeps the entry. What the server will never accept (its project is gone, say) goes to the inbox instead. */
+async function sendQueued(apiUrl: string, entry: Queued): Promise<boolean> {
+  try {
+    await api(apiUrl, entry.path, { method: "POST", json: entry.json });
+    return true;
+  } catch (e) {
+    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 422)) return false;
+    const { title, body, text } = entry.json as { title?: string; body?: string; text?: string };
+    try {
+      await api(apiUrl, "/v1/inbox", { method: "POST", json: { text: text ?? [title, body].filter(Boolean).join("\n") } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
@@ -106,6 +153,8 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/releases")) return <Releases apiUrl={apiUrl} />;
   if (path.startsWith("/reviews")) return <Reviews apiUrl={apiUrl} />;
   if (path.startsWith("/cloud")) return <Cloud apiUrl={apiUrl} />;
+  if (path.startsWith("/snippets")) return <Snippets apiUrl={apiUrl} />;
+  if (path.startsWith("/standup")) return <Standup apiUrl={apiUrl} />;
   if (path.startsWith("/skills")) return <Skills apiUrl={apiUrl} />;
   if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;
   if (path.startsWith("/settings")) return <Settings apiUrl={apiUrl} />;

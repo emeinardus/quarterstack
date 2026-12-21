@@ -33,6 +33,8 @@ const SIDEBAR = [
   { href: "/github", label: "GitHub", icon: icons.github },
   KNOWLEDGE,
   { href: "/skills", label: "Skills", icon: icons.skills },
+  { href: "/snippets", label: "Snippets", icon: icons.tasks },
+  { href: "/standup", label: "Standup", icon: icons.today },
   { href: "/reviews", label: "Reviews", icon: icons.reviews },
   { href: "/releases", label: "Releases", icon: icons.releases },
   { href: "/cloud", label: t("Cloud usage", "Cloud-Verbrauch"), icon: icons.cloud },

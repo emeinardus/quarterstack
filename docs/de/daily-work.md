@@ -1,0 +1,21 @@
+# Alltag: Snippets, Fokus, Standup, Offline, Graph
+
+## Snippets
+
+Befehle und Texte, die du immer wieder brauchst, unter *Snippets*, auf Wunsch einem Projekt zugeordnet. ⌘K / Strg+K findet sie über den Titel; Enter kopiert.
+
+## Fokus-Block
+
+Auf der Startseite: 30, 60 oder 120 Minuten (die API nimmt 5 bis 480). Währenddessen gibt es keine Push-Nachrichten, und Benachrichtigungs-Mails warten; der Posteingang füllt sich weiter. Beendest du den Block, gehen die wartenden Mails sofort raus. Läuft er einfach ab, gehen sie mit dem nächsten Lauf des Zeitplaners raus (jede Minute beim internen, sonst mit deinem Cron-Aufruf). Ganz ohne Zeitplaner gehen sie raus, wenn du die App das nächste Mal öffnest.
+
+## Standup
+
+*Standup* fasst die letzten 24 Stunden, 3 Tage oder die Woche zusammen: erledigte Aufgaben, Aufgaben in Arbeit, deine Pull Requests, gepostete Reviews und geänderte Notizen, in deiner Sprache, fertig zum Kopieren. Commits sind nicht enthalten. API: `GET /api/v1/reports/standup?since=24h` (1h bis 168h).
+
+## Offline
+
+Nachdem du die App einmal mit Netz geöffnet hast, startet sie auch ohne und zeigt Projekte, Aufgaben, Notizen, Inbox und Lesezeichen so, wie sie auf diesem Gerät zuletzt geladen wurden. Offline Erfasstes bleibt auf dem Gerät und wird gesendet, sobald das Netz zurück ist. Was so nicht mehr angelegt werden kann (etwa weil das Projekt gelöscht wurde), landet in der Inbox. Bricht die Verbindung genau während des Sendens ab, kann ein Eintrag doppelt ankommen. Beim Abmelden werden die gespeicherten Daten vom Gerät entfernt; noch nicht Gesendetes bleibt, bis sich die Person wieder anmeldet. Einstellungen, Tokens und Zugangsdaten werden nie gespeichert. Braucht HTTPS (oder localhost).
+
+## Graph
+
+Eine geöffnete Notiz zeigt eine kleine Zeichnung, worauf sie verweist und was auf sie verweist. Leere Kreise sind Notizen, die es noch nicht gibt.

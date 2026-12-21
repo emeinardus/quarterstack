@@ -8,6 +8,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 ### Added
 
+- Snippets (also in ⌘K), focus block that holds e-mails back, standup summary, offline reading and capture, a drawn graph per note.
 - `qd setup` asks for e-mail and Claude reviews; the settings page tests GitHub, OpenID Connect and e-mail.
 - Optional usage plugins for Vercel, Neon and Cloudflare Workers (not yet verified with real accounts).
 - API contract `contract/openapi.json` (OpenAPI 3.1, generated from the code) and `qd conformance` to check another backend against it.

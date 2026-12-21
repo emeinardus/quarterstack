@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { lang, locale, t } from "./i18n";
+import { forget, keepable, recall, remember } from "./offline";
 
 export interface RuntimeConfig {
   apiUrl: string;
@@ -22,9 +23,18 @@ export class ApiError extends Error {
  * then describes the instance.
  */
 export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
-  const res = await fetch("/config.json", { cache: "no-store" });
-  if (!res.ok) throw new Error(`config.json: ${res.status}`);
-  const { apiUrl } = (await res.json()) as { apiUrl?: string };
+  let file: { apiUrl?: string };
+  try {
+    const res = await fetch("/config.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(`config.json: ${res.status}`);
+    file = (await res.json()) as { apiUrl?: string };
+    await remember("/config.json", file);
+  } catch (e) {
+    const kept = await recall<{ apiUrl?: string }>("/config.json");
+    if (!kept) throw e;
+    file = kept;
+  }
+  const { apiUrl } = file;
   const base = (apiUrl || "/api").replace(/\/+$/, "");
   const meta = await api<Omit<RuntimeConfig, "apiUrl">>(base, "/v1/meta");
   return { apiUrl: base, ...meta };
@@ -38,7 +48,11 @@ export function setCsrfToken(token: string | null) {
 
 export async function api<T>(base: string, path: string, init: RequestInit & { json?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
-  const res = await fetch(`${base}${path}`, {
+  const reading = !rest.method || rest.method === "GET";
+  const url = `${base}${path}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
     credentials: "include",
     ...rest,
     headers: {
@@ -47,9 +61,18 @@ export async function api<T>(base: string, path: string, init: RequestInit & { j
       ...headers,
     },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
-  });
+    });
+  } catch (e) {
+    // No network: what was read last is better than nothing.
+    const kept = reading && keepable(path) ? await recall<T>(url) : undefined;
+    if (kept !== undefined) return kept;
+    throw e;
+  }
   const body = res.status !== 204 && res.headers.get("content-type")?.includes("json") ? await res.json() : null;
+  if (res.status === 401) await forget();
   if (!res.ok) throw new ApiError(res.status, body?.title ?? res.statusText, body?.detail);
+  // The CSRF token is never written to the device.
+  if (reading && keepable(path)) await remember(url, path.startsWith("/v1/auth/status") ? { ...body, csrfToken: null } : body);
   return body as T;
 }
 
@@ -141,6 +164,13 @@ export interface InboxItem {
   handledAt: string | null;
   handledAs: "note" | "task" | "bookmark" | "archived" | null;
   targetId: string | null;
+}
+
+export interface Snippet {
+  id: string;
+  title: string;
+  command: string;
+  projectId: string | null;
 }
 
 export interface Bookmark {

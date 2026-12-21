@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Focus } from "./Focus";
 import { useCallback, useEffect, useState } from "react";
 import { api, errorText, formatDate, formatTimestamp, safeHref, type Dashboard as Data, type Page, type Project } from "./api";
 import { locale, t } from "./i18n";
@@ -62,6 +63,7 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
         <div className="small muted">{day}</div>
         <h1>{t("Today", "Heute")}</h1>
       </div>
+      <Focus apiUrl={apiUrl} />
       {error && <div className="error" role="alert">{error}</div>}
       {projects.length > 0 && (
         <select aria-label={t("Filter by project", "Nach Projekt filtern")} value={project} onChange={(e) => setProject(e.target.value)}>

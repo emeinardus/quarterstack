@@ -1,16 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Service worker: cache first for the app shell, never the API; shows web push messages.
-const CACHE = "qd-shell-v1";
-self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg"]))));
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+// Service worker: keeps the app itself for offline use (never the API, the app handles that), shows web push messages.
+const CACHE = "qd-shell-v2";
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg"])));
+  self.skipWaiting();
+});
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("qd-shell-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/config.json") return;
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-    if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+  const keep = (key) => (res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(key, copy));
+    }
     return res;
-  })));
+  };
+  // Built files carry a hash in their name and never change: the stored copy is enough.
+  if (url.pathname.startsWith("/assets/")) {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(keep(e.request))));
+    return;
+  }
+  // Everything else comes from the network, so an update arrives at once; the copy is for offline.
+  const key = e.request.mode === "navigate" ? "/" : e.request;
+  e.respondWith(fetch(e.request).then(keep(key)).catch(() => caches.match(key).then((hit) => hit || Response.error())));
 });
 
 // Web push. The server sends {title, body, link, tag}; everything is treated as untrusted text.

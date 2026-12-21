@@ -14,7 +14,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Overview page, sidebar, command palette (⌘K) | works |
 | Projects and areas (API and web app) | works |
 | Tasks, Markdown notes, search over projects, tasks and notes | works |
-| Inbox, daily notes, `[[links]]` with backlinks, tags, bookmarks, share from the phone (second brain); the graph view is a list of links, not a drawing | works |
+| Inbox, daily notes, `[[links]]` with backlinks, tags, bookmarks, share from the phone (second brain); with a small graph per note | works |
 | GitHub: connect accounts (several, also organizations), choose repositories, link them to projects | works |
 | GitHub data: pull requests and issues of selected repositories, refresh on demand, issue → task | works |
 | GitHub webhooks: live updates of pull requests and issues, repository renames | works |
@@ -22,10 +22,11 @@ Quarterdeck is in early development. This page lists what works today.
 | Push notifications to browsers and phones (VAPID, devices per person, allowed push services) | works; off by default |
 | Daily digest: summary at your time and time zone, once per day, inbox or e-mail | works |
 | Automatic refresh without webhooks | planned |
+| Snippets, focus block, standup, offline reading and capture, graph of a note ([daily work](daily-work.md)) | works |
 | Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
 | Releases: overview of tracked repositories, version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks | works |
 | Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server |
-| Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; vendor-specific plugins not included yet |
+| Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; optional Vercel, Neon and Cloudflare plugins (not yet verified with real accounts) |
 | Export and import of all data (`qd db export/import`): backups, SQLite to PostgreSQL and back | works |
 | Demo data: `qd demo load` and `qd demo remove` | works |
 | Settings page: change keys and secrets in the browser (admins), validated before writing, history, restart | works; secrets can be replaced, never read |
@@ -40,6 +41,5 @@ These are part of the plan for 1.0 and are missing today.
 - E-mail and Claude steps in the browser wizard (`qd setup` has them).
 - A stable release: images and the setup wizard are published as `edge` builds only.
 - Proof of the Vercel, Neon and Cloudflare usage plugins with real accounts; plugins for AWS and Azure.
-- Offline reading and capture, graph drawing, standup, focus block, snippets.
 - Conformance suite for GitHub, releases, reviews, cloud usage and settings (the OpenAPI contract and the suite for the core areas exist).
 - Without effect even though accepted: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`.

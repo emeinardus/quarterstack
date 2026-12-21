@@ -15,6 +15,7 @@
 | [Aufgaben, Notizen und Suche](tasks-notes-search.md) | Aufgaben, Markdown-Notizen, schnelles Erfassen, Suche |
 | [GitHub-Verbindung](github.md) | OAuth-App, Konten verbinden, Repositories wählen, Projekten zuordnen |
 | [Wissen](knowledge.md) | Inbox, Tagesnotizen, `[[Links]]`, Tags, Lesezeichen, Teilen vom Handy |
+| [Alltag](daily-work.md) | Snippets, Fokus-Block, Standup, offline arbeiten, Graph |
 | [Skills](skills.md) | Skills im Claude-Format, Versionen, ZIP, Zugriffstoken, `qd skills` |
 | [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
 | [Sprache](language.md) | Englisch und Deutsch, wie die Sprache gewählt wird |

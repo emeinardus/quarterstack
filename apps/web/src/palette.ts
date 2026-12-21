@@ -6,6 +6,8 @@ export interface Command {
   label: string;
   hint: string;
   href: string;
+  /** Put on the clipboard instead of opening a page. */
+  copy?: string;
 }
 
 const PAGE = t("Page", "Seite");
@@ -19,6 +21,8 @@ export const COMMANDS: Command[] = [
   { label: "Code", hint: PAGE, href: "/github/activity" },
   { label: t("Knowledge", "Wissen"), hint: PAGE, href: "/knowledge" },
   { label: "Skills", hint: PAGE, href: "/skills" },
+  { label: "Snippets", hint: PAGE, href: "/snippets" },
+  { label: "Standup", hint: PAGE, href: "/standup" },
   { label: "Reviews", hint: PAGE, href: "/reviews" },
   { label: "Releases", hint: PAGE, href: "/releases" },
   { label: t("Cloud usage", "Cloud-Verbrauch"), hint: PAGE, href: "/cloud" },

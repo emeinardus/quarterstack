@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Bookmarks } from "./Bookmarks";
 import { Inbox } from "./Inbox";
 import { Markdown } from "./Markdown";
+import { NoteGraph } from "./NoteGraph";
 import { api, ApiError, errorText, type Note, type NoteLinks, type Page, type Project, type SearchHit } from "./api";
 import { locale, t } from "./i18n";
 
@@ -330,6 +331,7 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onF
           {note.tags.map((x) => <button key={x} type="button" className="chip" onClick={() => onTag(x)}>#{x}</button>)}
         </div>
       )}
+      {links && <NoteGraph title={note.title} links={links} onOpen={onOpen} />}
       {links && links.outgoing.length > 0 && (
         <div>
           <h2>{t("Links", "Verweise")}</h2>

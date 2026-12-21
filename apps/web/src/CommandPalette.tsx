@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { api, type SearchHit } from "./api";
+import { api, type SearchHit, type Snippet } from "./api";
 import { t } from "./i18n";
 import { COMMANDS, hitHref, matchCommands, type Command } from "./palette";
 
@@ -9,6 +9,7 @@ export function CommandPalette({ apiUrl, open, onClose }: { apiUrl: string; open
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [active, setActive] = useState(0);
+  const [snippets, setSnippets] = useState<Snippet[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -18,8 +19,9 @@ export function CommandPalette({ apiUrl, open, onClose }: { apiUrl: string; open
       setQuery("");
       setActive(0);
       el.showModal();
+      api<{ items: Snippet[] }>(apiUrl, "/v1/snippets").then((r) => setSnippets(r.items), () => undefined);
     } else if (!open && el.open) el.close();
-  }, [open]);
+  }, [open, apiUrl]);
 
   useEffect(() => {
     if (!query.trim()) return setHits([]);
@@ -35,6 +37,7 @@ export function CommandPalette({ apiUrl, open, onClose }: { apiUrl: string; open
 
   const items: Command[] = [
     ...(query.trim() ? matchCommands(query) : COMMANDS),
+    ...(query.trim() ? matchCommands(query, snippets.map((s) => ({ label: s.title, hint: t("Copy snippet", "Snippet kopieren"), href: "/snippets", copy: s.command }))) : []),
     ...(query.trim() ? hits.map((h) => ({ label: h.title, hint: t("Result", "Treffer"), href: hitHref(h) })) : []),
   ];
   const selected = Math.min(active, items.length - 1);
@@ -45,8 +48,13 @@ export function CommandPalette({ apiUrl, open, onClose }: { apiUrl: string; open
       setActive(items.length ? (selected + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length : 0);
     } else if (e.key === "Enter" && items[selected]) {
       e.preventDefault();
-      location.assign(items[selected].href);
+      pick(items[selected]);
     }
+  }
+
+  function pick(c: Command) {
+    if (!c.copy) return location.assign(c.href);
+    navigator.clipboard.writeText(c.copy).then(onClose, () => location.assign(c.href));
   }
 
   return (
@@ -54,7 +62,7 @@ export function CommandPalette({ apiUrl, open, onClose }: { apiUrl: string; open
       <input autoFocus type="search" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[selected] ? `pal-${selected}` : undefined} placeholder={t("Search or jump to …", "Suchen oder springen …")} value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={keys} />
       <div id="palette-list" role="listbox">
         {items.map((c, i) => (
-          <a key={`${c.href}-${i}`} id={`pal-${i}`} role="option" aria-selected={i === selected} href={c.href} onMouseMove={() => setActive(i)}>
+          <a key={`${c.href}-${i}`} id={`pal-${i}`} role="option" aria-selected={i === selected} href={c.href} onMouseMove={() => setActive(i)} onClick={(e) => c.copy && (e.preventDefault(), pick(c))}>
             <span>{c.label}</span>
             <span className="small muted">{c.hint}</span>
           </a>

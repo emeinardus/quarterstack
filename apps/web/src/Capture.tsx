@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Page, type Project } from "./api";
 import { t } from "./i18n";
+import { offlineUser, queue } from "./offline";
 
 /** What the phone's share sheet hands over (Web Share Target: ?title=&text=&url=) as one inbox text. */
 export function sharedText(search: string): string {
@@ -38,11 +39,21 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
     e.preventDefault();
     setError(null);
     setSaved(null);
+    const request =
+      kind === "thought" ? { path: "/v1/inbox", json: { text: thought } }
+      : kind === "task" ? { path: "/v1/tasks", json: { projectId, title, dueDate: due || null } }
+      : { path: "/v1/notes", json: { title, body, projectId: projectId || null } };
     try {
-      if (kind === "thought") await api(apiUrl, "/v1/inbox", { method: "POST", json: { text: thought } });
-      else if (kind === "task") await api(apiUrl, "/v1/tasks", { method: "POST", json: { projectId, title, dueDate: due || null } });
-      else await api(apiUrl, "/v1/notes", { method: "POST", json: { title, body, projectId: projectId || null } });
-      setSaved(kind === "thought" ? t("Saved to the inbox.", "In der Inbox gespeichert.") : kind === "task" ? t("Task saved.", "Aufgabe gespeichert.") : t("Note saved.", "Notiz gespeichert."));
+      let later = false;
+      try {
+        await api(apiUrl, request.path, { method: "POST", json: request.json });
+      } catch (err) {
+        // fetch throws a TypeError when the server cannot be reached at all.
+        if (!(err instanceof TypeError)) throw err;
+        await queue({ userId: offlineUser(), ...request });
+        later = true;
+      }
+      setSaved(later ? t("Offline: kept on this device and sent later.", "Offline: auf diesem Gerät gemerkt, wird später gesendet.") : kind === "thought" ? t("Saved to the inbox.", "In der Inbox gespeichert.") : kind === "task" ? t("Task saved.", "Aufgabe gespeichert.") : t("Note saved.", "Notiz gespeichert."));
       setThought("");
       setTitle("");
       setBody("");
