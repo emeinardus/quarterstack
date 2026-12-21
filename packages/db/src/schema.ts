@@ -336,7 +336,17 @@ export interface CloudWarningsTable {
   created_at: Timestamp;
 }
 
+export interface ReleaseActionsTable {
+  owner_id: string;
+  key: string;
+  scope: string;
+  status: string;
+  response: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
+  release_actions: ReleaseActionsTable;
   cloud_accounts: CloudAccountsTable;
   cloud_snapshots: CloudSnapshotsTable;
   cloud_warnings: CloudWarningsTable;

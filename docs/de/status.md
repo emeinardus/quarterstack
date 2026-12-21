@@ -20,7 +20,8 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Tagesüberblick: Zusammenfassung zu deiner Zeit und Zeitzone, einmal pro Tag, Posteingang oder E-Mail | funktioniert |
 | Automatisches Aktualisieren ohne Webhooks | geplant |
 | Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
-| Claude-Reviews, Releases | geplant |
+| Releases: Übersicht der beobachteten Repositories, Versionsvorschlag aus Conventional Commits, Notes von GitHub, Entwurf oder Veröffentlichung mit Sicherheitsprüfungen | funktioniert |
+| Claude-Reviews | geplant |
 | Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; anbieterspezifische Plugins noch nicht dabei |
 | Einstellungsseite für Zugänge | geplant |
 

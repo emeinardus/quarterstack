@@ -4,6 +4,7 @@
 export function More() {
   const items = [
     { href: "/notifications", title: "Benachrichtigungen", text: "Posteingang, E-Mail-Regeln und Versandprotokoll" },
+    { href: "/releases", title: "Releases", text: "Version vorschlagen, Notes erzeugen, als Entwurf speichern oder veröffentlichen" },
     { href: "/cloud", title: "Cloud-Verbrauch", text: "Kontingente deiner Cloud-Konten, Warnung bei 80 % und 95 %" },
     { href: "/skills", title: "Skills", text: "Skills im Claude-Format: bearbeiten, versionieren, importieren, exportieren" },
     { href: "/tokens", title: "Zugriffstoken", text: "Tokens für die Kommandozeile (qd) anlegen und widerrufen" },

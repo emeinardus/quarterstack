@@ -43,3 +43,7 @@ export * from "./domain/api-token";
 export * from "./domain/cloud";
 export * from "./services/cloud-usage-service";
 export * from "./services/api-token-service";
+export * from "./domain/release";
+export * from "./ports/releases";
+export * from "./release-version";
+export * from "./services/release-service";

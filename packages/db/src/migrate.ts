@@ -14,6 +14,7 @@ import { knowledge } from "./migrations/0010_knowledge";
 import { skills } from "./migrations/0011_skills";
 import { apiTokens } from "./migrations/0012_api_tokens";
 import { cloudAccounts } from "./migrations/0013_cloud_accounts";
+import { releaseActions } from "./migrations/0014_release_actions";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -33,6 +34,7 @@ function provider(db: Db): MigrationProvider {
         "0011_skills": skills(db.dialect),
         "0012_api_tokens": apiTokens(db.dialect),
         "0013_cloud_accounts": cloudAccounts(db.dialect),
+        "0014_release_actions": releaseActions(db.dialect),
       };
     },
   };

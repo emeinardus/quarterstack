@@ -56,6 +56,11 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /skills/{id}/export?version=` | signed in or token | ZIP download |
 | `PUT /skills/{id}/projects` | signed in or token | `{projectIds}` assign to projects |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **browser session only** | access tokens: create `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (token shown once); list never contains the token |
+| `GET /releases/overview?connection=&org=&pending=true` | signed in | status of up to 40 tracked repositories (a few read at a time): `{items: [status], truncated}`; a repository that fails has `error` set instead of failing the call; `pending=true` leaves out those without new commits |
+| `GET /releases/repos/{id}` | signed in | `{latest, drafts, recent, commitsSince, commitsTruncated, commits: [{sha, subject}], suggestion: {version, bump, counts, reason}, …}` for one tracked repository |
+| `POST /releases/repos/{id}/notes` | signed in | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` from GitHub's generate-notes; the previous release is used when `previousTagName` is empty |
+| `POST /releases/repos/{id}` | signed in | `{tagName, targetCommitish?, name?, body?, draft? (default true), prerelease?, makeLatest?}` creates a release; `201` with it. Needs `Idempotency-Key` when `draft` is `false`. `409` if the tag is taken, `422` for an unknown branch or invalid names, `403` without write access on GitHub |
+| `POST /releases/repos/{id}/releases/{releaseId}/publish` | signed in | `{makeLatest?}` publishes a draft; needs `Idempotency-Key`; a repeat with the same key answers `200` with `Idempotent-Replayed: true` |
 | `GET /cloud/providers` | signed in | provider plugins and their fields: `{items: [{id, displayName, fields: [{key, label, secret, required, multiline?, help?}]}]}` |
 | `GET /cloud/accounts` | signed in | your accounts with the latest numbers; secret credentials are never included (`credentials.<field>.set` only) |
 | `POST /cloud/accounts` | signed in | `{provider, name, areaId?, credentials, limits?, periodStartDay?}`; the connection is tested first (`422` with the reason otherwise); `201` with the account |

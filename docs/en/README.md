@@ -17,6 +17,7 @@
 | [Notifications](notifications.md) | Inbox, e-mail rules, mail drivers, delivery log, daily digest |
 | [Deployment](deployment.md) | Docker, container and serverless platforms, separate frontend, databases |
 | [Logging and privacy](logging-and-privacy.md) | What is logged, where it goes, no telemetry |
+| [Releases](releases.md) | Version suggestion, notes, draft or publish on GitHub |
 | [Cloud usage](cloud-usage.md) | Accounts, provider plugins, warnings, writing your own plugin |
 | [Command line (qd)](cli.md) | All `qd` commands |
 | [HTTP API](api.md) | Endpoints of API v1 |

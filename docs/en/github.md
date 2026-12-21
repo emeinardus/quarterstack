@@ -1,6 +1,6 @@
 # GitHub connection
 
-Connect one or more GitHub accounts, choose which repositories Quarterdeck tracks and assign them to your projects. Quarterdeck only **reads**: the repositories themselves and their pull requests and issues.
+Connect one or more GitHub accounts, choose which repositories Quarterdeck tracks and assign them to your projects. Quarterdeck **reads** the repositories themselves and their pull requests and issues. It writes only when you create a release (see [Releases](releases.md)).
 
 ## 1. Create an OAuth app at GitHub
 
@@ -15,7 +15,7 @@ Then set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (see [Configuration](conf
 
 ## 2. Permissions
 
-Quarterdeck asks GitHub for the permissions in `GITHUB_SCOPES`. The default is `repo`, which is what GitHub requires to list **private** repositories. GitHub's `repo` permission is broad (it also allows writing); in this version Quarterdeck only reads. If you only need public repositories, set `GITHUB_SCOPES=public_repo`.
+Quarterdeck asks GitHub for the permissions in `GITHUB_SCOPES`. The default is `repo`, which is what GitHub requires to list **private** repositories. GitHub's `repo` permission is broad (it also allows writing); Quarterdeck only reads, except for creating releases when you ask for it (see [Releases](releases.md)). If you only need public repositories, set `GITHUB_SCOPES=public_repo`.
 
 `GITHUB_AUTH_MODE=oauth` (default) is the supported mode. `app` (GitHub App) is accepted by the configuration but not supported for connecting yet.
 

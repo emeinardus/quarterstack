@@ -20,7 +20,8 @@ Quarterdeck is in early development. This page lists what works today.
 | Daily digest: summary at your time and time zone, once per day, inbox or e-mail | works |
 | Automatic refresh without webhooks | planned |
 | Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
-| Claude reviews, releases | planned |
+| Releases: overview of tracked repositories, version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks | works |
+| Claude reviews | planned |
 | Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; vendor-specific plugins not included yet |
 | Settings page for credentials | planned |
 

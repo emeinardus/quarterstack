@@ -1,6 +1,6 @@
 # GitHub-Verbindung
 
-Verbinde ein oder mehrere GitHub-Konten, wähle, welche Repositories Quarterdeck verfolgt, und ordne sie deinen Projekten zu. Quarterdeck **liest** nur: die Repositories selbst sowie ihre Pull Requests und Issues.
+Verbinde ein oder mehrere GitHub-Konten, wähle, welche Repositories Quarterdeck verfolgt, und ordne sie deinen Projekten zu. Quarterdeck **liest** die Repositories selbst sowie ihre Pull Requests und Issues. Geschrieben wird nur, wenn du ein Release anlegst (siehe [Releases](releases.md)).
 
 ## 1. OAuth-App bei GitHub anlegen
 
@@ -15,7 +15,7 @@ Danach `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` setzen (siehe [Konfiguratio
 
 ## 2. Rechte
 
-Quarterdeck fragt bei GitHub die Rechte aus `GITHUB_SCOPES` an. Standard ist `repo`; das verlangt GitHub, um auch **private** Repositories aufzulisten. Das Recht `repo` ist weit gefasst (es erlaubt auch Schreiben); in dieser Version liest Quarterdeck nur. Brauchst du nur öffentliche Repositories, setze `GITHUB_SCOPES=public_repo`.
+Quarterdeck fragt bei GitHub die Rechte aus `GITHUB_SCOPES` an. Standard ist `repo`; das verlangt GitHub, um auch **private** Repositories aufzulisten. Das Recht `repo` ist weit gefasst (es erlaubt auch Schreiben); Quarterdeck liest nur, außer beim Anlegen von Releases auf deinen Klick (siehe [Releases](releases.md)). Brauchst du nur öffentliche Repositories, setze `GITHUB_SCOPES=public_repo`.
 
 Unterstützt ist `GITHUB_AUTH_MODE=oauth` (Standard). `app` (GitHub App) nimmt die Konfiguration an, zum Verbinden wird es aber noch nicht unterstützt.
 

@@ -259,3 +259,25 @@ export interface CloudAccountRepository {
   warningLevel(accountId: CloudAccountId, metricKey: string, periodKey: string): Promise<number>;
   setWarning(accountId: CloudAccountId, metricKey: string, periodKey: string, level: number, at: Date): Promise<void>;
 }
+
+/** A request that changes something on GitHub and may be repeated by mistake (double click, retry). */
+export interface ReleaseAction {
+  key: string;
+  /** What the key was first used for, e.g. "create:<repo>:<tag>". The same key for another request is refused. */
+  scope: string;
+  status: "pending" | "done";
+  /** The answer that was given, as JSON; null while pending. */
+  response: string | null;
+  createdAt: Date;
+}
+
+export interface ReleaseActionRepository {
+  find(owner: UserId, key: string): Promise<ReleaseAction | null>;
+  /** Takes the key for this request. False when the key is already taken. */
+  claim(owner: UserId, key: string, scope: string, now: Date): Promise<boolean>;
+  complete(owner: UserId, key: string, response: string): Promise<void>;
+  /** Frees the key again (the request failed, so repeating it is fine). */
+  release(owner: UserId, key: string): Promise<void>;
+  /** Forgets keys older than `before`. */
+  purge(before: Date): Promise<void>;
+}

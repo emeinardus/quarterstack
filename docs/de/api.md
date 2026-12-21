@@ -56,6 +56,11 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /skills/{id}/export?version=` | angemeldet oder Token | ZIP-Download |
 | `PUT /skills/{id}/projects` | angemeldet oder Token | `{projectIds}` Projekten zuordnen |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **nur Browser-Sitzung** | Zugriffstoken: anlegen `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (Token einmal sichtbar); die Liste enthält nie das Token |
+| `GET /releases/overview?connection=&org=&pending=true` | angemeldet | Status von bis zu 40 beobachteten Repositories (einige gleichzeitig gelesen): `{items: [Status], truncated}`; ein Repository, das scheitert, hat `error` gesetzt, statt den Aufruf scheitern zu lassen; `pending=true` lässt die ohne neue Commits weg |
+| `GET /releases/repos/{id}` | angemeldet | `{latest, drafts, recent, commitsSince, commitsTruncated, commits: [{sha, subject}], suggestion: {version, bump, counts, reason}, …}` für ein beobachtetes Repository |
+| `POST /releases/repos/{id}/notes` | angemeldet | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` aus GitHubs generate-notes; ohne `previousTagName` dient das vorige Release als Grundlage |
+| `POST /releases/repos/{id}` | angemeldet | `{tagName, targetCommitish?, name?, body?, draft? (Standard true), prerelease?, makeLatest?}` legt ein Release an; `201` mit dem Release. Braucht `Idempotency-Key`, wenn `draft` `false` ist. `409` bei vergebenem Tag, `422` bei unbekanntem Branch oder ungültigen Namen, `403` ohne Schreibrechte auf GitHub |
+| `POST /releases/repos/{id}/releases/{releaseId}/publish` | angemeldet | `{makeLatest?}` veröffentlicht einen Entwurf; braucht `Idempotency-Key`; eine Wiederholung mit demselben Schlüssel antwortet `200` mit `Idempotent-Replayed: true` |
 | `GET /cloud/providers` | angemeldet | Anbieter-Plugins und ihre Felder: `{items: [{id, displayName, fields: [{key, label, secret, required, multiline?, help?}]}]}` |
 | `GET /cloud/accounts` | angemeldet | deine Konten mit den letzten Zahlen; geheime Zugangsdaten sind nie enthalten (nur `credentials.<Feld>.set`) |
 | `POST /cloud/accounts` | angemeldet | `{provider, name, areaId?, credentials, limits?, periodStartDay?}`; die Verbindung wird zuerst getestet (sonst `422` mit Grund); `201` mit dem Konto |

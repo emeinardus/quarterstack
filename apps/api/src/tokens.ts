@@ -28,3 +28,4 @@ export const WEBHOOK_SECRET = Symbol("WEBHOOK_SECRET");
 export const SKILLS = Symbol("SKILLS");
 export const API_TOKENS = Symbol("API_TOKENS");
 export const CLOUD = Symbol("CLOUD");
+export const RELEASES = Symbol("RELEASES");

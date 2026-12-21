@@ -17,6 +17,7 @@
 | [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
 | [Betrieb und Hosting](deployment.md) | Docker, Container- und Serverless-Plattformen, getrenntes Frontend, Datenbanken |
 | [Logging und Datenschutz](logging-and-privacy.md) | Was geloggt wird, wohin, keine Telemetrie |
+| [Releases](releases.md) | Versionsvorschlag, Notes, Entwurf oder Veröffentlichung auf GitHub |
 | [Cloud-Verbrauch](cloud-usage.md) | Konten, Anbieter-Plugins, Warnungen, eigenes Plugin schreiben |
 | [Kommandozeile (qd)](cli.md) | Alle `qd`-Befehle |
 | [HTTP-API](api.md) | Endpunkte der API v1 |

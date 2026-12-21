@@ -405,3 +405,33 @@ export interface CloudAccount {
   error: string | null;
   metrics: CloudMetric[];
 }
+
+export interface ReleaseView {
+  id: string;
+  tagName: string;
+  name: string | null;
+  body: string;
+  draft: boolean;
+  prerelease: boolean;
+  targetCommitish: string;
+  url: string;
+  createdAt: string;
+  publishedAt: string | null;
+}
+
+export interface RepoReleaseStatus {
+  repositoryId: string;
+  fullName: string;
+  ownerLogin: string;
+  defaultBranch: string;
+  private: boolean;
+  archived: boolean;
+  latest: ReleaseView | null;
+  drafts: ReleaseView[];
+  recent: ReleaseView[];
+  commitsSince: number;
+  commitsTruncated: boolean;
+  commits: { sha: string; subject: string }[];
+  suggestion: { version: string | null; bump: "major" | "minor" | "patch" | "initial" | "none"; counts: { major: number; minor: number; patch: number }; reason: "no_commits" | "tag_not_a_version" | null };
+  error: string | null;
+}
