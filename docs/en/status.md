@@ -25,6 +25,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server |
 | Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; vendor-specific plugins not included yet |
 | Export and import of all data (`qd db export/import`): backups, SQLite to PostgreSQL and back | works |
+| Demo data: `qd demo load` and `qd demo remove` | works |
 | Settings page: change keys and secrets in the browser (admins), validated before writing, history, restart | works; secrets can be replaced, never read |
 
 Keys marked *planned* in the [configuration](configuration.md) are validated already but have no effect yet.

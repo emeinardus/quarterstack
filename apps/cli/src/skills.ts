@@ -34,7 +34,7 @@ export function loadCredentials(deps: SkillsDeps): Credentials | null {
   }
 }
 
-const NOT_SIGNED_IN = "Not signed in. Run: qd login --url https://your-quarterdeck --token qd_pat_…  (create a token in the web app under More → Access tokens)";
+export const NOT_SIGNED_IN = "Not signed in. Run: qd login --url https://your-quarterdeck --token qd_pat_…  (create a token in the web app under More → Access tokens)";
 
 function option(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -51,13 +51,14 @@ async function problem(res: { status: number; text(): Promise<string> }): Promis
   }
 }
 
-async function call<T>(creds: Credentials, deps: SkillsDeps, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function call<T>(creds: Credentials, deps: SkillsDeps, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await deps.fetch(`${creds.url}/api/v1${path}`, {
     method: init.method ?? "GET",
     headers: { authorization: `Bearer ${creds.token}`, ...(init.body !== undefined && { "content-type": "application/json" }) },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   if (!res.ok) throw new Error(await problem(res));
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 

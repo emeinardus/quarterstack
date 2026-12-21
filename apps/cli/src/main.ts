@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
+import { demoCommand } from "./demo";
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
 import type { Fetch } from "./setup/types";
 import { configCheck, configInit, dbExport, dbImport, dbMigrate, setupInteractive, vapid, type Io } from "./commands";
@@ -17,6 +18,7 @@ Usage:
   qd login --url <a> --token <t>  Sign in to a Quarterdeck with a personal access token
   qd logout                   Forget the saved token
   qd skills <list|pull|push|check>  Work with your skills (qd skills help)
+  qd demo <load|remove>           Add or remove a few example projects, tasks and notes
   qd --version
 
 The configuration file is QD_ENV_FILE or ./quarterdeck.env.`;
@@ -41,6 +43,7 @@ async function run(argv: string[]): Promise<number> {
   const deps: SkillsDeps = { fetch: globalThis.fetch as unknown as Fetch, env: process.env, credentialsFile: defaultCredentialsFile(process.env) };
   if (cmd === "login") return login(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   if (cmd === "logout") return logout(io, deps);
+  if (cmd === "demo") return demoCommand(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   if (cmd === "skills") return skillsCommand(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   io.out(HELP);
   return cmd && cmd !== "help" && cmd !== "--help" ? 1 : 0;
