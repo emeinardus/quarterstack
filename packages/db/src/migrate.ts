@@ -5,6 +5,7 @@ import { init } from "./migrations/0001_init";
 import { areas } from "./migrations/0002_areas";
 import { identities } from "./migrations/0003_identities";
 import { notesSearch } from "./migrations/0004_notes_search";
+import { github } from "./migrations/0005_github";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -15,6 +16,7 @@ function provider(db: Db): MigrationProvider {
         "0002_areas": areas(db.dialect),
         "0003_identities": identities(db.dialect),
         "0004_notes_search": notesSearch(db.dialect),
+        "0005_github": github(db.dialect),
       };
     },
   };

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { NoteId, ProjectId, TaskId, UserId } from "../domain/ids";
+import type { GitHubConnectionId, NoteId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
 import type { LinkedIdentity } from "../domain/identity";
+import type { GitHubConnection, TrackedRepo } from "../domain/github";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
 
@@ -82,4 +83,26 @@ export interface NoteRepository {
   list(owner: UserId, filter: NoteFilter, page: PageRequest): Promise<Page<Note>>;
   save(note: Note): Promise<void>;
   delete(owner: UserId, id: NoteId): Promise<void>;
+}
+
+export interface GitHubConnectionRepository {
+  list(owner: UserId): Promise<GitHubConnection[]>;
+  findById(owner: UserId, id: GitHubConnectionId): Promise<GitHubConnection | null>;
+  findByGitHubUser(owner: UserId, githubUserId: string): Promise<GitHubConnection | null>;
+  save(connection: GitHubConnection): Promise<void>;
+  /** Also removes the tracked repositories of the connection. */
+  delete(owner: UserId, id: GitHubConnectionId): Promise<void>;
+}
+
+export interface TrackedRepoFilter {
+  projectId?: ProjectId;
+  connectionId?: GitHubConnectionId;
+}
+
+export interface TrackedRepoRepository {
+  list(owner: UserId, filter?: TrackedRepoFilter): Promise<TrackedRepo[]>;
+  findById(owner: UserId, id: TrackedRepoId): Promise<TrackedRepo | null>;
+  findByGitHubId(owner: UserId, githubId: string): Promise<TrackedRepo | null>;
+  save(repo: TrackedRepo): Promise<void>;
+  delete(owner: UserId, id: TrackedRepoId): Promise<void>;
 }

@@ -33,7 +33,7 @@ Quarterdeck uses discovery, PKCE (S256) and validates the ID token (openid-clien
 
 ## GitHub
 
-Uses the same GitHub app as the GitHub connection. Callback URL at GitHub: `<API address>/v1/auth/github/callback`. Quarterdeck reads the primary verified e-mail (`read:user user:email`).
+Uses the same GitHub app as the GitHub connection. Callback URL at GitHub: `<API address>/v1/auth/github/callback`. Quarterdeck reads the primary verified e-mail (`read:user user:email`). Connecting accounts and choosing repositories is described in [GitHub connection](github.md).
 
 ## Linking accounts
 

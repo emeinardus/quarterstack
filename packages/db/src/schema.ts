@@ -91,6 +91,35 @@ export interface IdentitiesTable {
   created_at: Timestamp;
 }
 
+export interface GitHubConnectionsTable {
+  id: string;
+  user_id: string;
+  github_user_id: string;
+  login: string;
+  scopes: string;
+  token_ciphertext: string;
+  token_nonce: string;
+  key_version: number;
+  expires_at: Timestamp | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface GitHubRepositoriesTable {
+  id: string;
+  owner_id: string;
+  connection_id: string;
+  github_id: string;
+  full_name: string;
+  owner_login: string;
+  name: string;
+  is_private: number;
+  archived: number;
+  default_branch: string;
+  project_id: string | null;
+  created_at: Timestamp;
+}
+
 export interface ConfigAuditTable {
   id: string;
   user_id: string | null;
@@ -107,6 +136,8 @@ export interface Database {
   tasks: TasksTable;
   notes: NotesTable;
   search_index: SearchIndexTable;
+  github_connections: GitHubConnectionsTable;
+  github_repositories: GitHubRepositoriesTable;
   config_audit: ConfigAuditTable;
   identities: IdentitiesTable;
 }

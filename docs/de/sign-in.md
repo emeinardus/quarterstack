@@ -33,7 +33,7 @@ Quarterdeck nutzt Discovery, PKCE (S256) und prüft das ID-Token (openid-client)
 
 ## GitHub
 
-Nutzt dieselbe GitHub-App wie die GitHub-Anbindung. Callback-URL bei GitHub: `<API-Adresse>/v1/auth/github/callback`. Quarterdeck liest die primäre, bestätigte E-Mail (`read:user user:email`).
+Nutzt dieselbe GitHub-App wie die GitHub-Anbindung. Callback-URL bei GitHub: `<API-Adresse>/v1/auth/github/callback`. Quarterdeck liest die primäre, bestätigte E-Mail (`read:user user:email`). Konten verbinden und Repositories wählen steht unter [GitHub-Verbindung](github.md).
 
 ## Konten verknüpfen
 

@@ -13,7 +13,8 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Projekte und Bereiche (API und Web-App) | funktioniert |
 | Aufgaben, Markdown-Notizen, Suche über Projekte, Aufgaben und Notizen | funktioniert |
 | Inbox, Tagesnotizen, `[[Links]]`, Tags, Lesezeichen (Second Brain) | geplant |
-| GitHub-Sync, Webhooks, Benachrichtigungen, Daily Digest | geplant |
+| GitHub: Konten verbinden (auch mehrere und Organisationen), Repositories wählen, Projekten zuordnen | funktioniert |
+| GitHub-Daten (Pull Requests, Issues), Webhooks, Benachrichtigungen, Daily Digest | geplant |
 | Skills-Manager | geplant |
 | Claude-Reviews, Releases | geplant |
 | Cloud-Verbrauch: Plugin-Schnittstelle | funktioniert; Anbieter-Plugins geplant |

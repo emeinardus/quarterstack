@@ -2,8 +2,8 @@
 import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
-import { AreaService, AuthService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
-import { SqlAreaRepository, SqlIdentityRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AesGcmCrypto, AreaService, AuthService, GitHubService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
+import { SqlAreaRepository, SqlGitHubConnectionRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
@@ -22,9 +22,14 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { AREAS, AUTH, COOKIE_POLICY, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS } from "./tokens";
+import { AREAS, AUTH, COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_SETTINGS, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
+import { GitHubController, type GitHubSettings } from "./modules/github.controller";
+import { FetchGitHubClient } from "./github/client";
+import { GitHubConnectFlow } from "./github/connect-flow";
+import { GitHubOAuth } from "./github/oauth";
+import type { GitHubClient } from "@quarterdeck/core";
 
 @Module({})
 class RootModule {}
@@ -38,6 +43,10 @@ export interface AppDeps {
   hasher?: PasswordHasher;
   /** Override for tests; defaults to the providers enabled in AUTH_METHODS. */
   loginProviders?: LoginProvider[];
+  /** Override for tests; defaults to the GitHub REST API at GITHUB_API_URL. */
+  githubClient?: GitHubClient;
+  /** Override for tests; defaults to the OAuth flow of GITHUB_CLIENT_ID. */
+  githubOAuth?: GitHubOAuth;
 }
 
 /** Composition root: picks controllers and adapters from the runtime state only. */
@@ -65,8 +74,19 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
-    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController);
+    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController);
     const index = new SqlSearchIndex(db);
+    const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
+    const github = new GitHubService(
+      new SqlGitHubConnectionRepository(db),
+      new SqlTrackedRepoRepository(db),
+      new SqlProjectRepository(db),
+      deps.githubClient ?? new FetchGitHubClient(githubUrls),
+      new AesGcmCrypto(config.ENCRYPTION_KEY),
+      systemClock,
+    );
+    const githubOAuth = deps.githubOAuth ?? (config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET ? new GitHubOAuth(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : null, githubUrls) : null);
+    const githubSettings: GitHubSettings = { configured: !!githubOAuth, mode: config.GITHUB_AUTH_MODE, scopes: config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : "" };
     const projectRepo = new SqlProjectRepository(db);
     providers.push(
       { provide: AUTH, useValue: auth },
@@ -74,6 +94,9 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: TASKS, useValue: new TaskService(new SqlTaskRepository(db), projectRepo, systemClock, index) },
       { provide: NOTES, useValue: new NoteService(new SqlNoteRepository(db), projectRepo, systemClock, index) },
       { provide: SEARCH, useValue: new SearchService(index) },
+      { provide: GITHUB, useValue: github },
+      { provide: GITHUB_SETTINGS, useValue: githubSettings },
+      { provide: GITHUB_CONNECT, useValue: githubOAuth ? new GitHubConnectFlow(githubOAuth, github, `${apiBase}/v1/auth/github/callback`) : null },
       { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },
       { provide: COOKIE_POLICY, useValue: cookiePolicy(config.QD_PUBLIC_URL, config.CORS_ORIGINS) },
       { provide: APP_GUARD, useClass: AuthGuard },
@@ -103,7 +126,7 @@ function defaultLoginProviders(config: import("@quarterdeck/config").Quarterdeck
     list.push(new OidcLoginProvider(config.OIDC_ISSUER, config.OIDC_CLIENT_ID, config.OIDC_CLIENT_SECRET, config.OIDC_SCOPES, config.OIDC_DISPLAY_NAME));
   }
   if (config.AUTH_METHODS.includes("github") && config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET) {
-    list.push(new GitHubLoginProvider(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET));
+    list.push(new GitHubLoginProvider(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, fetch, { web: config.GITHUB_URL, api: config.GITHUB_API_URL }));
   }
   return list;
 }

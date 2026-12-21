@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from "node:crypto";
-import { Controller, Get, Inject, Param, Query, Req, Res } from "@nestjs/common";
+import { Controller, Get, Inject, Optional, Param, Query, Req, Res } from "@nestjs/common";
 import type { AuthService } from "@quarterdeck/core";
 import type { Response } from "express";
 import { FLOW_COOKIE, newFlow, openFlow, sealFlow } from "../auth/flow-cookie";
 import type { LoginProvider } from "../auth/login-providers";
 import { Public, type AuthedRequest } from "../http/auth.guard";
 import { readCookie, setSessionCookies, type CookiePolicy } from "../http/cookies";
-import { AUTH, COOKIE_POLICY, LOGIN_PROVIDERS, SIGNIN_SETTINGS } from "../tokens";
+import { CONNECT_PROVIDER, type GitHubConnectFlow } from "../github/connect-flow";
+import { AUTH, COOKIE_POLICY, GITHUB_CONNECT, LOGIN_PROVIDERS, SIGNIN_SETTINGS } from "../tokens";
 
 export interface SigninSettings {
   /** Base URL of the API, e.g. https://api.example.org/api */
@@ -28,6 +29,7 @@ export class ExternalAuthController {
     @Inject(LOGIN_PROVIDERS) private readonly providers: Map<string, LoginProvider>,
     @Inject(SIGNIN_SETTINGS) private readonly settings: SigninSettings,
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
+    @Optional() @Inject(GITHUB_CONNECT) private readonly githubConnect: GitHubConnectFlow | null = null,
   ) {}
 
   @Get(":provider/start")
@@ -50,6 +52,16 @@ export class ExternalAuthController {
       for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
       return res.redirect(302, u.toString());
     };
+    // "Connect a GitHub account" returns through the same callback address, so one OAuth app serves both.
+    if (id === "github" && flow?.provider === CONNECT_PROVIDER) {
+      if (!this.githubConnect) return back({ github_error: "GitHub is not set up on this instance" });
+      try {
+        await this.githubConnect.complete(flow, new URL(req.originalUrl, this.settings.apiBase.replace(/\/api\/?$/, "/")));
+        return back({ github: "connected" });
+      } catch (err) {
+        return back({ github_error: err instanceof Error ? err.message : "connecting GitHub failed" });
+      }
+    }
     const provider = this.providers.get(id);
     if (!provider || !flow || flow.provider !== id) return back({ login_error: "sign-in expired, please try again" });
     try {
@@ -69,13 +81,18 @@ export class ExternalAuthController {
 
   /** Only the web app's own origins are allowed as return targets (no open redirect). */
   private safeRedirect(redirect: string | undefined): string {
-    if (!redirect) return this.settings.webUrl;
-    try {
-      const target = new URL(redirect);
-      const allowed = [this.settings.webUrl, ...this.settings.allowedOrigins].map((u) => new URL(u).origin);
-      return allowed.includes(target.origin) ? target.toString() : this.settings.webUrl;
-    } catch {
-      return this.settings.webUrl;
-    }
+    return safeRedirect(this.settings, redirect);
+  }
+}
+
+/** Only the web app's own origins are allowed as return targets (no open redirect). */
+export function safeRedirect(settings: SigninSettings, redirect: string | undefined): string {
+  if (!redirect) return settings.webUrl;
+  try {
+    const target = new URL(redirect);
+    const allowed = [settings.webUrl, ...settings.allowedOrigins].map((u) => new URL(u).origin);
+    return allowed.includes(target.origin) ? target.toString() : settings.webUrl;
+  } catch {
+    return settings.webUrl;
   }
 }

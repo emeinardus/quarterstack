@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+/** Everything that does not have a tab of its own. */
+export function More() {
+  const items = [{ href: "/github", title: "GitHub", text: "Konten verbinden, Repositories wählen, Projekten zuordnen" }];
+  return (
+    <div className="stack">
+      <h1>Mehr</h1>
+      <div className="card">
+        {items.map((i) => (
+          <a key={i.href} href={i.href} style={{ display: "block", padding: "14px 16px", borderTop: "1px solid var(--line)" }}>
+            <div>{i.title}</div>
+            <div className="small muted">{i.text}</div>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}

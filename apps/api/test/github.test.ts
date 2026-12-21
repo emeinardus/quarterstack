@@ -1,0 +1,194 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { INestApplication } from "@nestjs/common";
+import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
+import { createDb, migrateToLatest, type Db } from "@quarterdeck/db";
+import { GitHubTokenRejected, type GitHubClient, type PasswordHasher, type RemoteRepo } from "@quarterdeck/core";
+import { createApp } from "../src/create-app";
+import { createLogger } from "../src/logger";
+import { GitHubOAuth } from "../src/github/oauth";
+import { agent } from "./helpers";
+
+const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
+const TOKEN = "gho_super_secret_token";
+
+const repo = (fullName: string, priv = false): RemoteRepo => {
+  const [owner, name] = fullName.split("/") as [string, string];
+  return { id: String(fullName.length), fullName, owner, ownerType: "User", name, private: priv, archived: false, defaultBranch: "main", description: null };
+};
+
+class FakeGitHub implements GitHubClient {
+  repos = [repo("ana/site", true), repo("ana/api")];
+  async viewer(token: string) {
+    if (token !== TOKEN) throw new GitHubTokenRejected("no");
+    return { id: "42", login: "ana", name: "Ana" };
+  }
+  async listRepositories() {
+    return { items: this.repos, truncated: false };
+  }
+  async getRepository(_t: string, fullName: string) {
+    return this.repos.find((r) => r.fullName === fullName) ?? null;
+  }
+}
+
+/** The real OAuth class with a pretend GitHub behind it. */
+function fakeOAuth(web = "https://github.com", scopes = "repo") {
+  const seen: { url: string; body: Record<string, string> }[] = [];
+  const http = (async (url: string, init: { body: string }) => {
+    seen.push({ url, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ access_token: TOKEN, scope: scopes, token_type: "bearer" }), { status: 200, headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  return { oauth: new GitHubOAuth("client-1", "secret-1", scopes, { web, api: "https://api.github.com" }, http), seen };
+}
+
+let app: INestApplication | null = null;
+let db: Db | null = null;
+afterEach(async () => {
+  await app?.close();
+});
+
+async function build(env: Record<string, string> = {}, opts: { oauth?: GitHubOAuth | null; github?: GitHubClient } = {}) {
+  db = createDb("sqlite::memory:");
+  await migrateToLatest(db);
+  const config = configSchema.parse({
+    QD_PUBLIC_URL: "http://localhost:8080",
+    DATABASE_URL: "sqlite::memory:",
+    SIGNUP_MODE: "open",
+    ...generateInstanceSecrets(),
+    ...env,
+  });
+  app = await createApp({
+    runtime: { mode: "ready", config, db, envFile: "none", webDir: null },
+    logger: createLogger("silent" as "info"),
+    hasher: fakeHasher,
+    githubClient: opts.github ?? new FakeGitHub(),
+    githubOAuth: opts.oauth === null ? undefined : opts.oauth,
+  });
+  await app.init();
+  return app;
+}
+
+/** Runs the whole browser flow and returns the address the web app is sent back to. */
+async function connectAccount(a: ReturnType<typeof agent>) {
+  const start = await a.get("/api/v1/github/connect").expect(302);
+  const auth = new URL(start.headers.location!);
+  const back = await a.a.get(`/api/v1/auth/github/callback?code=abc&state=${auth.searchParams.get("state")}`).expect(302);
+  return { auth, back: new URL(back.headers.location!) };
+}
+
+const ENV = { GITHUB_CLIENT_ID: "client-1", GITHUB_CLIENT_SECRET: "secret-1" };
+
+describe("GitHub connection", () => {
+  it("is off until the instance has an OAuth app", async () => {
+    const a = agent(await build());
+    await a.register("ana@example.org");
+    const status = (await a.get("/api/v1/github").expect(200)).body;
+    expect(status).toMatchObject({ configured: false, connections: [] });
+    const r = await a.get("/api/v1/github/connect");
+    expect(r.status).toBe(409);
+    expect(r.body.detail).toContain("GITHUB_CLIENT_ID");
+  });
+
+  it("needs a signed-in person", async () => {
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
+    await a.get("/api/v1/github").expect(401);
+    await a.get("/api/v1/github/connect").expect(401);
+  });
+
+  it("sends the person to GitHub with the configured permissions and returns with a stored, encrypted token", async () => {
+    const { oauth, seen } = fakeOAuth("https://github.com", "public_repo");
+    const a = agent(await build({ ...ENV, GITHUB_SCOPES: "public_repo" }, { oauth }));
+    await a.register("ana@example.org");
+    const { auth, back } = await connectAccount(a);
+
+    expect(auth.origin + auth.pathname).toBe("https://github.com/login/oauth/authorize");
+    expect(auth.searchParams.get("client_id")).toBe("client-1");
+    expect(auth.searchParams.get("scope")).toBe("public_repo");
+    expect(auth.searchParams.get("redirect_uri")).toBe("http://localhost:8080/api/v1/auth/github/callback");
+    expect(back.origin + back.pathname).toBe("http://localhost:8080/github");
+    expect(back.searchParams.get("github")).toBe("connected");
+    expect(seen).toEqual([{ url: "https://github.com/login/oauth/access_token", body: expect.objectContaining({ client_id: "client-1", client_secret: "secret-1", code: "abc" }) }]);
+
+    const status = (await a.get("/api/v1/github").expect(200)).body;
+    expect(status.connections).toHaveLength(1);
+    expect(status.connections[0]).toMatchObject({ login: "ana", scopes: "public_repo" });
+    expect(JSON.stringify(status)).not.toContain(TOKEN);
+
+    const rows = await db!.kysely.selectFrom("github_connections").selectAll().execute();
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify(rows)).not.toContain(TOKEN);
+  });
+
+  it("uses the configured GitHub address (GitHub Enterprise Server)", async () => {
+    const { oauth } = fakeOAuth("https://git.example.org");
+    const a = agent(await build({ ...ENV, GITHUB_URL: "https://git.example.org/", GITHUB_API_URL: "https://git.example.org/api/v3" }, { oauth }));
+    await a.register("ana@example.org");
+    const start = await a.get("/api/v1/github/connect").expect(302);
+    expect(start.headers.location).toMatch(/^https:\/\/git\.example\.org\/login\/oauth\/authorize\?/);
+  });
+
+  it("rejects a wrong state and a missing flow without saving anything", async () => {
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
+    await a.register("ana@example.org");
+    await a.get("/api/v1/github/connect").expect(302);
+    const bad = await a.a.get("/api/v1/auth/github/callback?code=abc&state=forged").expect(302);
+    expect(new URL(bad.headers.location!).searchParams.get("github_error")).toMatch(/state/);
+
+    const fresh = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
+    const noFlow = await fresh.a.get("/api/v1/auth/github/callback?code=abc&state=x").expect(302);
+    expect(new URL(noFlow.headers.location!).searchParams.get("github")).toBeNull();
+    expect(await db!.kysely.selectFrom("github_connections").selectAll().execute()).toEqual([]);
+  });
+
+  it("lets only the allowed web origins be a return target", async () => {
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
+    await a.register("ana@example.org");
+    const start = await a.get("/api/v1/github/connect?redirect=https://evil.example.com/steal").expect(302);
+    const state = new URL(start.headers.location!).searchParams.get("state");
+    const back = await a.a.get(`/api/v1/auth/github/callback?code=abc&state=${state}`).expect(302);
+    expect(new URL(back.headers.location!).origin).toBe("http://localhost:8080");
+  });
+
+  it("selects repositories, links them to a project and keeps people apart", async () => {
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
+    await a.register("ana@example.org");
+    await connectAccount(a);
+    const [c] = (await a.get("/api/v1/github")).body.connections;
+
+    const avail = (await a.get(`/api/v1/github/connections/${c.id}/available`).expect(200)).body;
+    expect(avail.items.map((r: { fullName: string }) => r.fullName)).toEqual(["ana/site", "ana/api"]);
+
+    await a.post("/api/v1/github/repositories", { connectionId: c.id, fullNames: ["ana/site"] }, false).expect(403);
+    const picked = (await a.post("/api/v1/github/repositories", { connectionId: c.id, fullNames: ["ana/site"] }).expect(201)).body.items;
+    expect(picked).toHaveLength(1);
+    await a.post("/api/v1/github/repositories", { connectionId: c.id, fullNames: ["ana/ghost"] }).expect(422);
+
+    const project = (await a.post("/api/v1/projects", { name: "Website" })).body;
+    const linked = (await a.patch(`/api/v1/github/repositories/${picked[0].id}`, { projectId: project.id }).expect(200)).body;
+    expect(linked.projectId).toBe(project.id);
+    expect((await a.get(`/api/v1/github/repositories?project=${project.id}`)).body.items).toHaveLength(1);
+
+    const b = agent(app!);
+    await b.register("bo@example.org");
+    expect((await b.get("/api/v1/github")).body.connections).toEqual([]);
+    await b.get(`/api/v1/github/connections/${c.id}/available`).expect(404);
+    await b.del(`/api/v1/github/repositories/${picked[0].id}`).expect(404);
+
+    await a.del(`/api/v1/github/repositories/${picked[0].id}`).expect(204);
+    await a.del(`/api/v1/github/connections/${c.id}`).expect(204);
+    expect((await a.get("/api/v1/github")).body.connections).toEqual([]);
+  });
+
+  it("answers 409 when GitHub rejects the stored token", async () => {
+    const github = new FakeGitHub();
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth, github }));
+    await a.register("ana@example.org");
+    await connectAccount(a);
+    const [c] = (await a.get("/api/v1/github")).body.connections;
+    github.listRepositories = async () => {
+      throw new GitHubTokenRejected("revoked");
+    };
+    const r = await a.get(`/api/v1/github/connections/${c.id}/available`);
+    expect(r.status).toBe(409);
+    expect(JSON.stringify(r.body)).not.toContain(TOKEN);
+  });
+});

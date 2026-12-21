@@ -3,7 +3,7 @@ import { ArgumentsHost, Catch, HttpException, HttpStatus, type ExceptionFilter }
 import { DomainError } from "@quarterdeck/core";
 import type { Response } from "express";
 
-const STATUS: Record<DomainError["type"], number> = { not_found: 404, validation: 422, conflict: 409, forbidden: 403 };
+const STATUS: Record<DomainError["type"], number> = { not_found: 404, validation: 422, conflict: 409, forbidden: 403, upstream: 502 };
 
 /** Every error leaves the API as RFC 9457 application/problem+json. */
 @Catch()

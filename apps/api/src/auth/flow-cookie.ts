@@ -7,6 +7,8 @@ export interface FlowState {
   state: string;
   verifier: string;
   redirect: string;
+  /** Set when a signed-in person starts an action that returns through a provider (e.g. connecting GitHub). */
+  userId?: string;
   exp: number;
 }
 

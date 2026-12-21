@@ -21,6 +21,14 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /notes?project=&limit=&cursor=` | angemeldet | Notizen auflisten (geblättert) |
 | `POST /notes`, `GET/PATCH/DELETE /notes/{id}` | angemeldet | Notiz anlegen, lesen, ändern, löschen |
 | `GET /search?q=&kind=&limit=` | angemeldet | Projekte, Aufgaben und Notizen durchsuchen; `kind` ist eine kommagetrennte Liste aus `project`, `task`, `note`; Antwort `{ "items": [{kind, id, title, snippet}] }` |
+| `GET /github` | angemeldet | `{configured, mode, scopes, connections[]}`; Verbindungen zeigen Login, Rechte, `expired`, nie das Token |
+| `GET /github/connect?redirect=` | angemeldet | Browser-Navigation: schickt zu GitHub; Rücksprung zur Web-App mit `?github=connected` oder `?github_error=` |
+| `DELETE /github/connections/{id}` | angemeldet | trennen; löscht das Token und die darüber gewählten Repositories |
+| `GET /github/connections/{id}/available` | angemeldet | Repositories, die das Konto sehen kann (bis 1.000, `truncated`), mit `trackedId`, wenn ausgewählt |
+| `GET /github/repositories?project=&connection=` | angemeldet | ausgewählte Repositories |
+| `POST /github/repositories` | angemeldet | `{connectionId, fullNames[]}` (höchstens 50, je `owner/name`, bei GitHub geprüft); bereits gewählte bleiben |
+| `PATCH /github/repositories/{id}` | angemeldet | `{projectId}` einem Projekt zuordnen oder `null` zum Lösen |
+| `DELETE /github/repositories/{id}` | angemeldet | nicht mehr verfolgen |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | nur Setup-Modus | Assistent (Header `X-Setup-Token`) |
 
 Außerhalb von `/api/v1`: `GET /healthz` (Prozess läuft), `GET /readyz` (Datenbank erreichbar), `GET /config.json` (Laufzeit-Konfiguration der Web-App).

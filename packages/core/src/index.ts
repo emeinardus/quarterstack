@@ -18,3 +18,6 @@ export * from "./ports/search";
 export * from "./services/task-service";
 export * from "./services/note-service";
 export * from "./services/search-service";
+export * from "./domain/github";
+export * from "./ports/github";
+export * from "./services/github-service";

@@ -62,7 +62,11 @@ export const configSchema = z
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
     GITHUB_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
-    GITHUB_AUTH_MODE: z.enum(["app", "oauth"]).default("app"),
+    GITHUB_AUTH_MODE: z.enum(["app", "oauth"]).default("oauth"),
+    /** Web and API address of the GitHub to talk to; change both for a GitHub Enterprise Server. */
+    GITHUB_URL: url(["http", "https"]).transform((v) => v.replace(/\/+$/, "")).default("https://github.com"),
+    GITHUB_API_URL: url(["http", "https"]).transform((v) => v.replace(/\/+$/, "")).default("https://api.github.com"),
+    GITHUB_SCOPES: z.string().regex(/^[A-Za-z0-9:_, -]*$/, "scope names separated by spaces or commas").default("repo"),
     GITHUB_APP_ID: z.string().optional(),
     GITHUB_APP_PRIVATE_KEY: z.string().optional(),
 

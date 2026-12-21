@@ -126,3 +126,41 @@ export function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
   return y && m && d ? `${d}.${m}.${y}` : iso;
 }
+
+export interface GitHubConnection {
+  id: string;
+  login: string;
+  scopes: string;
+  expired: boolean;
+  createdAt: string;
+}
+
+export interface GitHubStatus {
+  configured: boolean;
+  mode: "app" | "oauth";
+  scopes: string;
+  connections: GitHubConnection[];
+}
+
+export interface RemoteRepo {
+  id: string;
+  fullName: string;
+  owner: string;
+  ownerType: "User" | "Organization";
+  name: string;
+  private: boolean;
+  archived: boolean;
+  defaultBranch: string;
+  description: string | null;
+  trackedId: string | null;
+}
+
+export interface TrackedRepo {
+  id: string;
+  connectionId: string;
+  fullName: string;
+  private: boolean;
+  archived: boolean;
+  defaultBranch: string;
+  projectId: string | null;
+}

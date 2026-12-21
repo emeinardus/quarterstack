@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ExternalIdentity } from "@quarterdeck/core";
+import { GITHUB_COM, type GitHubUrls } from "../github/urls";
 
 /** An external sign-in method. The core only sees the resulting ExternalIdentity. */
 export interface LoginProvider {
@@ -13,6 +14,7 @@ export interface LoginProvider {
 
 type Fetch = typeof fetch;
 
+
 /** Sign in with GitHub (OAuth). Uses the same client id and secret as the GitHub connection. */
 export class GitHubLoginProvider implements LoginProvider {
   readonly id = "github";
@@ -22,10 +24,11 @@ export class GitHubLoginProvider implements LoginProvider {
     private readonly clientId: string,
     private readonly clientSecret: string,
     private readonly http: Fetch = fetch,
+    private readonly urls: GitHubUrls = GITHUB_COM,
   ) {}
 
   async authorizationUrl({ state, redirectUri }: { state: string; redirectUri: string }) {
-    const u = new URL("https://github.com/login/oauth/authorize");
+    const u = new URL(`${this.urls.web}/login/oauth/authorize`);
     u.search = new URLSearchParams({ client_id: this.clientId, redirect_uri: redirectUri, scope: "read:user user:email", state, allow_signup: "false" }).toString();
     return u.toString();
   }
@@ -34,7 +37,7 @@ export class GitHubLoginProvider implements LoginProvider {
     if (callbackUrl.searchParams.get("state") !== state) throw new Error("state mismatch");
     const code = callbackUrl.searchParams.get("code");
     if (!code) throw new Error(callbackUrl.searchParams.get("error_description") ?? "no code from GitHub");
-    const tokenRes = await this.http("https://github.com/login/oauth/access_token", {
+    const tokenRes = await this.http(`${this.urls.web}/login/oauth/access_token`, {
       method: "POST",
       headers: { accept: "application/json", "content-type": "application/json" },
       body: JSON.stringify({ client_id: this.clientId, client_secret: this.clientSecret, code, redirect_uri: redirectUri }),
@@ -42,8 +45,8 @@ export class GitHubLoginProvider implements LoginProvider {
     const token = (await tokenRes.json()) as { access_token?: string; error_description?: string };
     if (!token.access_token) throw new Error(token.error_description ?? "GitHub did not return a token");
     const headers = { authorization: `Bearer ${token.access_token}`, accept: "application/vnd.github+json", "user-agent": "quarterdeck" };
-    const user = (await (await this.http("https://api.github.com/user", { headers })).json()) as { id: number; login: string; name: string | null };
-    const emails = (await (await this.http("https://api.github.com/user/emails", { headers })).json()) as { email: string; primary: boolean; verified: boolean }[];
+    const user = (await (await this.http(`${this.urls.api}/user`, { headers })).json()) as { id: number; login: string; name: string | null };
+    const emails = (await (await this.http(`${this.urls.api}/user/emails`, { headers })).json()) as { email: string; primary: boolean; verified: boolean }[];
     const primary = Array.isArray(emails) ? (emails.find((e) => e.primary && e.verified) ?? emails.find((e) => e.verified)) : undefined;
     return { provider: this.id, subject: String(user.id), email: primary?.email ?? null, emailVerified: !!primary, name: user.name ?? user.login };
   }

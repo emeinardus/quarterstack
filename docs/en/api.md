@@ -21,6 +21,14 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /notes?project=&limit=&cursor=` | signed in | list notes (paged) |
 | `POST /notes`, `GET/PATCH/DELETE /notes/{id}` | signed in | create, read, change, delete a note |
 | `GET /search?q=&kind=&limit=` | signed in | search projects, tasks and notes; `kind` is a comma-separated list of `project`, `task`, `note`; answer `{ "items": [{kind, id, title, snippet}] }` |
+| `GET /github` | signed in | `{configured, mode, scopes, connections[]}`; connections show login, permissions, `expired`, never the token |
+| `GET /github/connect?redirect=` | signed in | browser navigation: sends the person to GitHub; returns to the web app with `?github=connected` or `?github_error=` |
+| `DELETE /github/connections/{id}` | signed in | disconnect; deletes the token and the repositories chosen through it |
+| `GET /github/connections/{id}/available` | signed in | repositories the account can see (up to 1,000, `truncated`), with `trackedId` when selected |
+| `GET /github/repositories?project=&connection=` | signed in | selected repositories |
+| `POST /github/repositories` | signed in | `{connectionId, fullNames[]}` (at most 50, each `owner/name`, checked against GitHub); already selected ones are kept |
+| `PATCH /github/repositories/{id}` | signed in | `{projectId}` assign to a project or `null` to detach |
+| `DELETE /github/repositories/{id}` | signed in | stop tracking |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | setup mode only | wizard (header `X-Setup-Token`) |
 
 Outside `/api/v1`: `GET /healthz` (process alive), `GET /readyz` (database reachable), `GET /config.json` (web app runtime config).
