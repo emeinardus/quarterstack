@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { DEFAULT_CHANNELS, NOTIFICATION_CATEGORIES, NOTIFICATION_CHANNELS, type EmailDelivery, type Notification, type NotificationCategory, type NotificationChannel, type NotificationInput, type Notifier } from "../domain/notification";
+import { ulid, type NotificationId, type UserId } from "../domain/ids";
+import { invalid, notFound, upstream } from "../errors";
+import type { Clock, Mailer } from "../ports/infrastructure";
+import type { NotificationRepository, PreferenceRepository, UserRepository } from "../ports/repositories";
+import { renderNotificationMail, texts, type Language } from "./mail-templates";
+
+
+export interface NotificationSettings {
+  language: Language;
+  /** True when the mail driver really sends (not "log"). */
+  mailSends: boolean;
+  /** Where people change their settings, for the mail footer; null when unknown. */
+  settingsUrl: string | null;
+}
+
+export interface PreferenceRow {
+  category: NotificationCategory;
+  app: boolean;
+  email: boolean;
+}
+
+/** Creates notifications, decides where they go and keeps the inbox. */
+export class NotificationService implements Notifier {
+  constructor(
+    private readonly notifications: NotificationRepository,
+    private readonly prefs: PreferenceRepository,
+    private readonly users: UserRepository,
+    private readonly mailer: Mailer,
+    private readonly clock: Clock,
+    private readonly settings: NotificationSettings,
+  ) {}
+
+  /** Same key twice creates nothing the second time, so a repeated webhook delivery is harmless. */
+  async notify(userId: UserId, input: NotificationInput): Promise<void> {
+    const channels = await this.channelsFor(userId, input.category);
+    if (!channels.app && !channels.email) return;
+    const n: Notification = {
+      id: ulid() as NotificationId,
+      userId,
+      category: input.category,
+      title: input.title.slice(0, 200),
+      body: input.body.slice(0, 1000),
+      link: input.link ?? null,
+      dedupKey: input.dedupKey.slice(0, 200),
+      inApp: channels.app,
+      createdAt: this.clock.now(),
+      readAt: null,
+    };
+    if (!(await this.notifications.insert(n))) return;
+    if (channels.email) await this.email(n);
+  }
+
+  async list(owner: UserId, opts: { unreadOnly?: boolean; limit?: number } = {}) {
+    const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+    return { items: await this.notifications.list(owner, { unreadOnly: !!opts.unreadOnly, limit }), unread: await this.notifications.unreadCount(owner) };
+  }
+
+  /** `ids` undefined marks everything read. Returns the unread count afterwards. */
+  async markRead(owner: UserId, ids?: string[]): Promise<number> {
+    if (ids && ids.length > 200) throw invalid("ids", "at most 200 at a time");
+    await this.notifications.markRead(owner, ids as NotificationId[] | undefined, this.clock.now());
+    return this.notifications.unreadCount(owner);
+  }
+
+  async preferences(owner: UserId): Promise<PreferenceRow[]> {
+    const stored = await this.prefs.list(owner);
+    const value = (category: NotificationCategory, channel: NotificationChannel) => stored.find((s) => s.category === category && s.channel === channel)?.enabled ?? DEFAULT_CHANNELS[channel];
+    return NOTIFICATION_CATEGORIES.map((category) => ({ category, app: value(category, "app"), email: value(category, "email") }));
+  }
+
+  async setPreference(owner: UserId, category: string, channel: string, enabled: unknown): Promise<PreferenceRow[]> {
+    if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(category)) throw invalid("category", "unknown category");
+    if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(channel)) throw invalid("channel", "unknown channel");
+    if (typeof enabled !== "boolean") throw invalid("enabled", "must be true or false");
+    await this.prefs.set(owner, category as NotificationCategory, channel as NotificationChannel, enabled);
+    return this.preferences(owner);
+  }
+
+  deliveries(owner: UserId, limit = 20): Promise<(EmailDelivery & { title: string })[]> {
+    return this.notifications.listDeliveries(owner, Math.min(Math.max(limit, 1), 100));
+  }
+
+  /** Sends a message to the person's own address. `sent` is false when the mail driver only logs. */
+  async sendTest(owner: UserId): Promise<{ sent: boolean }> {
+    const user = await this.users.findById(owner);
+    if (!user) throw notFound("user");
+    const t = texts(this.settings.language).test();
+    try {
+      await this.mailer.send(renderNotificationMail(user.email, user.name, { ...t, link: null }, this.settings.language, this.settings.settingsUrl));
+    } catch (err) {
+      throw upstream(safeMailError(err));
+    }
+    return { sent: this.settings.mailSends };
+  }
+
+  private async channelsFor(userId: UserId, category: NotificationCategory) {
+    const row = (await this.preferences(userId)).find((p) => p.category === category)!;
+    return { app: row.app, email: row.email };
+  }
+
+  private async email(n: Notification): Promise<void> {
+    const delivery = (status: EmailDelivery["status"], error: string | null) =>
+      this.notifications.recordDelivery({ id: ulid(), notificationId: n.id, userId: n.userId, status, error, createdAt: this.clock.now() });
+    const user = await this.users.findById(n.userId);
+    if (!user) return void (await delivery("skipped", "the person no longer exists"));
+    try {
+      await this.mailer.send(renderNotificationMail(user.email, user.name, n, this.settings.language, this.settings.settingsUrl));
+      await delivery(this.settings.mailSends ? "sent" : "skipped", this.settings.mailSends ? null : "MAIL_DRIVER=log: not sent");
+    } catch (err) {
+      await delivery("failed", safeMailError(err));
+    }
+  }
+}
+
+/** Mailers throw errors with safe messages; anything else becomes a generic one. */
+export function safeMailError(err: unknown): string {
+  const m = err instanceof Error ? err.message : "";
+  return m.startsWith("mail:") ? m.slice(5).trim().slice(0, 200) : "the mail could not be sent";
+}

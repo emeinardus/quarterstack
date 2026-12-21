@@ -32,6 +32,12 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST /github/repositories/{id}/sync` | signed in | fetch pull requests and issues of one repository; returns `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; failures are `409` (token or repository) or `502` and are saved as `syncError` |
 | `GET /github/pull-requests?repo=&project=&state=&limit=` | signed in | copied pull requests, newest first; `state` is a comma list of `open`, `closed`, `merged`; `limit` at most 500 |
 | `GET /github/issues?repo=&project=&state=&limit=` | signed in | copied issues, same filters; `state` is `open` and/or `closed` |
+| `GET /notifications?unread=&limit=` | signed in | inbox, newest first, `{items, unread}`; `unread=true` lists only unread; `limit` at most 200 |
+| `POST /notifications/read` | signed in | body `{ids: [...]}` marks those read, `{}` marks all; answers `{unread}` |
+| `GET /notifications/preferences` | signed in | `{mailDriver, mailSends, language, categories: [{category, app, email}]}` |
+| `PATCH /notifications/preferences` | signed in | body `{category, channel: "app"\|"email", enabled}`; answers like the GET |
+| `POST /notifications/test-email` | signed in | sends a test mail to your own address; `{sent}` is `false` with `MAIL_DRIVER=log`; `502` with the reason when sending fails |
+| `GET /notifications/deliveries?limit=` | signed in | the last e-mail attempts: `{items: [{status, error, title, createdAt}]}` |
 | `POST /webhooks/github` | GitHub's signature | receives GitHub webhooks (`ping`, `pull_request`, `issues`, `repository`); `X-Hub-Signature-256` must match `GITHUB_WEBHOOK_SECRET`; answers `200 {event, matched}` or `{event, ignored}`, `401` for a bad signature, `404` when no secret is set, `422` for a malformed payload |
 | `POST /github/issues/{id}/task` | signed in | creates a task from the issue (`201`, `{task, created: true}`); if one exists already `200` and `created: false`; `422` when the repository has no project |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | setup mode only | wizard (header `X-Setup-Token`) |

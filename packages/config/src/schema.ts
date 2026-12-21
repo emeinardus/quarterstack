@@ -86,6 +86,7 @@ export const configSchema = z
     QUEUE_DRIVER: z.enum(["database", "redis", "memory"]).default("database"),
     REDIS_URL: url(["redis", "rediss"]).optional(),
     MAIL_DRIVER: z.enum(["log", "smtp", "postmark", "resend"]).default("log"),
+    NOTIFICATION_LANGUAGE: z.enum(["de", "en"]).default("de"),
     MAIL_FROM: z.string().default("Quarterdeck <quarterdeck@localhost>"),
     SMTP_URL: url(["smtp", "smtps"]).optional(),
     MAIL_API_KEY: z.string().optional(),

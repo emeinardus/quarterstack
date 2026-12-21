@@ -7,6 +7,7 @@ import { Capture } from "./Capture";
 import { GitHub } from "./GitHub";
 import { Knowledge } from "./Knowledge";
 import { More } from "./More";
+import { Notifications } from "./Notifications";
 import { Projects } from "./Projects";
 import { Setup } from "./Setup";
 import { Shell } from "./Shell";
@@ -16,6 +17,7 @@ export function App() {
   const [config, setConfig] = useState<RuntimeConfig | null>(null);
   const [status, setStatus] = useState<AuthStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -30,6 +32,18 @@ export function App() {
       }
     })().catch((e) => setError(String(e)));
   }, []);
+
+  // The dot on "Mehr": how many notifications are unread, looked up again when the person comes back to the tab.
+  const apiUrl = config?.apiUrl;
+  const signedIn = !!status?.user;
+  useEffect(() => {
+    if (!apiUrl || !signedIn) return;
+    const check = () => api<{ unread: number }>(apiUrl, "/v1/notifications?unread=true&limit=1").then((r) => setUnread(r.unread), () => undefined);
+    void check();
+    const onVisible = () => document.visibilityState === "visible" && void check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [apiUrl, signedIn]);
 
   if (error) return <div className="wizard"><h1>Server nicht erreichbar</h1><p className="muted">{error}</p></div>;
   if (!config) return null;
@@ -53,7 +67,7 @@ export function App() {
   };
 
   return (
-    <Shell user={status.user} onLogout={logout}>
+    <Shell user={status.user} onLogout={logout} unread={unread}>
       <Page path={location.pathname} apiUrl={config.apiUrl} />
     </Shell>
   );
@@ -66,6 +80,7 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/capture")) return <Capture apiUrl={apiUrl} />;
   if (path.startsWith("/github/activity")) return <Activity apiUrl={apiUrl} />;
   if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} />;
+  if (path.startsWith("/notifications")) return <Notifications apiUrl={apiUrl} />;
   if (path.startsWith("/more")) return <More />;
   return <p className="muted">Kommt in einem der nächsten Sprints.</p>;
 }

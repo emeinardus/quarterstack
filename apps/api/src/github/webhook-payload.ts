@@ -60,13 +60,13 @@ export type ParsedWebhook = { type: "ping" } | { type: "ignored"; event: string 
 export function parseWebhook(event: string, body: unknown): ParsedWebhook {
   if (event === "ping") return { type: "ping" };
   if (event === "pull_request") {
-    const p = z.object({ repository: repoSchema, pull_request: pullSchema }).parse(body);
-    return { type: "change", change: { kind: "pull_request", githubRepoId: String(p.repository.id), pull: toPull(p.pull_request as never) } };
+    const p = z.object({ action: z.string().optional(), repository: repoSchema, pull_request: pullSchema }).parse(body);
+    return { type: "change", change: { kind: "pull_request", githubRepoId: String(p.repository.id), pull: toPull(p.pull_request as never), ...(p.action ? { action: p.action } : {}) } };
   }
   if (event === "issues") {
-    const p = z.object({ repository: repoSchema, issue: issueSchema }).parse(body);
+    const p = z.object({ action: z.string().optional(), repository: repoSchema, issue: issueSchema }).parse(body);
     const issue = toIssue(p.issue as never);
-    return issue ? { type: "change", change: { kind: "issue", githubRepoId: String(p.repository.id), issue } } : { type: "ignored", event };
+    return issue ? { type: "change", change: { kind: "issue", githubRepoId: String(p.repository.id), issue, ...(p.action ? { action: p.action } : {}) } } : { type: "ignored", event };
   }
   if (event === "repository") {
     const p = z.object({ action: z.string(), repository: repoSchema }).parse(body);

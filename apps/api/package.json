@@ -18,6 +18,7 @@
     "@quarterdeck/db": "workspace:*",
     "express": "^5.2.1",
     "kysely": "~0.28.21",
+    "nodemailer": "^10.6.10",
     "openid-client": "^6.9.1",
     "pino": "^10.4.0",
     "reflect-metadata": "^0.2.2",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2"
   },

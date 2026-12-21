@@ -8,6 +8,7 @@ import { notesSearch } from "./migrations/0004_notes_search";
 import { github } from "./migrations/0005_github";
 import { githubData } from "./migrations/0006_github_data";
 import { githubWebhooks } from "./migrations/0007_github_webhooks";
+import { notifications } from "./migrations/0008_notifications";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -21,6 +22,7 @@ function provider(db: Db): MigrationProvider {
         "0005_github": github(db.dialect),
         "0006_github_data": githubData(db.dialect),
         "0007_github_webhooks": githubWebhooks(db.dialect),
+        "0008_notifications": notifications(db.dialect),
       };
     },
   };

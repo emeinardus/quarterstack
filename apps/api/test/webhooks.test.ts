@@ -4,7 +4,7 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { GitHubClient, PasswordHasher, RemoteRepo } from "@quarterdeck/core";
+import type { GitHubClient, MailMessage, PasswordHasher, RemoteRepo } from "@quarterdeck/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { GitHubOAuth } from "../src/github/oauth";
@@ -42,7 +42,11 @@ const issuePayload = (n: number, extra: object = {}) => ({
 });
 
 let app: INestApplication | null = null;
+const mailed: MailMessage[] = [];
+let mailFails = false;
 afterEach(async () => {
+  mailed.length = 0;
+  mailFails = false;
   await app?.close();
 });
 
@@ -50,7 +54,7 @@ async function build(env: Record<string, string> = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
   const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), ...env });
-  app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher, githubClient: github, githubOAuth: oauth });
+  app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher, githubClient: github, githubOAuth: oauth, mailer: { send: async (m) => { if (mailFails) throw new Error("mail: the mail server could not be reached (check SMTP_URL)"); mailed.push(m); return { id: "1" }; } } });
   await app.init();
   return app;
 }
@@ -178,5 +182,120 @@ describe("webhook endpoint", () => {
     await tracking();
     const r = await deliver("pull_request", { action: "opened", repository: repoPayload({ id: 999, full_name: "x/y", name: "y", owner: { login: "x" } }), pull_request: pullPayload(1) });
     expect(r.body).toEqual({ event: "pull_request", matched: 0 });
+  });
+});
+
+describe("notifications from webhooks", () => {
+  const inbox = async (a: Awaited<ReturnType<typeof tracking>>["a"]) => (await a.get("/api/v1/notifications")).body;
+
+  it("tells the person about a pull request from somebody else, once", async () => {
+    const { a } = await tracking();
+    expect((await inbox(a)).items).toEqual([]);
+    const event = { action: "opened", repository: repoPayload(), pull_request: pullPayload(4) };
+    await deliver("pull_request", event).expect(200);
+    await deliver("pull_request", event).expect(200);
+    const { items, unread } = await inbox(a);
+    expect(unread).toBe(1);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ category: "pull_request_opened", title: "Neuer Pull Request in ana/site", body: "#4 PR 4 von bo", link: "https://github.com/ana/site/pull/4", readAt: null });
+    // changes of the same pull request later are not news
+    await deliver("pull_request", { ...event, action: "synchronize", pull_request: pullPayload(4, { title: "renamed", updated_at: "2026-12-21T10:00:00Z" }) }).expect(200);
+    expect((await inbox(a)).items).toHaveLength(1);
+  });
+
+  it("stays quiet about the person's own pull requests", async () => {
+    const { a } = await tracking();
+    await deliver("pull_request", { action: "opened", repository: repoPayload(), pull_request: pullPayload(5, { user: { login: "Ana" } }) }).expect(200);
+    expect((await inbox(a)).items).toEqual([]);
+  });
+
+  it("tells the person when something is assigned to their GitHub account, not when somebody else's is", async () => {
+    const { a } = await tracking();
+    await deliver("issues", { action: "opened", repository: repoPayload(), issue: issuePayload(9, { assignees: [{ login: "carl" }] }) }).expect(200);
+    expect((await inbox(a)).items).toEqual([]);
+    await deliver("issues", { action: "assigned", repository: repoPayload(), issue: issuePayload(9, { assignees: [{ login: "carl" }, { login: "ana" }], updated_at: "2026-12-21T10:00:00Z" }) }).expect(200);
+    const { items } = await inbox(a);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ category: "assigned", title: "Issue dir zugewiesen in ana/site", body: "#9 Issue 9" });
+    await deliver("pull_request", { action: "assigned", repository: repoPayload(), pull_request: pullPayload(6, { assignees: [{ login: "ana" }], user: { login: "ana" } }) }).expect(200);
+    expect((await inbox(a)).items.map((i: { title: string }) => i.title)).toEqual(["Pull Request dir zugewiesen in ana/site", "Issue dir zugewiesen in ana/site"]);
+  });
+
+  it("notes a deleted repository", async () => {
+    const { a } = await tracking();
+    await deliver("repository", { action: "deleted", repository: repoPayload() }).expect(200);
+    await deliver("repository", { action: "deleted", repository: repoPayload() }).expect(200);
+    const { items } = await inbox(a);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ category: "repository_problem", title: "Repository ana/site wurde gelöscht" });
+  });
+
+  it("sends e-mail only when the person asked for it, and a mail failure does not fail the webhook", async () => {
+    const { a } = await tracking({ GITHUB_WEBHOOK_SECRET: SECRET, MAIL_DRIVER: "smtp", SMTP_URL: "smtp://localhost:2525" });
+    const opened = (n: number) => ({ action: "opened", repository: repoPayload(), pull_request: pullPayload(n) });
+    await deliver("pull_request", opened(1)).expect(200);
+    expect(mailed).toHaveLength(0);
+
+    await a.patch("/api/v1/notifications/preferences", { category: "pull_request_opened", channel: "email", enabled: true }).expect(200);
+    await deliver("pull_request", opened(2)).expect(200);
+    expect(mailed).toHaveLength(1);
+    expect(mailed[0]).toMatchObject({ to: "ana@example.org", subject: "Neuer Pull Request in ana/site" });
+    expect(mailed[0]!.text).toContain("https://github.com/ana/site/pull/2");
+
+    mailFails = true;
+    await deliver("pull_request", opened(3)).expect(200);
+    expect((await a.get("/api/v1/notifications")).body.items).toHaveLength(3);
+    const log = (await a.get("/api/v1/notifications/deliveries")).body.items;
+    expect(log.map((d: { status: string }) => d.status)).toEqual(["failed", "sent"]);
+    expect(log[0].error).toBe("the mail server could not be reached (check SMTP_URL)");
+  });
+});
+
+describe("notifications endpoints", () => {
+  it("need a signed-in person", async () => {
+    await build({});
+    await request(app!.getHttpServer()).get("/api/v1/notifications").expect(401);
+    await request(app!.getHttpServer()).post("/api/v1/notifications/test-email").expect(401);
+  });
+
+  it("lists, marks read and keeps people apart", async () => {
+    const { a } = await tracking();
+    const event = (n: number) => ({ action: "opened", repository: repoPayload(), pull_request: pullPayload(n) });
+    await deliver("pull_request", event(1)).expect(200);
+    await deliver("pull_request", event(2)).expect(200);
+    let body = (await a.get("/api/v1/notifications")).body;
+    expect(body.items.map((i: { body: string }) => i.body)).toEqual(["#2 PR 2 von bo", "#1 PR 1 von bo"]);
+    expect((await a.post("/api/v1/notifications/read", { ids: [body.items[0].id] }).expect(200)).body).toEqual({ unread: 1 });
+    expect((await a.get("/api/v1/notifications?unread=true")).body.items).toHaveLength(1);
+    await a.post("/api/v1/notifications/read", {}).expect(200);
+    body = (await a.get("/api/v1/notifications")).body;
+    expect(body.unread).toBe(0);
+    expect(body.items.every((i: { readAt: string | null }) => i.readAt)).toBe(true);
+    await a.post("/api/v1/notifications/read", { ids: "all" }).expect(422);
+
+    const b = agent(app!);
+    await b.register("bo@example.org");
+    expect((await b.get("/api/v1/notifications")).body).toEqual({ items: [], unread: 0 });
+  });
+
+  it("shows and changes the switches, and reports the mail driver but nothing secret", async () => {
+    const { a } = await tracking();
+    const p = (await a.get("/api/v1/notifications/preferences")).body;
+    expect(p).toMatchObject({ mailDriver: "log", mailSends: false, language: "de" });
+    expect(p.categories).toContainEqual({ category: "assigned", app: true, email: false });
+    const changed = (await a.patch("/api/v1/notifications/preferences", { category: "assigned", channel: "app", enabled: false }).expect(200)).body;
+    expect(changed.categories).toContainEqual({ category: "assigned", app: false, email: false });
+    await a.patch("/api/v1/notifications/preferences", { category: "nope", channel: "app", enabled: true }).expect(422);
+    await a.patch("/api/v1/notifications/preferences", { category: "assigned", channel: "app", enabled: "yes" }).expect(422);
+  });
+
+  it("sends a test mail to the person, or says why not", async () => {
+    const { a } = await tracking();
+    expect((await a.post("/api/v1/notifications/test-email", {}).expect(200)).body).toEqual({ sent: false });
+    expect(mailed.at(-1)).toMatchObject({ to: "ana@example.org", subject: "Testnachricht von Quarterdeck" });
+    mailFails = true;
+    const r = await a.post("/api/v1/notifications/test-email", {});
+    expect(r.status).toBe(502);
+    expect(r.body.detail).toBe("the mail server could not be reached (check SMTP_URL)");
   });
 });

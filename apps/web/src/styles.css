@@ -88,3 +88,7 @@ textarea.body { font-family: var(--mono); font-size: 14px; line-height: 1.6; min
   .split { grid-template-columns: 340px 1fr; align-items: start; }
   .show-narrow { display: none; }
 }
+
+.dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--accent, #9ad4bd); vertical-align: middle; }
+.tabbar a { position: relative; }
+.tabbar .dot { position: absolute; top: 8px; right: calc(50% - 18px); margin: 0; }

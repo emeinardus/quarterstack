@@ -12,3 +12,4 @@ export * from "./repositories/note-repository";
 export * from "./repositories/search-index";
 export * from "./repositories/github-repository";
 export * from "./repositories/github-data-repository";
+export * from "./repositories/notification-repository";

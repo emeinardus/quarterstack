@@ -14,14 +14,14 @@ function Icon({ d }: { d: string }) {
 }
 
 /** Mobile-first shell: bottom tab bar on phones, sidebar from 1024px. */
-export function Shell({ children, user, onLogout }: { children: ReactNode; user: User; onLogout: () => void }) {
+export function Shell({ children, user, onLogout, unread = 0 }: { children: ReactNode; user: User; onLogout: () => void; unread?: number }) {
   const path = location.pathname;
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined;
   return (
     <div className="shell">
       <nav className="sidebar" aria-label="Hauptnavigation">
         <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
-        {NAV.map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}</a>)}
+        {NAV.map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}{n.href === "/more" && unread > 0 && <span className="dot" role="img" aria-label={`${unread} ungelesene Benachrichtigungen`} />}</a>)}
         <div style={{ marginTop: "auto" }} className="stack">
           <div className="small muted">{user.name} · {user.email}</div>
           <button type="button" className="btn" onClick={onLogout}>Abmelden</button>
@@ -29,9 +29,9 @@ export function Shell({ children, user, onLogout }: { children: ReactNode; user:
       </nav>
       <main>{children}</main>
       <nav className="tabbar" aria-label="Hauptnavigation">
-        {NAV.slice(0, 2).map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}</a>)}
+        {NAV.slice(0, 2).map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}{n.href === "/more" && unread > 0 && <span className="dot" role="img" aria-label={`${unread} ungelesene Benachrichtigungen`} />}</a>)}
         <a className="add" href="/capture" aria-label="Erfassen">+</a>
-        {NAV.slice(2).map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}</a>)}
+        {NAV.slice(2).map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}{n.href === "/more" && unread > 0 && <span className="dot" role="img" aria-label={`${unread} ungelesene Benachrichtigungen`} />}</a>)}
       </nav>
     </div>
   );

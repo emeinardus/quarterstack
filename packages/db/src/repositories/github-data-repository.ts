@@ -116,6 +116,16 @@ export class SqlGitHubDataRepository implements GitHubDataRepository {
     return (await q.orderBy("i.updated_at", "desc").orderBy("i.id", "desc").limit(limit).execute()).map(toIssue);
   }
 
+  async findPullRequestByNumber(repositoryId: TrackedRepoId, number: number) {
+    const row = await this.db.kysely.selectFrom("github_pull_requests").select("assignees").where("repository_id", "=", repositoryId).where("number", "=", number).executeTakeFirst();
+    return row ? { assignees: JSON.parse(row.assignees) as string[] } : null;
+  }
+
+  async findIssueByNumber(repositoryId: TrackedRepoId, number: number) {
+    const row = await this.db.kysely.selectFrom("github_issues").select("assignees").where("repository_id", "=", repositoryId).where("number", "=", number).executeTakeFirst();
+    return row ? { assignees: JSON.parse(row.assignees) as string[] } : null;
+  }
+
   async findIssue(owner: UserId, id: string): Promise<Issue | null> {
     const row = await this.db.kysely
       .selectFrom("github_issues as i")

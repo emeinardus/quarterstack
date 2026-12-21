@@ -70,6 +70,8 @@ The address must be reachable from the internet. On a local installation use a t
 
 **Security.** Quarterdeck checks GitHub's signature (HMAC-SHA256 over the exact request body) with `GITHUB_WEBHOOK_SECRET` before it reads anything else. A missing or wrong signature is answered with `401` and nothing is stored. Payloads over 1 MB are refused.
 
+**Notifications.** With a webhook in place Quarterdeck can also notify you: see [Notifications](notifications.md).
+
 ## What is stored, and where
 
 - The token is encrypted with `ENCRYPTION_KEY` (AES-256-GCM) before it is saved. It is never returned by the API, never shown in the web app and never written to logs.

@@ -26,3 +26,4 @@ export type GitHubConnectionId = Brand<string, "GitHubConnectionId">;
 export type TrackedRepoId = Brand<string, "TrackedRepoId">;
 export type PullRequestId = Brand<string, "PullRequestId">;
 export type IssueId = Brand<string, "IssueId">;
+export type NotificationId = Brand<string, "NotificationId">;

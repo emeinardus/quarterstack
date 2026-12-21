@@ -212,3 +212,35 @@ export interface Issue {
   assignees: string[];
   updatedAt: string;
 }
+
+export interface AppNotification {
+  id: string;
+  category: string;
+  title: string;
+  body: string;
+  link: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface NotificationPreferences {
+  mailDriver: "log" | "smtp" | "postmark" | "resend";
+  mailSends: boolean;
+  language: "de" | "en";
+  categories: { category: string; app: boolean; email: boolean }[];
+}
+
+export interface EmailDelivery {
+  id: string;
+  title: string;
+  status: "sent" | "failed" | "skipped";
+  error: string | null;
+  createdAt: string;
+}
+
+/** Names of the notification categories for the screen. Unknown (newer) categories show their key. */
+export const CATEGORY_LABELS: Record<string, { title: string; text: string }> = {
+  pull_request_opened: { title: "Neuer Pull Request", text: "Jemand anderes eröffnet einen Pull Request in einem deiner Repositories." },
+  assigned: { title: "Dir zugewiesen", text: "Ein Issue oder Pull Request wird deinem GitHub-Konto zugewiesen." },
+  repository_problem: { title: "Problem mit einem Repository", text: "Ein verfolgtes Repository wurde bei GitHub gelöscht." },
+};

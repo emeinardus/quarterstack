@@ -64,10 +64,11 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | --- | --- | --- |
 | `QUEUE_DRIVER` | *geplant* | Hintergrund-Jobs: database (Standard), redis oder memory (nur Entwicklung). |
 | `REDIS_URL` | *geplant* | Pflicht bei QUEUE_DRIVER=redis. **Secret.** Beispiel: `redis://redis:6379` |
-| `MAIL_DRIVER` | *geplant* | E-Mail-Versand: log (nur ins Log; Standard), smtp, postmark, resend. |
-| `MAIL_FROM` | *geplant* | Absender der E-Mails. Beispiel: `Quarterdeck <qd@example.org>` |
-| `SMTP_URL` | *geplant* | SMTP-Zugang, Pflicht bei MAIL_DRIVER=smtp. **Secret.** Beispiel: `smtps://user:pass@smtp.example.org:465` |
-| `MAIL_API_KEY` | *geplant* | API-Key für postmark oder resend. **Secret.** |
+| `MAIL_DRIVER` | aktiv | E-Mail-Versand: log (nur ins Log; Standard), smtp, postmark, resend. |
+| `NOTIFICATION_LANGUAGE` | aktiv | Sprache der Benachrichtigungen und E-Mails: de (Standard) oder en. Beispiel: `de` |
+| `MAIL_FROM` | aktiv | Absender der E-Mails. Beispiel: `Quarterdeck <qd@example.org>` |
+| `SMTP_URL` | aktiv | SMTP-Zugang, Pflicht bei MAIL_DRIVER=smtp. **Secret.** Beispiel: `smtps://user:pass@smtp.example.org:465` |
+| `MAIL_API_KEY` | aktiv | API-Key für postmark oder resend. **Secret.** |
 | `STORAGE_DRIVER` | *geplant* | Dateispeicher: local (Standard) oder s3 (jeder S3-kompatible Dienst). |
 | `STORAGE_PATH` | *geplant* | Ordner für STORAGE_DRIVER=local. Standard: /data/files. |
 | `S3_ENDPOINT` | *geplant* | Endpunkt des S3-Dienstes (leer für AWS). |

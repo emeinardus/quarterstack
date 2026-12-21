@@ -166,6 +166,35 @@ export interface ConfigAuditTable {
   created_at: Timestamp;
 }
 
+export interface NotificationsTable {
+  id: string;
+  user_id: string;
+  category: string;
+  title: string;
+  body: string;
+  link: string | null;
+  dedup_key: string;
+  in_app: number;
+  created_at: Timestamp;
+  read_at: Timestamp | null;
+}
+
+export interface NotificationPreferencesTable {
+  user_id: string;
+  category: string;
+  channel: string;
+  enabled: number;
+}
+
+export interface EmailDeliveriesTable {
+  id: string;
+  notification_id: string;
+  user_id: string;
+  status: string;
+  error: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -178,6 +207,9 @@ export interface Database {
   github_repositories: GitHubRepositoriesTable;
   github_pull_requests: GitHubPullRequestsTable;
   github_issues: GitHubIssuesTable;
+  notifications: NotificationsTable;
+  notification_preferences: NotificationPreferencesTable;
+  email_deliveries: EmailDeliveriesTable;
   config_audit: ConfigAuditTable;
   identities: IdentitiesTable;
 }

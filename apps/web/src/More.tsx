@@ -3,6 +3,7 @@
 /** Everything that does not have a tab of its own. */
 export function More() {
   const items = [
+    { href: "/notifications", title: "Benachrichtigungen", text: "Posteingang, E-Mail-Regeln und Versandprotokoll" },
     { href: "/github/activity", title: "Code", text: "Pull Requests und Issues deiner Repositories" },
     { href: "/github", title: "GitHub", text: "Konten verbinden, Repositories wählen, Projekten zuordnen" },
   ];

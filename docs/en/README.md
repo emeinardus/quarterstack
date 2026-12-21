@@ -12,6 +12,7 @@
 | [Projects and areas](projects-and-areas.md) | Projects, user-defined areas |
 | [Tasks, notes and search](tasks-notes-search.md) | Tasks, Markdown notes, quick capture, search |
 | [GitHub connection](github.md) | OAuth app, connect accounts, choose repositories, link to projects |
+| [Notifications](notifications.md) | Inbox, e-mail rules, mail drivers, delivery log |
 | [Deployment](deployment.md) | Docker, container and serverless platforms, separate frontend, databases |
 | [Logging and privacy](logging-and-privacy.md) | What is logged, where it goes, no telemetry |
 | [Cloud usage](cloud-usage.md) | Provider plugins for usage tracking |

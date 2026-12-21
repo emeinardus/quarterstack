@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { GitHubConnectionId, NoteId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
+import type { GitHubConnectionId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
@@ -7,6 +7,7 @@ import type { LinkedIdentity } from "../domain/identity";
 import type { GitHubConnection, Issue, IssueState, PullRequest, PullRequestState, TrackedRepo } from "../domain/github";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
+import type { EmailDelivery, Notification, NotificationCategory, NotificationChannel } from "../domain/notification";
 
 export interface Page<T> {
   items: T[];
@@ -127,5 +128,36 @@ export interface GitHubDataRepository {
   /** Most recently changed first. */
   listPullRequests(owner: UserId, filter: CodeFilter<PullRequestState>, limit: number): Promise<PullRequest[]>;
   listIssues(owner: UserId, filter: CodeFilter<IssueState>, limit: number): Promise<Issue[]>;
+  /** What is stored about one pull request / issue by its number, or null if it has not been seen. */
+  findPullRequestByNumber(repositoryId: TrackedRepoId, number: number): Promise<{ assignees: string[] } | null>;
+  findIssueByNumber(repositoryId: TrackedRepoId, number: number): Promise<{ assignees: string[] } | null>;
   findIssue(owner: UserId, id: string): Promise<Issue | null>;
+}
+
+export interface NotificationListOptions {
+  unreadOnly: boolean;
+  limit: number;
+}
+
+export interface NotificationRepository {
+  /** False when the person already has a notification with this dedup key. */
+  insert(notification: Notification): Promise<boolean>;
+  /** Only notifications that are shown in the inbox, newest first. */
+  list(owner: UserId, options: NotificationListOptions): Promise<Notification[]>;
+  unreadCount(owner: UserId): Promise<number>;
+  /** `ids` undefined: all of the person's notifications. */
+  markRead(owner: UserId, ids: NotificationId[] | undefined, at: Date): Promise<void>;
+  recordDelivery(delivery: EmailDelivery): Promise<void>;
+  listDeliveries(owner: UserId, limit: number): Promise<(EmailDelivery & { title: string })[]>;
+}
+
+export interface StoredPreference {
+  category: NotificationCategory;
+  channel: NotificationChannel;
+  enabled: boolean;
+}
+
+export interface PreferenceRepository {
+  list(owner: UserId): Promise<StoredPreference[]>;
+  set(owner: UserId, category: NotificationCategory, channel: NotificationChannel, enabled: boolean): Promise<void>;
 }
