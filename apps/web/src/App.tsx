@@ -6,6 +6,8 @@ import { Activity } from "./Activity";
 import { Capture } from "./Capture";
 import { GitHub } from "./GitHub";
 import { Knowledge } from "./Knowledge";
+import { Skills } from "./Skills";
+import { Tokens } from "./Tokens";
 import { More } from "./More";
 import { Notifications } from "./Notifications";
 import { Projects } from "./Projects";
@@ -81,6 +83,8 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/github/activity")) return <Activity apiUrl={apiUrl} />;
   if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} />;
   if (path.startsWith("/notifications")) return <Notifications apiUrl={apiUrl} />;
+  if (path.startsWith("/skills")) return <Skills apiUrl={apiUrl} />;
+  if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;
   if (path.startsWith("/more")) return <More />;
   return <p className="muted">Kommt in einem der nächsten Sprints.</p>;
 }

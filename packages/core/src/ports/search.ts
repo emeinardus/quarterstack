@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ProjectId, UserId } from "../domain/ids";
 
-export const SEARCH_KINDS = ["project", "task", "note", "bookmark", "inbox"] as const;
+export const SEARCH_KINDS = ["project", "task", "note", "bookmark", "inbox", "skill"] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 
 export interface SearchDocument {

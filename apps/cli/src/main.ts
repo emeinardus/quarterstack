@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
+import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
+import type { Fetch } from "./setup/types";
 import { configCheck, configInit, dbMigrate, setupInteractive, type Io } from "./commands";
 
 const HELP = `qd – Quarterdeck command line
@@ -9,6 +11,9 @@ Usage:
   qd config init              Create quarterdeck.env with generated secrets
   qd config check [--connect] Validate the configuration, optionally test connections
   qd db migrate               Apply database migrations
+  qd login --url <a> --token <t>  Sign in to a Quarterdeck with a personal access token
+  qd logout                   Forget the saved token
+  qd skills <list|pull|push|check>  Work with your skills (qd skills help)
   qd --version
 
 The configuration file is QD_ENV_FILE or ./quarterdeck.env.`;
@@ -23,6 +28,10 @@ async function run(argv: string[]): Promise<number> {
   if (cmd === "config" && sub === "init") return configInit(envFile, io);
   if (cmd === "config" && sub === "check") return configCheck(io, rest.includes("--connect"));
   if (cmd === "db" && sub === "migrate") return dbMigrate(io);
+  const deps: SkillsDeps = { fetch: globalThis.fetch as unknown as Fetch, env: process.env, credentialsFile: defaultCredentialsFile(process.env) };
+  if (cmd === "login") return login(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
+  if (cmd === "logout") return logout(io, deps);
+  if (cmd === "skills") return skillsCommand(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   io.out(HELP);
   return cmd && cmd !== "help" && cmd !== "--help" ? 1 : 0;
 }

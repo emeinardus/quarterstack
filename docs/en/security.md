@@ -8,3 +8,4 @@
 - **Stored tokens:** AES-256-GCM with `ENCRYPTION_KEY`, a fresh nonce per value, key versions for rotation.
 - **Setup mode:** one-time setup code from the log, lock after five wrong codes, endpoints gone after setup.
 - **Report a vulnerability:** please do not open a public issue; use "Report a vulnerability" in the repository's Security tab ([SECURITY.md](../../SECURITY.md)).
+- **Access tokens:** `qd_pat_` plus 256 random bits, only the SHA-256 hash is stored, shown once. Scope `skills` reaches only `/api/v1/skills…`. No token can reach `/api/v1/tokens`, `/api/v1/auth…` or `/api/v1/me/sessions…`. A bad token is rejected, never silently turned into a cookie session. Uploaded skills are stored as data and never executed; `qd skills pull` refuses unsafe paths and writes no executable files.

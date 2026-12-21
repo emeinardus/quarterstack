@@ -135,7 +135,7 @@ export interface Bookmark {
 }
 
 export interface SearchHit {
-  kind: "project" | "task" | "note" | "bookmark" | "inbox";
+  kind: "project" | "task" | "note" | "bookmark" | "inbox" | "skill";
   id: string;
   title: string;
   snippet: string;
@@ -285,3 +285,75 @@ export interface DigestSettings {
 }
 
 export const WEEKDAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+export interface SkillIssue {
+  level: "error" | "warning";
+  code: string;
+  message: string;
+  path?: string;
+}
+
+export interface SkillSummary {
+  id: string;
+  name: string;
+  description: string;
+  version: number;
+  fileCount: number;
+  totalSize: number;
+  projectIds: string[];
+  updatedAt: string;
+}
+
+export interface SkillDetail {
+  skill: SkillSummary;
+  files: { path: string; size: number; text: boolean }[];
+  issues: SkillIssue[];
+}
+
+export interface SkillFileContent {
+  path: string;
+  size: number;
+  text: string | null;
+  base64: string | null;
+}
+
+export interface SkillSaveResult {
+  skill: SkillSummary;
+  changed: boolean;
+  created: boolean;
+  issues: SkillIssue[];
+}
+
+export interface SkillVersionRow {
+  number: number;
+  name: string;
+  description: string;
+  label: string | null;
+  createdAt: string;
+  fileCount: number;
+  totalSize: number;
+}
+
+export interface SkillFileChange {
+  path: string;
+  status: "added" | "removed" | "changed" | "same";
+  sizeBefore: number | null;
+  sizeAfter: number | null;
+}
+
+export interface SkillDiffLine {
+  t: "same" | "add" | "del";
+  line: string;
+}
+
+export interface AccessToken {
+  id: string;
+  name: string;
+  scope: "skills" | "full";
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+}
+
+export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1_048_576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1_048_576).toFixed(1)} MB`);

@@ -249,7 +249,63 @@ export interface DigestRunsTable {
   created_at: Timestamp;
 }
 
+export interface SkillsTable {
+  id: string;
+  owner_id: string;
+  name: string;
+  description: string;
+  version: number;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SkillVersionsTable {
+  skill_id: string;
+  number: number;
+  name: string;
+  description: string;
+  label: string | null;
+  created_at: Timestamp;
+}
+
+export interface SkillFilesTable {
+  skill_id: string;
+  version: number;
+  path: string;
+  sha256: string;
+  size: number;
+}
+
+export interface SkillContentsTable {
+  owner_id: string;
+  sha256: string;
+  data: string;
+}
+
+export interface SkillProjectsTable {
+  skill_id: string;
+  project_id: string;
+}
+
+export interface ApiTokensTable {
+  id: string;
+  owner_id: string;
+  name: string;
+  scope: string;
+  prefix: string;
+  token_hash: string;
+  created_at: Timestamp;
+  last_used_at: Timestamp | null;
+  expires_at: Timestamp | null;
+}
+
 export interface Database {
+  api_tokens: ApiTokensTable;
+  skills: SkillsTable;
+  skill_versions: SkillVersionsTable;
+  skill_files: SkillFilesTable;
+  skill_contents: SkillContentsTable;
+  skill_projects: SkillProjectsTable;
   users: UsersTable;
   sessions: SessionsTable;
   areas: AreasTable;

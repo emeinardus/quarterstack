@@ -41,6 +41,21 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `POST /github/repositories/{id}/sync` | angemeldet | holt Pull Requests und Issues eines Repositories; Antwort `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; Fehler sind `409` (Token oder Repository) oder `502` und werden als `syncError` gespeichert |
 | `GET /github/pull-requests?repo=&project=&state=&limit=` | angemeldet | kopierte Pull Requests, neueste zuerst; `state` ist eine Kommaliste aus `open`, `closed`, `merged`; `limit` höchstens 500 |
 | `GET /github/issues?repo=&project=&state=&limit=` | angemeldet | kopierte Issues, gleiche Filter; `state` ist `open` und/oder `closed` |
+| `GET /skills?project=` | angemeldet oder Token | deine Skills (`{items}`), optional die einem Projekt zugeordneten |
+| `POST /skills` | angemeldet oder Token | `{name, description}` legt einen Vorlagen-Skill an; `{files: [{path, content \| contentBase64}]}` legt aus Dateien an; `409`, wenn der Name existiert |
+| `POST /skills/validate` | angemeldet oder Token | `{files}` → `{name, description, issues}`; speichert nichts |
+| `POST /skills/push` | angemeldet oder Token | `{files, replace?}` legt den Skill an oder fügt eine Version hinzu (`replace` Standard `true`); `{skill, created, changed, issues}` |
+| `POST /skills/import?replace=` | angemeldet oder Token | Body ist das ZIP (`application/zip`, bis 12 MB); Antwort wie push |
+| `GET /skills/{id}?version=` | angemeldet oder Token | `{skill, files: [{path, size, text}], issues}` |
+| `GET /skills/{id}/file?path=&version=` | angemeldet oder Token | `{path, size, text, base64}`; `text` ist bei Binärdateien `null` |
+| `PATCH /skills/{id}` | angemeldet oder Token | `{put: [{path, content \| contentBase64}], remove: [path], label?}` → neue Version, wenn etwas abweicht |
+| `POST /skills/{id}/duplicate`, `DELETE /skills/{id}` | angemeldet oder Token | Kopie unter neuem Namen `{name}`; Löschen samt allen Versionen |
+| `GET /skills/{id}/versions`, `/compare?from=&to=`, `/diff?path=&from=&to=` | angemeldet oder Token | Versionsliste, Dateiänderungen, Zeilenunterschiede |
+| `POST /skills/{id}/restore` | angemeldet oder Token | `{version}` → kopiert sie als neue aktuelle Version |
+| `GET /skills/{id}/bundle?version=` | angemeldet oder Token | alle Dateien auf einmal (`encoding` utf8 oder base64), von `qd skills pull` genutzt |
+| `GET /skills/{id}/export?version=` | angemeldet oder Token | ZIP-Download |
+| `PUT /skills/{id}/projects` | angemeldet oder Token | `{projectIds}` Projekten zuordnen |
+| `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **nur Browser-Sitzung** | Zugriffstoken: anlegen `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (Token einmal sichtbar); die Liste enthält nie das Token |
 | `GET /notifications?unread=&limit=` | angemeldet | Posteingang, neueste zuerst, `{items, unread}`; `unread=true` nur Ungelesenes; `limit` höchstens 200 |
 | `POST /notifications/read` | angemeldet | Body `{ids: [...]}` markiert diese als gelesen, `{}` alle; Antwort `{unread}` |
 | `GET /notifications/preferences` | angemeldet | `{mailDriver, mailSends, language, categories: [{category, app, email}]}` |

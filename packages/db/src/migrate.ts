@@ -11,6 +11,8 @@ import { githubWebhooks } from "./migrations/0007_github_webhooks";
 import { notifications } from "./migrations/0008_notifications";
 import { digest } from "./migrations/0009_digest";
 import { knowledge } from "./migrations/0010_knowledge";
+import { skills } from "./migrations/0011_skills";
+import { apiTokens } from "./migrations/0012_api_tokens";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -27,6 +29,8 @@ function provider(db: Db): MigrationProvider {
         "0008_notifications": notifications(db.dialect),
         "0009_digest": digest(db.dialect),
         "0010_knowledge": knowledge(db.dialect),
+        "0011_skills": skills(db.dialect),
+        "0012_api_tokens": apiTokens(db.dialect),
       };
     },
   };

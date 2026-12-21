@@ -44,3 +44,7 @@ qd db migrate
 ```
 
 Daten von SQLite nach PostgreSQL umziehen (`qd export` / `qd import`) ist geplant.
+
+## Anfragegröße und Skills
+
+Skill-Uploads (ZIP-Import, `qd skills push`) dürfen für Quarterdeck selbst bis 12 MB groß sein. Manche Serverless-Plattformen begrenzen Anfragen deutlich darunter (Vercel-Funktionen: etwa 4,5 MB). Größere Skills scheitern dort an der Plattform, etwa mit `413`, bevor Quarterdeck sie sieht; auf solchen Plattformen Skills kleiner halten oder eine Plattform ohne diese Grenze nutzen.

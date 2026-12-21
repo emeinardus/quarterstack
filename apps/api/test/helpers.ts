@@ -36,6 +36,8 @@ export function agent(app: INestApplication) {
     },
     post: (url: string, body: object, withCsrf = true) => (withCsrf ? a.post(url).set("x-csrf-token", csrf) : a.post(url)).send(body),
     put: (url: string, body: object) => a.put(url).set("x-csrf-token", csrf).send(body),
+    /** A request whose body is raw bytes, e.g. a zip file. */
+    raw: (url: string, body: Buffer, contentType: string) => a.post(url).set("x-csrf-token", csrf).set("content-type", contentType).send(body),
     patch: (url: string, body: object) => a.patch(url).set("x-csrf-token", csrf).send(body),
     del: (url: string) => a.delete(url).set("x-csrf-token", csrf),
     get: (url: string) => a.get(url),

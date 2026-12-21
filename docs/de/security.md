@@ -8,3 +8,4 @@
 - **Gespeicherte Tokens:** AES-256-GCM mit `ENCRYPTION_KEY`, neue Nonce je Wert, Schlüsselversionen für Rotation.
 - **Setup-Modus:** einmaliger Setup-Code aus dem Log, Sperre nach fünf falschen Eingaben, Endpunkte nach der Einrichtung weg.
 - **Sicherheitslücke melden:** bitte kein öffentliches Issue; „Report a vulnerability“ im Reiter Security des Repositorys nutzen ([SECURITY.md](../../SECURITY.md)).
+- **Zugriffstoken:** `qd_pat_` plus 256 Zufallsbits, gespeichert wird nur der SHA-256-Hash, einmal sichtbar. Die Berechtigung `skills` erreicht nur `/api/v1/skills…`. Kein Token erreicht `/api/v1/tokens`, `/api/v1/auth…` oder `/api/v1/me/sessions…`. Ein ungültiges Token wird abgelehnt, nie stillschweigend zur Cookie-Sitzung. Hochgeladene Skills sind Daten und werden nie ausgeführt; `qd skills pull` lehnt unsichere Pfade ab und legt keine ausführbaren Dateien an.

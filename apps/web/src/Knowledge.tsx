@@ -5,7 +5,7 @@ import { Inbox } from "./Inbox";
 import { Markdown } from "./Markdown";
 import { api, ApiError, errorText, type Note, type NoteLinks, type Page, type Project, type SearchHit } from "./api";
 
-const KIND: Record<SearchHit["kind"], string> = { project: "Projekt", task: "Aufgabe", note: "Notiz", bookmark: "Lesezeichen", inbox: "Inbox" };
+const KIND: Record<SearchHit["kind"], string> = { project: "Projekt", task: "Aufgabe", note: "Notiz", bookmark: "Lesezeichen", inbox: "Inbox", skill: "Skill" };
 type Tab = "notes" | "inbox" | "bookmarks";
 const TABS: [Tab, string][] = [["notes", "Notizen"], ["inbox", "Inbox"], ["bookmarks", "Lesezeichen"]];
 
@@ -159,6 +159,7 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
     if (h.kind === "note") open(h.id);
     else if (h.kind === "bookmark") pickTab("bookmarks");
     else if (h.kind === "inbox") pickTab("inbox");
+    else if (h.kind === "skill") location.assign(`/skills?skill=${h.id}`);
     else location.assign(h.kind === "project" ? "/projects" : "/");
   };
 

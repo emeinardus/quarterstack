@@ -9,6 +9,9 @@
 | `qd config check` | Prüft die gesamte Konfiguration und nennt jedes Problem. Gibt nie Secrets aus. |
 | `qd config check --connect` | Verbindet sich zusätzlich mit der Datenbank und meldet offene Migrationen. |
 | `qd db migrate` | Führt Datenbank-Migrationen aus. |
+| `qd login --url <Adresse> --token <Token>` | Prüft ein persönliches Zugriffstoken und speichert es (Rechte 600). `QD_URL` und `QD_TOKEN` in der Umgebung haben Vorrang. Siehe [Skills](skills.md). |
+| `qd logout` | Vergisst das gespeicherte Token. |
+| `qd skills list`, `pull <Name> --to <Ordner>`, `push <Ordner>`, `check <Ordner>` | Skills im Terminal verwalten. |
 | `qd --version` | Gibt die Version aus. |
 
 In Docker: `docker compose run --rm quarterdeck qd config check --connect`.

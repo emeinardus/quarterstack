@@ -16,3 +16,5 @@ export * from "./repositories/notification-repository";
 export * from "./repositories/digest-repository";
 export * from "./repositories/inbox-repository";
 export * from "./repositories/bookmark-repository";
+export * from "./repositories/skill-repository";
+export * from "./repositories/api-token-repository";

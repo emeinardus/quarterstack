@@ -19,7 +19,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Benachrichtigungen: Posteingang, Regeln je Kategorie, E-Mail per SMTP, Resend oder Postmark, Versandprotokoll | funktioniert |
 | Tagesüberblick: Zusammenfassung zu deiner Zeit und Zeitzone, einmal pro Tag, Posteingang oder E-Mail | funktioniert |
 | Automatisches Aktualisieren ohne Webhooks | geplant |
-| Skills-Manager | geplant |
+| Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
 | Claude-Reviews, Releases | geplant |
 | Cloud-Verbrauch: Plugin-Schnittstelle | funktioniert; Anbieter-Plugins geplant |
 | Einstellungsseite für Zugänge | geplant |

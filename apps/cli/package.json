@@ -10,7 +10,8 @@
   "main": "dist/main.js",
   "dependencies": {
     "@quarterdeck/config": "workspace:*",
-    "@quarterdeck/db": "workspace:*"
+    "@quarterdeck/db": "workspace:*",
+    "@quarterdeck/core": "workspace:*"
   },
   "files": [
     "dist"

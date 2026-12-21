@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
+import type { ApiToken } from "../domain/api-token";
+import type { ApiTokenId, SkillId, BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
 import type { Bookmark } from "../domain/bookmark";
+import type { Skill, SkillSummary, SkillVersion } from "../domain/skill";
 import type { InboxItem, InboxOutcome } from "../domain/inbox";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
@@ -212,4 +214,31 @@ export interface StoredPreference {
 export interface PreferenceRepository {
   list(owner: UserId): Promise<StoredPreference[]>;
   set(owner: UserId, category: NotificationCategory, channel: NotificationChannel, enabled: boolean): Promise<void>;
+}
+
+/** Skills and their versions. File contents are stored once per hash and shared by versions. */
+export interface SkillRepository {
+  findById(owner: UserId, id: SkillId): Promise<Skill | null>;
+  findByName(owner: UserId, name: string): Promise<Skill | null>;
+  findSummary(owner: UserId, id: SkillId): Promise<SkillSummary | null>;
+  list(owner: UserId, filter?: { projectId?: ProjectId }): Promise<SkillSummary[]>;
+  /**
+   * In one step: stores the contents, adds the version, creates or updates the skill row, assigns the
+   * version number, and drops versions older than the newest `keep`, together with contents no version uses.
+   */
+  saveVersion(skill: Skill, version: SkillVersion, contents: Map<string, Uint8Array>, keep: number): Promise<void>;
+  getVersion(owner: UserId, id: SkillId, number: number): Promise<SkillVersion | null>;
+  listVersions(owner: UserId, id: SkillId): Promise<SkillVersion[]>;
+  readContent(owner: UserId, sha256: string): Promise<Uint8Array | null>;
+  delete(owner: UserId, id: SkillId): Promise<void>;
+  projectIds(owner: UserId, id: SkillId): Promise<ProjectId[]>;
+  setProjects(owner: UserId, id: SkillId, projectIds: ProjectId[]): Promise<void>;
+}
+
+export interface ApiTokenRepository {
+  insert(token: ApiToken): Promise<void>;
+  findByHash(tokenHash: string): Promise<ApiToken | null>;
+  listForUser(owner: UserId): Promise<ApiToken[]>;
+  touch(id: ApiTokenId, at: Date): Promise<void>;
+  delete(owner: UserId, id: ApiTokenId): Promise<void>;
 }

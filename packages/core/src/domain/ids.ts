@@ -29,3 +29,5 @@ export type IssueId = Brand<string, "IssueId">;
 export type InboxItemId = Brand<string, "InboxItemId">;
 export type BookmarkId = Brand<string, "BookmarkId">;
 export type NotificationId = Brand<string, "NotificationId">;
+export type SkillId = Brand<string, "SkillId">;
+export type ApiTokenId = Brand<string, "ApiTokenId">;

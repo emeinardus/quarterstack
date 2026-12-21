@@ -13,6 +13,7 @@
 | [Aufgaben, Notizen und Suche](tasks-notes-search.md) | Aufgaben, Markdown-Notizen, schnelles Erfassen, Suche |
 | [GitHub-Verbindung](github.md) | OAuth-App, Konten verbinden, Repositories wählen, Projekten zuordnen |
 | [Wissen](knowledge.md) | Inbox, Tagesnotizen, `[[Links]]`, Tags, Lesezeichen, Teilen vom Handy |
+| [Skills](skills.md) | Skills im Claude-Format, Versionen, ZIP, Zugriffstoken, `qd skills` |
 | [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
 | [Betrieb und Hosting](deployment.md) | Docker, Container- und Serverless-Plattformen, getrenntes Frontend, Datenbanken |
 | [Logging und Datenschutz](logging-and-privacy.md) | Was geloggt wird, wohin, keine Telemetrie |

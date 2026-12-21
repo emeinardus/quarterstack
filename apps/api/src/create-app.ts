@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AesGcmCrypto, AreaService, AuthService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, type PasswordHasher } from "@quarterdeck/core";
-import { SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AesGcmCrypto, ApiTokenService, SkillService, AreaService, AuthService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, type PasswordHasher } from "@quarterdeck/core";
+import { SqlApiTokenRepository, SqlSkillRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
@@ -14,21 +14,24 @@ import { NotesController } from "./modules/notes.controller";
 import { ProjectsController } from "./modules/projects.controller";
 import { SearchController } from "./modules/search.controller";
 import { TasksController } from "./modules/tasks.controller";
-import type { Express } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { HealthController } from "./http/health.controller";
 import { MetaController } from "./http/meta.controller";
+import { SESSION_COOKIE } from "./http/cookies";
 import { ProblemFilter } from "./http/problem.filter";
 import { mountFrontend } from "./http/frontend";
 import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
+import { API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
 import { WebhooksController } from "./modules/webhooks.controller";
 import { BookmarksController } from "./modules/bookmarks.controller";
+import { SkillsController } from "./modules/skills.controller";
+import { TokensController } from "./modules/tokens.controller";
 import { InboxController } from "./modules/inbox.controller";
 import { WebPageFetcher } from "./web/page-fetcher";
 import { DigestController, type DigestInfo } from "./modules/digest.controller";
@@ -86,7 +89,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
-    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController, DigestController, InboxController, BookmarksController);
+    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController, DigestController, InboxController, BookmarksController, SkillsController, TokensController);
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
@@ -126,6 +129,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: NOTES, useValue: noteService },
       { provide: BOOKMARKS, useValue: bookmarks },
       { provide: INBOX, useValue: inbox },
+      { provide: SKILLS, useValue: new SkillService(new SqlSkillRepository(db), projectRepo, systemClock, index) },
+      { provide: API_TOKENS, useValue: new ApiTokenService(new SqlApiTokenRepository(db), users, systemClock) },
       { provide: SEARCH, useValue: new SearchService(index) },
       { provide: GITHUB, useValue: github },
       { provide: GITHUB_DATA, useValue: githubData },
@@ -150,6 +155,9 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   const module: DynamicModule = { module: RootModule, controllers, providers };
   const app = await NestFactory.create<NestExpressApplication>(module, { logger: false, bodyParser: false, rawBody: true });
   // GitHub signs the exact bytes it sends, so the raw body is kept next to the parsed one. 1 MB is generous for any webhook payload.
+  // Skills may hold files of several MiB, so their path takes larger bodies, JSON or a raw zip. A body is read before the
+  // guard runs, so requests without any credentials are turned away first.
+  app.use("/api/v1/skills", requireCredentials, express.json({ limit: "12mb" }), express.raw({ type: ["application/zip", "application/octet-stream"], limit: "13mb" }));
   app.useBodyParser("json", { limit: "1mb" });
   app.useBodyParser("urlencoded", { extended: true, limit: "100kb" });
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
@@ -162,6 +170,12 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   if (origins.length) app.enableCors({ origin: origins, credentials: true, allowedHeaders: ["content-type", "x-csrf-token", "idempotency-key"] });
   mountFrontend(app.getHttpAdapter().getInstance() as Express, deps.runtime);
   return app;
+}
+
+/** Lets a request through to the large-body parsers only if it carries a session cookie or a bearer token. */
+function requireCredentials(req: Request, res: Response, next: NextFunction) {
+  if (req.headers.authorization || (req.headers.cookie ?? "").includes(`${SESSION_COOKIE}=`)) return next();
+  res.status(401).type("application/problem+json").json({ type: "about:blank", title: "Unauthorized", status: 401, detail: "sign in first" });
 }
 
 function defaultLoginProviders(config: import("@quarterdeck/config").QuarterdeckConfig): LoginProvider[] {

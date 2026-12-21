@@ -19,7 +19,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Notifications: inbox, rules per category, e-mail by SMTP, Resend or Postmark, delivery log | works |
 | Daily digest: summary at your time and time zone, once per day, inbox or e-mail | works |
 | Automatic refresh without webhooks | planned |
-| Skills manager | planned |
+| Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
 | Claude reviews, releases | planned |
 | Cloud usage: plugin interface | works; provider plugins planned |
 | Settings page for credentials | planned |

@@ -71,7 +71,7 @@ export class AuthController {
   async sessions(@Req() req: AuthedRequest) {
     const user = currentUser(req);
     const list = await this.auth.listSessions(user.id);
-    return list.map((s) => ({ id: s.id, userAgent: s.userAgent, createdAt: s.createdAt, expiresAt: s.expiresAt, current: s.id === req.qd?.session.id }));
+    return list.map((s) => ({ id: s.id, userAgent: s.userAgent, createdAt: s.createdAt, expiresAt: s.expiresAt, current: s.id === req.qd?.session?.id }));
   }
 
   @Delete("me/sessions/:id")
