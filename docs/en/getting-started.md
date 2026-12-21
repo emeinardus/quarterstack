@@ -33,3 +33,7 @@ QD_ENV_FILE=./quarterdeck.env node apps/api/dist/main.js
 - Check the configuration: `qd config check --connect`
 - Choose sign-in methods: [Sign-in](sign-in.md)
 - Run the backend elsewhere: [Deployment](deployment.md)
+- Change settings in the browser: [Settings page](settings.md)
+- Back up or move the database: [Backup and moving](backup-and-move.md)
+- Look around with example data: `qd login`, then `qd demo load` ([command line](cli.md))
+- Restart behind a process manager: set `QD_SUPERVISED=1` (the Docker image does)

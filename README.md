@@ -4,7 +4,7 @@ A self-hosted developer dashboard: projects and tasks, GitHub pull requests, rev
 
 Nothing is tailored to one person or vendor: you choose where the backend runs, which database it uses, where logs go and which cloud accounts are tracked. Documentation: [Deutsch](docs/de/README.md) · [English](docs/en/README.md).
 
-> Status: early development. Not ready for production use.
+> Status: release candidate for 0.1.0, see the [changelog](CHANGELOG.md) and [what works today](docs/en/status.md). Try it on a test instance first: real push delivery, a real GitHub OAuth app and real Claude runs have only been exercised with stand-ins.
 
 ## Quick start
 
@@ -14,7 +14,7 @@ docker compose up -d
 docker compose logs quarterdeck | grep "Setup-Code"
 ```
 
-Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterdeck.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterdeck qd setup`.
+Open http://localhost:8080, enter the setup code and follow the wizard. Afterwards change settings under More → Settings, back up with `qd db export`, and look around with `qd demo load`. It writes `quarterdeck.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterdeck qd setup`.
 
 ## Configuration
 
