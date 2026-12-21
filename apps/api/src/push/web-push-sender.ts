@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PushPayload, PushResult, PushSender, PushTarget } from "@quarterdeck/core";
-import webpush from "web-push";
+import type { RequestOptions } from "web-push";
 
 export interface VapidDetails {
   subject: string;
@@ -8,13 +8,20 @@ export interface VapidDetails {
   privateKey: string;
 }
 
-type Transport = (subscription: { endpoint: string; keys: { p256dh: string; auth: string } }, body: string, options: webpush.RequestOptions) => Promise<unknown>;
+type Transport = (subscription: { endpoint: string; keys: { p256dh: string; auth: string } }, body: string, options: RequestOptions) => Promise<unknown>;
+
+// web-push is ESM only. A static import compiles to require(), which fails on runtimes without require(esm)
+// (Vercel, older Node 22), so the library is loaded on first use.
+const sendWithLibrary: Transport = async (s, b, o) => {
+  const { default: webpush } = await import("web-push");
+  return webpush.sendNotification(s, b, o);
+};
 
 /** Sends web push messages (RFC 8030, encrypted per RFC 8291, signed with VAPID per RFC 8292) with the `web-push` library. */
 export class WebPushSender implements PushSender {
   constructor(
     private readonly vapid: VapidDetails,
-    private readonly transport: Transport = (s, b, o) => webpush.sendNotification(s, b, o),
+    private readonly transport: Transport = sendWithLibrary,
   ) {}
 
   async send(target: PushTarget, payload: PushPayload): Promise<PushResult> {

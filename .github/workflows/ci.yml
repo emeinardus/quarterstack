@@ -32,6 +32,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
+      - name: Serverless entry starts without require(esm)
+        run: |
+          node --no-experimental-require-module scripts/smoke-serverless.cjs
+          env QD_PUBLIC_URL=http://localhost:8080 DATABASE_URL="$TEST_POSTGRES_URL" \
+            SESSION_SECRET=ci-only-session-secret-0123456789abcdef ENCRYPTION_KEY="$(head -c32 /dev/urandom | base64)" \
+            node --no-experimental-require-module scripts/smoke-serverless.cjs
       - name: No secrets in the web bundle
         run: "! grep -rEl 'SESSION_SECRET|ENCRYPTION_KEY|VAPID_PRIVATE_KEY' apps/web/dist"
 
