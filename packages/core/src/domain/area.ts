@@ -4,7 +4,7 @@ import type { Brand, UserId } from "./ids";
 export type AreaId = Brand<string, "AreaId">;
 
 /**
- * An area ("Bereich") groups projects, cloud accounts and review rules, e.g. "Privat", "TSG", "Struxa".
+ * An area ("Bereich") groups projects, cloud accounts and review rules, e.g. one per client, club or side project.
  * Each area is white-labelled: everything shown inside it uses its own name, logo and colours.
  */
 export interface Area {
@@ -24,7 +24,7 @@ export interface AreaBranding {
   accentColor: string;
   /** Key in the FileStore, or null for the generated monogram. */
   logoKey: string | null;
-  /** Short monogram used when there is no logo, e.g. "TSG". */
+  /** Short monogram used when there is no logo, e.g. "ACME". */
   monogram: string;
 }
 
