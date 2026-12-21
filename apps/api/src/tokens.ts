@@ -2,3 +2,7 @@
 export const RUNTIME = Symbol("RUNTIME");
 export const LOGGER = Symbol("LOGGER");
 export const SETUP = Symbol("SETUP");
+export const AUTH = Symbol("AUTH");
+export const PROJECTS = Symbol("PROJECTS");
+export const AREAS = Symbol("AREAS");
+export const COOKIE_POLICY = Symbol("COOKIE_POLICY");

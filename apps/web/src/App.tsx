@@ -1,15 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
-import { loadRuntimeConfig, type RuntimeConfig } from "./api";
+import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
+import { Auth } from "./Auth";
+import { Projects } from "./Projects";
 import { Setup } from "./Setup";
 import { Shell } from "./Shell";
 
 export function App() {
   const [config, setConfig] = useState<RuntimeConfig | null>(null);
+  const [status, setStatus] = useState<AuthStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadRuntimeConfig().then(setConfig, (e) => setError(String(e)));
+    (async () => {
+      const c = await loadRuntimeConfig();
+      setConfig(c);
+      if (!c.setupMode) {
+        const s = await api<AuthStatus>(c.apiUrl, "/v1/auth/status");
+        setCsrfToken(s.csrfToken);
+        setStatus(s);
+      }
+    })().catch((e) => setError(String(e)));
   }, []);
 
   if (error) return <div className="wizard"><h1>Server nicht erreichbar</h1><p className="muted">{error}</p></div>;
@@ -18,22 +29,24 @@ export function App() {
     return (
       <div className="wizard">
         <h1>Backend noch nicht konfiguriert</h1>
-        <p className="muted">Dieses Backend bekommt seine Werte von der Plattform (z. B. Vercel). Es fehlen:</p>
+        <p className="muted">Dieses Backend bekommt seine Werte von der Plattform. Es fehlen:</p>
         <div className="code">{(config.missing ?? []).join("\n")}</div>
       </div>
     );
   }
   if (config.setupMode) return <Setup apiUrl={config.apiUrl} />;
+  if (!status) return null;
+  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} onSignedIn={(user: User) => setStatus({ ...status, signedIn: true, user })} />;
+
+  const logout = async () => {
+    await api(config.apiUrl, "/v1/auth/logout", { method: "POST" });
+    setCsrfToken(null);
+    setStatus({ ...status, signedIn: false, user: null });
+  };
 
   return (
-    <Shell>
-      <div className="stack">
-        <div className="small muted">Quarterdeck {config.version}</div>
-        <h1>Heute</h1>
-        <div className="card" style={{ padding: 20 }}>
-          <p style={{ margin: 0 }}>Die Instanz läuft. Anmeldung, Projekte und Tasks kommen in den nächsten Sprints.</p>
-        </div>
-      </div>
+    <Shell user={status.user} onLogout={logout}>
+      {location.pathname.startsWith("/projects") || location.pathname === "/" ? <Projects apiUrl={config.apiUrl} /> : <p className="muted">Kommt in einem der nächsten Sprints.</p>}
     </Shell>
   );
 }

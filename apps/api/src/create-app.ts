@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
-import { NestFactory } from "@nestjs/core";
+import { APP_GUARD, NestFactory } from "@nestjs/core";
+import { AreaService, AuthService, ProjectService, systemClock, type PasswordHasher } from "@quarterdeck/core";
+import { SqlAreaRepository, SqlProjectRepository, SqlSessionRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AuthGuard } from "./http/auth.guard";
+import { cookiePolicy } from "./http/cookies";
+import { AreasController } from "./modules/areas.controller";
+import { AuthController } from "./modules/auth.controller";
+import { argon2Hasher } from "./modules/password-hasher";
+import { ProjectsController } from "./modules/projects.controller";
 import type { Express } from "express";
 import { HealthController } from "./http/health.controller";
 import { MetaController } from "./http/meta.controller";
@@ -11,7 +19,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { LOGGER, RUNTIME, SETUP } from "./tokens";
+import { AREAS, AUTH, COOKIE_POLICY, LOGGER, PROJECTS, RUNTIME, SETUP } from "./tokens";
 
 @Module({})
 class RootModule {}
@@ -21,6 +29,8 @@ export interface AppDeps {
   logger: AppLogger;
   setup?: SetupService;
   onSetupComplete?: () => void;
+  /** Override for tests; defaults to Argon2id. */
+  hasher?: PasswordHasher;
 }
 
 /** Composition root: picks controllers and adapters from the runtime state only. */
@@ -38,6 +48,20 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     providers.push({ provide: SETUP, useValue: deps.setup }, { provide: "ON_SETUP_COMPLETE", useValue: deps.onSetupComplete ?? (() => process.exit(0)) });
   }
 
+  if (deps.runtime.mode === "ready") {
+    const { db, config } = deps.runtime;
+    const users = new SqlUserRepository(db);
+    const auth = new AuthService(users, new SqlSessionRepository(db), deps.hasher ?? argon2Hasher, systemClock, { signupMode: config.SIGNUP_MODE });
+    controllers.push(AuthController, ProjectsController, AreasController);
+    providers.push(
+      { provide: AUTH, useValue: auth },
+      { provide: PROJECTS, useValue: new ProjectService(new SqlProjectRepository(db), systemClock) },
+      { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },
+      { provide: COOKIE_POLICY, useValue: cookiePolicy(config.QD_PUBLIC_URL, config.CORS_ORIGINS) },
+      { provide: APP_GUARD, useClass: AuthGuard },
+    );
+  }
+
   const module: DynamicModule = { module: RootModule, controllers, providers };
   const app = await NestFactory.create(module, { logger: false, bodyParser: true });
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
@@ -47,7 +71,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   // A separately hosted frontend needs CORS, also in setup mode so it can show what is missing.
   const corsList = deps.runtime.mode === "ready" ? deps.runtime.config.CORS_ORIGINS : (process.env.CORS_ORIGINS ?? "");
   const origins = corsList.split(",").map((s) => s.trim()).filter(Boolean);
-  if (origins.length) app.enableCors({ origin: origins, credentials: true });
+  if (origins.length) app.enableCors({ origin: origins, credentials: true, allowedHeaders: ["content-type", "x-csrf-token", "idempotency-key"] });
   mountFrontend(app.getHttpAdapter().getInstance() as Express, deps.runtime);
   return app;
 }

@@ -69,6 +69,11 @@ export class ProjectService {
     return this.projects.list(owner, filter, { limit: Math.min(Math.max(limit, 1), 200), cursor });
   }
 
+  async delete(owner: UserId, id: ProjectId): Promise<void> {
+    await this.get(owner, id);
+    await this.projects.delete(owner, id);
+  }
+
   archive(owner: UserId, id: ProjectId): Promise<Project> {
     return this.update(owner, id, { status: "archived" });
   }

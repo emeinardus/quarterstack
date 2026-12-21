@@ -2,8 +2,10 @@
 import { Controller, Get, HttpException, Inject } from "@nestjs/common";
 import { sql } from "kysely";
 import { RUNTIME } from "../tokens";
+import { Public } from "./auth.guard";
 import type { Runtime } from "../runtime";
 
+@Public()
 @Controller()
 export class HealthController {
   constructor(@Inject(RUNTIME) private readonly runtime: Runtime) {}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Controller, Get, Inject } from "@nestjs/common";
 import { RUNTIME } from "../tokens";
+import { Public } from "./auth.guard";
 import { VERSION, type Runtime } from "../runtime";
 
 export function publicMeta(runtime: Runtime) {
@@ -32,6 +33,7 @@ export function publicMeta(runtime: Runtime) {
   };
 }
 
+@Public()
 @Controller("api/v1")
 export class MetaController {
   constructor(@Inject(RUNTIME) private readonly runtime: Runtime) {}

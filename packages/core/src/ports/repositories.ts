@@ -2,6 +2,7 @@
 import type { ProjectId, TaskId, UserId } from "../domain/ids";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskStatus } from "../domain/project";
+import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
 
 export interface Page<T> {
@@ -19,6 +20,15 @@ export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   count(): Promise<number>;
   save(user: User): Promise<void>;
+}
+
+export interface SessionRepository {
+  create(session: Session): Promise<void>;
+  findByTokenHash(tokenHash: string): Promise<Session | null>;
+  listForUser(userId: UserId): Promise<Session[]>;
+  delete(userId: UserId, id: SessionId): Promise<void>;
+  deleteByTokenHash(tokenHash: string): Promise<void>;
+  deleteExpired(now: Date): Promise<number>;
 }
 
 export interface AreaRepository {

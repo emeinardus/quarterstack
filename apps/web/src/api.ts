@@ -29,15 +29,60 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   return { apiUrl: base, ...meta };
 }
 
+let csrfToken: string | null = null;
+/** Set after sign-in or from /auth/status; sent with every changing request (double-submit CSRF protection). */
+export function setCsrfToken(token: string | null) {
+  csrfToken = token;
+}
+
 export async function api<T>(base: string, path: string, init: RequestInit & { json?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
   const res = await fetch(`${base}${path}`, {
     credentials: "include",
     ...rest,
-    headers: { ...(json !== undefined && { "content-type": "application/json" }), ...headers },
+    headers: {
+      ...(json !== undefined && { "content-type": "application/json" }),
+      ...(csrfToken && rest.method && rest.method !== "GET" && { "x-csrf-token": csrfToken }),
+      ...headers,
+    },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
-  const body = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
+  const body = res.status !== 204 && res.headers.get("content-type")?.includes("json") ? await res.json() : null;
   if (!res.ok) throw new ApiError(res.status, body?.title ?? res.statusText, body?.detail);
   return body as T;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: "admin" | "member";
+}
+
+export interface AuthStatus {
+  signedIn: boolean;
+  signupOpen: boolean;
+  user: User | null;
+  csrfToken: string | null;
+}
+
+export interface Area {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "active" | "planned" | "paused" | "archived";
+  areaId: string | null;
+  startDate: string | null;
+  targetDate: string | null;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
 }

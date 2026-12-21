@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useEffect, useState, type FormEvent } from "react";
+import { api, ApiError, type Area, type Page, type Project } from "./api";
+
+const STATUS_LABEL: Record<Project["status"], string> = { active: "Aktiv", planned: "Geplant", paused: "Pausiert", archived: "Archiviert" };
+
+/** Projects with optional user-defined areas. Nothing is predefined. */
+export function Projects({ apiUrl }: { apiUrl: string }) {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [area, setArea] = useState<string>("");
+  const [name, setName] = useState("");
+  const [newArea, setNewArea] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    const [p, a] = await Promise.all([
+      api<Page<Project>>(apiUrl, `/v1/projects?status=active,planned,paused${area ? `&area=${area}` : ""}`),
+      api<Area[]>(apiUrl, "/v1/areas"),
+    ]);
+    setProjects(p.items);
+    setAreas(a);
+  }
+
+  useEffect(() => {
+    load().catch((e) => setError(String(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area]);
+
+  async function run(fn: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await fn();
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? (e.detail ?? e.title) : String(e));
+    }
+  }
+
+  const createProject = (e: FormEvent) => {
+    e.preventDefault();
+    run(async () => {
+      await api(apiUrl, "/v1/projects", { method: "POST", json: { name, areaId: area || null } });
+      setName("");
+    });
+  };
+
+  const createArea = (e: FormEvent) => {
+    e.preventDefault();
+    run(async () => {
+      const a = await api<Area>(apiUrl, "/v1/areas", { method: "POST", json: { name: newArea } });
+      setNewArea("");
+      setArea(a.id);
+    });
+  };
+
+  const areaName = (id: string | null) => areas.find((a) => a.id === id)?.name;
+
+  return (
+    <div className="stack">
+      <h1>Projekte</h1>
+      <div className="row" role="group" aria-label="Bereich">
+        <button type="button" className={area === "" ? "btn pri" : "btn"} onClick={() => setArea("")}>Alle</button>
+        {areas.map((a) => <button key={a.id} type="button" className={area === a.id ? "btn pri" : "btn"} onClick={() => setArea(a.id)}>{a.name}</button>)}
+      </div>
+
+      <form className="row" onSubmit={createProject}>
+        <input aria-label="Neues Projekt" placeholder="Neues Projekt …" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+        <button className="btn pri" type="submit" disabled={!name.trim()}>Anlegen</button>
+      </form>
+
+      {error && <div className="error" role="alert">{error}</div>}
+
+      <div className="card">
+        {projects.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>Noch keine Projekte{area ? " in diesem Bereich" : ""}.</p>}
+        {projects.map((p) => (
+          <div key={p.id} className="row" style={{ padding: "14px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}>
+            <div>
+              <div>{p.name}</div>
+              <div className="small muted">{[areaName(p.areaId), p.targetDate && `Ziel ${p.targetDate}`].filter(Boolean).join(" · ") || "kein Bereich"}</div>
+            </div>
+            <div className="row">
+              <span className="chip">{STATUS_LABEL[p.status]}</span>
+              <button type="button" className="btn" onClick={() => run(() => api(apiUrl, `/v1/projects/${p.id}`, { method: "PATCH", json: { status: "archived" } }))}>Archivieren</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <form className="row" onSubmit={createArea}>
+        <input aria-label="Neuer Bereich" placeholder="Neuer Bereich, z. B. ein Kunde oder Verein" value={newArea} onChange={(e) => setNewArea(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+        <button className="btn" type="submit" disabled={!newArea.trim()}>Bereich anlegen</button>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Selectable } from "kysely";
+import type { Session, SessionId, SessionRepository, UserId } from "@quarterdeck/core";
+import { toDate, type Db } from "../connection";
+import type { SessionsTable } from "../schema";
+
+export class SqlSessionRepository implements SessionRepository {
+  constructor(private readonly db: Db) {}
+
+  async create(s: Session): Promise<void> {
+    await this.db.kysely
+      .insertInto("sessions")
+      .values({ id: s.id, user_id: s.userId, token_hash: s.tokenHash, user_agent: s.userAgent, expires_at: this.db.ts(s.expiresAt), created_at: this.db.ts(s.createdAt) })
+      .execute();
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<Session | null> {
+    const row = await this.db.kysely.selectFrom("sessions").selectAll().where("token_hash", "=", tokenHash).executeTakeFirst();
+    return row ? toSession(row) : null;
+  }
+
+  async listForUser(userId: UserId): Promise<Session[]> {
+    const rows = await this.db.kysely.selectFrom("sessions").selectAll().where("user_id", "=", userId).orderBy("created_at", "desc").execute();
+    return rows.map(toSession);
+  }
+
+  async delete(userId: UserId, id: SessionId): Promise<void> {
+    await this.db.kysely.deleteFrom("sessions").where("user_id", "=", userId).where("id", "=", id).execute();
+  }
+
+  async deleteByTokenHash(tokenHash: string): Promise<void> {
+    await this.db.kysely.deleteFrom("sessions").where("token_hash", "=", tokenHash).execute();
+  }
+
+  async deleteExpired(now: Date): Promise<number> {
+    const r = await this.db.kysely.deleteFrom("sessions").where("expires_at", "<", this.db.ts(now)).executeTakeFirst();
+    return Number(r.numDeletedRows);
+  }
+}
+
+function toSession(r: Selectable<SessionsTable>): Session {
+  return {
+    id: r.id as SessionId,
+    userId: r.user_id as UserId,
+    tokenHash: r.token_hash,
+    userAgent: r.user_agent,
+    expiresAt: toDate(r.expires_at),
+    createdAt: toDate(r.created_at),
+  };
+}
