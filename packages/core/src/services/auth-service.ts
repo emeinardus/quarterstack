@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash, randomBytes } from "node:crypto";
 import { ulid, type UserId } from "../domain/ids";
+import type { ExternalIdentity, LinkedIdentity } from "../domain/identity";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
 import { DomainError, invalid } from "../errors";
 import type { Clock, PasswordHasher } from "../ports/infrastructure";
-import type { SessionRepository, UserRepository } from "../ports/repositories";
+import type { IdentityRepository, SessionRepository, UserRepository } from "../ports/repositories";
 
 export type SignupMode = "first-user" | "open" | "closed";
 
 export interface AuthOptions {
   signupMode: SignupMode;
+  /** Whether e-mail and password sign-in is enabled (AUTH_METHODS contains "local"). */
+  localEnabled?: boolean;
   /** Session lifetime; renewed on use when less than half remains. */
   sessionDays?: number;
 }
@@ -43,6 +46,7 @@ export class AuthService {
     private readonly hasher: PasswordHasher,
     private readonly clock: Clock,
     private readonly options: AuthOptions,
+    private readonly identities?: IdentityRepository,
   ) {
     this.sessionMs = (options.sessionDays ?? 30) * 86_400_000;
   }
@@ -54,7 +58,12 @@ export class AuthService {
     return false;
   }
 
+  private assertLocal() {
+    if (this.options.localEnabled === false) throw new DomainError("forbidden", "e-mail and password sign-in is disabled on this instance");
+  }
+
   async register(input: { email: string; name: string; password: string; timezone?: string }): Promise<PublicUser> {
+    this.assertLocal();
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim();
     if (!EMAIL.test(email)) throw invalid("email", "a valid e-mail address is required");
@@ -81,11 +90,54 @@ export class AuthService {
 
   /** Returns the session token once; only its hash is stored. Same error for unknown e-mail and wrong password. */
   async login(email: string, password: string, userAgent: string | null): Promise<{ user: PublicUser; token: string; expiresAt: Date }> {
+    this.assertLocal();
     const user = await this.users.findByEmail(email.trim().toLowerCase());
     const ok = user
       ? await this.hasher.verify(user.passwordHash, password).catch(() => false)
       : await this.hasher.verify(DUMMY_HASH, password).then(() => false, () => false);
     if (!user || !ok) throw new DomainError("forbidden", "e-mail or password is wrong");
+    return this.createSession(user, userAgent);
+  }
+
+  /**
+   * Sign-in through an external provider. Order: known identity → link to an account with the same
+   * verified e-mail → create a new account if sign-up is open. Otherwise the sign-in is refused.
+   */
+  async loginWithIdentity(identity: ExternalIdentity, userAgent: string | null): Promise<{ user: PublicUser; token: string; expiresAt: Date; created: boolean }> {
+    if (!this.identities) throw new Error("no identity repository configured");
+    const known = await this.identities.find(identity.provider, identity.subject);
+    if (known) {
+      const user = await this.users.findById(known.userId);
+      if (user) return { ...(await this.createSession(user, userAgent)), created: false };
+    }
+    const email = identity.email?.trim().toLowerCase() ?? null;
+    let user = email && identity.emailVerified ? await this.users.findByEmail(email) : null;
+    let created = false;
+    if (!user) {
+      if (!email || !EMAIL.test(email)) throw new DomainError("forbidden", "the provider did not return an e-mail address");
+      if (!(await this.signupOpen())) throw new DomainError("forbidden", "no account for this sign-in and sign-up is closed");
+      if (await this.users.findByEmail(email)) throw new DomainError("conflict", "an account with this e-mail exists, but the provider did not verify the e-mail");
+      const first = (await this.users.count()) === 0;
+      const now = this.clock.now();
+      user = {
+        id: ulid(now.getTime()) as UserId,
+        email,
+        name: (identity.name ?? email.split("@")[0] ?? "user").slice(0, 80),
+        role: first ? "admin" : "member",
+        passwordHash: "!external", // no password; can never match a hash
+        timezone: "UTC",
+        createdAt: now,
+        updatedAt: now,
+      };
+      await this.users.save(user);
+      created = true;
+    }
+    const link: LinkedIdentity = { id: ulid(), userId: user.id, provider: identity.provider, subject: identity.subject, email, createdAt: this.clock.now() };
+    await this.identities.save(link);
+    return { ...(await this.createSession(user, userAgent)), created };
+  }
+
+  private async createSession(user: User, userAgent: string | null): Promise<{ user: PublicUser; token: string; expiresAt: Date }> {
     const token = randomBytes(32).toString("base64url");
     const now = this.clock.now();
     const session: Session = {

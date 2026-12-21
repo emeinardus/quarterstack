@@ -2,6 +2,7 @@
 import type { ProjectId, TaskId, UserId } from "../domain/ids";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskStatus } from "../domain/project";
+import type { LinkedIdentity } from "../domain/identity";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
 
@@ -29,6 +30,12 @@ export interface SessionRepository {
   delete(userId: UserId, id: SessionId): Promise<void>;
   deleteByTokenHash(tokenHash: string): Promise<void>;
   deleteExpired(now: Date): Promise<number>;
+}
+
+export interface IdentityRepository {
+  find(provider: string, subject: string): Promise<LinkedIdentity | null>;
+  listForUser(userId: UserId): Promise<LinkedIdentity[]>;
+  save(identity: LinkedIdentity): Promise<void>;
 }
 
 export interface AreaRepository {

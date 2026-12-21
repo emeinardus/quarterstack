@@ -19,6 +19,8 @@ export function App() {
         const s = await api<AuthStatus>(c.apiUrl, "/v1/auth/status");
         setCsrfToken(s.csrfToken);
         setStatus(s);
+        // Back from an external provider: drop ?login=ok from the address bar.
+        if (new URLSearchParams(location.search).has("login")) history.replaceState(null, "", location.pathname);
       }
     })().catch((e) => setError(String(e)));
   }, []);
@@ -36,7 +38,7 @@ export function App() {
   }
   if (config.setupMode) return <Setup apiUrl={config.apiUrl} />;
   if (!status) return null;
-  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} onSignedIn={(user: User) => setStatus({ ...status, signedIn: true, user })} />;
+  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} methods={status.methods} onSignedIn={(user: User) => setStatus({ ...status, signedIn: true, user })} />;
 
   const logout = async () => {
     await api(config.apiUrl, "/v1/auth/logout", { method: "POST" });

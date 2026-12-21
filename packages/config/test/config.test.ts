@@ -84,6 +84,15 @@ describe("loadConfig", () => {
     expect(load({ "quarterdeck.env": noGithub + "\nGITHUB_CLIENT_ID=x" }).status).toBe("invalid");
   });
 
+  it("validates sign-in methods", () => {
+    const ok = load({ "quarterdeck.env": complete + "\nAUTH_METHODS=local, github" });
+    expect(ok.status === "ok" && ok.config.AUTH_METHODS).toEqual(["local", "github"]);
+    expect(load({ "quarterdeck.env": complete + "\nAUTH_METHODS=saml" }).status).toBe("invalid");
+    expect(load({ "quarterdeck.env": complete + "\nAUTH_METHODS=oidc" }).status).toBe("invalid");
+    const oidc = load({ "quarterdeck.env": complete + "\nAUTH_METHODS=oidc\nOIDC_ISSUER=https://id.example.org\nOIDC_CLIENT_ID=qd\nOIDC_CLIENT_SECRET=s" });
+    expect(oidc.status).toBe("ok");
+  });
+
   it("warns about unknown QD_ keys", () => {
     const r = load({ "quarterdeck.env": complete }, { QD_PUBLC_URL: "typo" });
     expect(r.warnings[0]?.key).toBe("QD_PUBLC_URL");

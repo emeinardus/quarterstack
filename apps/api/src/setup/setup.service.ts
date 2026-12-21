@@ -14,6 +14,8 @@ export interface SetupInput {
   github?: { mode: "oauth"; clientId: string; clientSecret: string } | { mode: "app"; appId: string; clientId: string; clientSecret: string; privateKey: string; webhookSecret?: string };
   mail?: { driver: "log" | "smtp" | "postmark" | "resend"; from?: string; smtpUrl?: string; apiKey?: string };
   claudeToken?: string;
+  /** Sign-in methods; defaults to e-mail and password. */
+  auth?: { methods: ("local" | "oidc" | "github")[]; oidc?: { issuer: string; clientId: string; clientSecret: string; displayName?: string } };
 }
 
 /**
@@ -92,6 +94,15 @@ export class SetupService {
       if (input.mail.from) values.MAIL_FROM = input.mail.from;
       if (input.mail.smtpUrl) values.SMTP_URL = input.mail.smtpUrl;
       if (input.mail.apiKey) values.MAIL_API_KEY = input.mail.apiKey;
+    }
+    if (input.auth) {
+      values.AUTH_METHODS = input.auth.methods.join(",");
+      if (input.auth.oidc) {
+        values.OIDC_ISSUER = input.auth.oidc.issuer;
+        values.OIDC_CLIENT_ID = input.auth.oidc.clientId;
+        values.OIDC_CLIENT_SECRET = input.auth.oidc.clientSecret;
+        if (input.auth.oidc.displayName) values.OIDC_DISPLAY_NAME = input.auth.oidc.displayName;
+      }
     }
     if (input.claudeToken) {
       values.CLAUDE_CODE_OAUTH_TOKEN = input.claudeToken;

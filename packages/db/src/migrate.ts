@@ -3,6 +3,7 @@ import { Migrator, type Migration, type MigrationProvider, type MigrationResultS
 import type { Db } from "./connection";
 import { init } from "./migrations/0001_init";
 import { areas } from "./migrations/0002_areas";
+import { identities } from "./migrations/0003_identities";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -11,6 +12,7 @@ function provider(db: Db): MigrationProvider {
       return {
         "0001_init": init(db.dialect),
         "0002_areas": areas(db.dialect),
+        "0003_identities": identities(db.dialect),
       };
     },
   };

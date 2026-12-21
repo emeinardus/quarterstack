@@ -64,6 +64,7 @@ export interface AuthStatus {
   signupOpen: boolean;
   user: User | null;
   csrfToken: string | null;
+  methods: { id: string; label: string }[];
 }
 
 export interface Area {

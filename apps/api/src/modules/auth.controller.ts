@@ -7,7 +7,8 @@ import { z } from "zod";
 import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";
 import { clearSessionCookies, CSRF_COOKIE, readCookie, SESSION_COOKIE, setSessionCookies, type CookiePolicy } from "../http/cookies";
 import { parse } from "../http/validate";
-import { AUTH, COOKIE_POLICY } from "../tokens";
+import type { LoginProvider } from "../auth/login-providers";
+import { AUTH, COOKIE_POLICY, LOGIN_PROVIDERS, LOCAL_ENABLED } from "../tokens";
 
 const Register = z.object({ email: z.string(), name: z.string(), password: z.string(), timezone: z.string().max(64).optional() });
 const Login = z.object({ email: z.string(), password: z.string() });
@@ -17,6 +18,8 @@ export class AuthController {
   constructor(
     @Inject(AUTH) private readonly auth: AuthService,
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
+    @Inject(LOGIN_PROVIDERS) private readonly providers: Map<string, LoginProvider>,
+    @Inject(LOCAL_ENABLED) private readonly localEnabled: boolean,
   ) {}
 
   @Public()
@@ -26,6 +29,10 @@ export class AuthController {
     return {
       signedIn: !!req.qd,
       signupOpen: await this.auth.signupOpen(),
+      methods: [
+        ...(this.localEnabled ? [{ id: "local", label: "E-Mail" }] : []),
+        ...[...this.providers.values()].map((p) => ({ id: p.id, label: p.label })),
+      ],
       user: req.qd?.user ?? null,
       csrfToken: req.qd ? (readCookie(req, CSRF_COOKIE) ?? null) : null,
     };

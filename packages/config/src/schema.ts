@@ -44,7 +44,11 @@ export const SECRET_KEYS = new Set([
   "S3_SECRET_KEY",
   "VAPID_PRIVATE_KEY",
   "CLAUDE_CODE_OAUTH_TOKEN",
+  "OIDC_CLIENT_SECRET",
 ]);
+
+export const AUTH_METHODS = ["local", "oidc", "github"] as const;
+export type AuthMethod = (typeof AUTH_METHODS)[number];
 
 export const configSchema = z
   .object({
@@ -61,6 +65,18 @@ export const configSchema = z
     GITHUB_AUTH_MODE: z.enum(["app", "oauth"]).default("app"),
     GITHUB_APP_ID: z.string().optional(),
     GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+
+    // Sign-in
+    AUTH_METHODS: z
+      .string()
+      .default("local")
+      .transform((v) => [...new Set(v.split(",").map((x) => x.trim()).filter(Boolean))])
+      .pipe(z.array(z.enum(AUTH_METHODS)).min(1, "at least one sign-in method is required")),
+    OIDC_ISSUER: url(["https", "http"]).optional(),
+    OIDC_CLIENT_ID: z.string().optional(),
+    OIDC_CLIENT_SECRET: z.string().optional(),
+    OIDC_DISPLAY_NAME: z.string().max(40).default("Single Sign-On"),
+    OIDC_SCOPES: z.string().default("openid email profile"),
 
     // Drivers
     QUEUE_DRIVER: z.enum(["database", "redis", "memory"]).default("database"),
@@ -110,6 +126,8 @@ export const configSchema = z
       if (cond) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message });
     };
     const github = !!c.GITHUB_CLIENT_ID;
+    need(c.AUTH_METHODS.includes("oidc") && !(c.OIDC_ISSUER && c.OIDC_CLIENT_ID && c.OIDC_CLIENT_SECRET), "OIDC_ISSUER", "OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are required when AUTH_METHODS contains oidc");
+    need(c.AUTH_METHODS.includes("github") && !github, "GITHUB_CLIENT_ID", "GitHub sign-in needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET");
     need(!!c.GITHUB_CLIENT_ID !== !!c.GITHUB_CLIENT_SECRET, "GITHUB_CLIENT_SECRET", "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set together");
     need(github && c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_ID, "GITHUB_APP_ID", "required when GITHUB_AUTH_MODE=app");
     need(github && c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_PRIVATE_KEY, "GITHUB_APP_PRIVATE_KEY", "required when GITHUB_AUTH_MODE=app");

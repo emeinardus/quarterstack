@@ -6,3 +6,6 @@ export const AUTH = Symbol("AUTH");
 export const PROJECTS = Symbol("PROJECTS");
 export const AREAS = Symbol("AREAS");
 export const COOKIE_POLICY = Symbol("COOKIE_POLICY");
+export const LOGIN_PROVIDERS = Symbol("LOGIN_PROVIDERS");
+export const SIGNIN_SETTINGS = Symbol("SIGNIN_SETTINGS");
+export const LOCAL_ENABLED = Symbol("LOCAL_ENABLED");

@@ -12,3 +12,4 @@ export * from "./services/area-service";
 export * from "./ports/usage";
 export * from "./domain/session";
 export * from "./services/auth-service";
+export * from "./domain/identity";

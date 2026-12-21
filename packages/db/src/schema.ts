@@ -60,6 +60,15 @@ export interface TasksTable {
   updated_at: Timestamp;
 }
 
+export interface IdentitiesTable {
+  id: string;
+  user_id: string;
+  provider: string;
+  subject: string;
+  email: string | null;
+  created_at: Timestamp;
+}
+
 export interface ConfigAuditTable {
   id: string;
   user_id: string | null;
@@ -75,4 +84,5 @@ export interface Database {
   projects: ProjectsTable;
   tasks: TasksTable;
   config_audit: ConfigAuditTable;
+  identities: IdentitiesTable;
 }
