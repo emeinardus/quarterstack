@@ -46,3 +46,5 @@ Implement `BackendTarget` or `DatabaseOption` (`apps/cli/src/setup/types.ts`) in
 ## On serverless platforms
 
 Platforms that own the environment cannot run the browser wizard: nothing can be written there. Use `qd setup` on your computer; until the variables are set, `/api/v1/meta` lists the missing keys.
+
+`qd setup` also asks how e-mails are sent (none, SMTP, Postmark, Resend) and, on a server that keeps running, whether Claude should review pull requests (Docker or local, with your token). The browser wizard does not ask these two yet; set them later under *Settings*.

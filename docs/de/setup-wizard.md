@@ -46,3 +46,5 @@ Tokens für Vercel oder Neon werden nur während des Laufs genutzt und nicht ges
 ## Auf Serverless-Plattformen
 
 Plattformen, die die Umgebung verwalten, können den Browser-Assistenten nicht ausführen: Dort lässt sich nichts schreiben. Nutze `qd setup` auf deinem Rechner; bis die Variablen gesetzt sind, nennt `/api/v1/meta` die fehlenden Schlüssel.
+
+`qd setup` fragt außerdem, wie E-Mails versendet werden (gar nicht, SMTP, Postmark, Resend), und auf einem dauerhaft laufenden Server, ob Claude Pull Requests prüfen soll (Docker oder lokal, mit deinem Token). Der Assistent im Browser fragt diese beiden Punkte noch nicht; stelle sie später unter *Einstellungen* ein.

@@ -84,6 +84,10 @@ export class SettingsService {
     }
   }
 
+  assertAdmin(user: PublicUser) {
+    this.admin(user);
+  }
+
   private admin(user: PublicUser) {
     if (user.role !== "admin") throw new DomainError("forbidden", "only admins can see and change the settings");
   }

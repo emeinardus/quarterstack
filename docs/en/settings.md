@@ -34,3 +34,7 @@ The button **Restart now** appears only when something starts the server again: 
 - Only admins, only in a browser session; access tokens get 403.
 - Values of secrets are never returned, logged or stored in the history.
 - Changes need the CSRF token like every other change.
+
+## Testing connections
+
+At the top of the page: **Test GitHub** (are client id and secret accepted?), **Test OpenID Connect** (does the issuer answer with its discovery document?) and **Send test e-mail** (to your own address). The tests use the running configuration, so restart after a change. There is no test for the Claude token; a first review shows whether it works.

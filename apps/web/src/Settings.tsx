@@ -54,6 +54,38 @@ const WHY: Record<string, string> = {
 };
 
 /** The instance configuration for admins. Secrets are replaced, never shown. */
+function ConnectionTests({ apiUrl }: { apiUrl: string }) {
+  const [text, setText] = useState<string | null>(null);
+  const reasons: Record<string, string> = {
+    ok: t("works", "funktioniert"),
+    not_set: t("not set up", "nicht eingerichtet"),
+    refused: t("the values were refused", "die Werte wurden abgelehnt"),
+    unreachable: t("no usable answer", "keine brauchbare Antwort"),
+    logged: t("no mail server set up, the message was only logged", "kein Mailversand eingerichtet, die Nachricht wurde nur protokolliert"),
+  };
+  async function run(label: string, call: () => Promise<string>) {
+    setText(`${label}: ${t("testing …", "prüfe …")}`);
+    try {
+      const reason = await call();
+      setText(`${label}: ${reasons[reason] ?? reason}`);
+    } catch (e) {
+      setText(`${label}: ${errorText(e)}`);
+    }
+  }
+  const check = (target: "github" | "oidc", label: string) => run(label, async () => (await api<{ reason: string }>(apiUrl, "/v1/settings/test", { method: "POST", json: { target } })).reason);
+  return (
+    <section className="stack" aria-label={t("Test connections", "Verbindungen testen")}>
+      <div className="row">
+        <button type="button" className="btn" onClick={() => check("github", "GitHub")}>{t("Test GitHub", "GitHub testen")}</button>
+        <button type="button" className="btn" onClick={() => check("oidc", "OpenID Connect")}>{t("Test OpenID Connect", "OpenID Connect testen")}</button>
+        <button type="button" className="btn" onClick={() => run(t("E-mail", "E-Mail"), async () => ((await api<{ sent: boolean }>(apiUrl, "/v1/notifications/test-email", { method: "POST", json: {} })).sent ? "ok" : "logged"))}>{t("Send test e-mail", "Test-E-Mail senden")}</button>
+      </div>
+      {text && <p className="muted small" role="status">{text}</p>}
+      <p className="muted small">{t("Tests use the running configuration: after a change, restart first.", "Getestet wird die laufende Konfiguration: nach einer Änderung erst neu starten.")}</p>
+    </section>
+  );
+}
+
 export function Settings({ apiUrl }: { apiUrl: string }) {
   const [data, setData] = useState<SettingsOverview | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -123,6 +155,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
   return (
     <div className="stack">
       <h1>{t("Settings", "Einstellungen")}</h1>
+      <ConnectionTests apiUrl={apiUrl} />
       <p className="muted" style={{ margin: 0 }}>
         {t("Credentials and switches of this instance. You can replace or remove secret values, but never see them. Changes are written to the configuration file and apply after a restart.", "Zugänge und Schalter dieser Instanz. Geheime Werte kannst du ersetzen oder entfernen, aber nie ansehen. Änderungen stehen in der Konfigurationsdatei und gelten nach einem Neustart.")}
       </p>

@@ -55,6 +55,7 @@ import { FetchReleaseClient } from "./github/release-client";
 import { ReleasesController } from "./modules/releases.controller";
 import { GitHubConnectFlow } from "./github/connect-flow";
 import { GitHubOAuth } from "./github/oauth";
+import { testConnection, type ConnectionTarget } from "./settings/connection-test";
 import type { GitHubClient } from "@quarterdeck/core";
 
 @Module({})
@@ -82,6 +83,8 @@ export interface AppDeps {
   reviewRunner?: ReviewRunner;
   /** Override for tests; defaults to the OAuth flow of GITHUB_CLIENT_ID. */
   githubOAuth?: GitHubOAuth;
+  /** Stands in for the network in connection tests. */
+  connectionFetch?: typeof fetch;
   /** Extra usage providers (plugins from QD_PLUGINS, or fakes in tests). */
   usageProviders?: UsageProvider[];
   /** Override for tests; defaults to web-push with the VAPID keys (only when WEB_PUSH=on). */
@@ -193,6 +196,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: CLOUD, useValue: cloud },
       { provide: DASHBOARD, useValue: new DashboardService(new SqlDashboardRepository(db), new SqlGitHubDataRepository(db), connections, trackedRepos, projectRepo, users, cloud, systemClock) },
       { provide: SETTINGS, useValue: new SettingsService(db, deps.runtime.envFile, { platformOwnsEnv: deps.runtime.platformOwnsEnv === true, supervised: deps.supervised ?? process.env.QD_SUPERVISED === "1" }) },
+      { provide: "CONNECTION_TEST", useValue: (target: ConnectionTarget) => testConnection(config, target, deps.connectionFetch) },
       { provide: "ON_RESTART", useValue: deps.onRestart ?? (() => process.exit(0)) },
       { provide: API_TOKENS, useValue: new ApiTokenService(new SqlApiTokenRepository(db), users, systemClock) },
       { provide: SEARCH, useValue: new SearchService(index) },

@@ -37,7 +37,7 @@ Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden 
 Das gehört zum Plan für 1.0 und fehlt heute.
 
 - Der GitHub-App-Modus ist gebaut und nur gegen eine Attrappe getestet; zum Nachweis braucht es eine echte GitHub App.
-- Schritte für E-Mail und Claude im Assistenten, Verbindungstests in den Einstellungen.
+- Schritte für E-Mail und Claude im Browser-Assistenten (`qd setup` hat sie).
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.
 - Nachweis der Verbrauchs-Plugins für Vercel, Neon und Cloudflare mit echten Konten; Plugins für AWS und Azure.
 - Lesen und Erfassen ohne Netz, gezeichneter Graph, Standup, Fokus-Block, Snippets.

@@ -11517,6 +11517,65 @@
     }
    }
   },
+  "/api/v1/settings/test": {
+   "post": {
+    "operationId": "Settings_test",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "target": {
+          "enum": [
+           "github",
+           "oidc"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "target"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "reason": {
+           "enum": [
+            "not_set",
+            "ok",
+            "refused",
+            "unreachable"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "ok",
+          "reason"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
   "/api/v1/skills": {
    "get": {
     "operationId": "Skills_list",

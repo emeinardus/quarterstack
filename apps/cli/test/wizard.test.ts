@@ -55,7 +55,7 @@ describe("qd setup wizard", () => {
 
   it("own server with SQLite writes a private quarterdeck.env", async () => {
     const envFile = join(dir(), "quarterdeck.env");
-    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, false, true]);
+    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, false, "log", false, true]);
     const r = await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile });
     expect(s.left).toEqual([]);
     const file = readFileSync(envFile, "utf8");
@@ -70,7 +70,7 @@ describe("qd setup wizard", () => {
 
   it("push: generates the keys and keeps the private one out of the summary", async () => {
     const envFile = join(dir(), "quarterdeck.env");
-    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, true, "mailto:me@example.org", true]);
+    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, true, "mailto:me@example.org", "smtp", "smtp://u:secretpw@mail.example.org:587", "qd@example.org", true, "local", "claude-token-secret", true]);
     const r = await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile });
     expect(s.left).toEqual([]);
     const file = readFileSync(envFile, "utf8");
@@ -102,6 +102,7 @@ describe("qd setup wizard", () => {
       "neon", "ntoken", "", "aws-eu-central-1",
       "https://app.example.org", "",
       true, false, false, false,
+      "log",
       true,
     ]);
     const r = await runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") });
@@ -126,7 +127,7 @@ describe("qd setup wizard", () => {
 
   it("asks before applying and changes nothing on no", async () => {
     const f = fakeFetch({});
-    const s = scripted(["platform", "https://api.example.org", "postgres", "postgres://u:p@h/db", true, "https://qd.example.org", true, false, false, false, false]);
+    const s = scripted(["platform", "https://api.example.org", "postgres", "postgres://u:p@h/db", true, "https://qd.example.org", true, false, false, false, "log", false]);
     await expect(runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") })).rejects.toThrow("Nothing was changed");
     expect(f.calls).toEqual([]);
   });

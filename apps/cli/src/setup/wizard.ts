@@ -104,11 +104,35 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
     if (subject.trim()) values.VAPID_SUBJECT = subject.trim();
   }
 
-  // 6. Secrets the instance creates for itself
+  // 6. E-mail
+  const mail = await prompt.choose("How should e-mails be sent (password reset, digest, notifications)?", [
+    { value: "log", label: "Not at all for now" },
+    { value: "smtp", label: "Through an SMTP server" },
+    { value: "postmark", label: "Postmark" },
+    { value: "resend", label: "Resend" },
+  ], "log");
+  if (mail !== "log") {
+    values.MAIL_DRIVER = mail;
+    if (mail === "smtp") values.SMTP_URL = await prompt.secret("SMTP address, e.g. smtp://user:password@mail.example.org:587");
+    else values.MAIL_API_KEY = await prompt.secret("API key of the mail service");
+    values.MAIL_FROM = await prompt.ask("Sender", `Quarterdeck <quarterdeck@${new URL(values.QD_PUBLIC_URL!).hostname}>`);
+  }
+
+  // 7. Reviews with Claude need a server that keeps running.
+  if (!target.serverless && (await prompt.confirm("Let Claude review pull requests with your own subscription?", false))) {
+    values.REVIEW_RUNNER = await prompt.choose("Where should reviews run?", [
+      { value: "docker", label: "Each in its own Docker container (recommended)" },
+      { value: "local", label: "On this machine with the installed claude program" },
+    ], "docker");
+    prompt.out("Get a token with: claude setup-token");
+    values.CLAUDE_CODE_OAUTH_TOKEN = await prompt.secret("Token");
+  }
+
+  // 8. Secrets the instance creates for itself
   Object.assign(values, generateInstanceSecrets());
   if (!github) delete values.GITHUB_WEBHOOK_SECRET;
 
-  // 7. Confirm and apply
+  // 9. Confirm and apply
   prompt.out("\nSummary (secrets masked):");
   prompt.out(`  backend   ${target.label}`);
   prompt.out(`  database  ${database.label}`);

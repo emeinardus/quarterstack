@@ -37,7 +37,7 @@ Keys marked *planned* in the [configuration](configuration.md) are validated alr
 These are part of the plan for 1.0 and are missing today.
 
 - GitHub App mode is built and tested against a stand-in only; verifying it needs a real GitHub App.
-- E-mail and Claude steps in the wizard, connection tests in the settings.
+- E-mail and Claude steps in the browser wizard (`qd setup` has them).
 - A stable release: images and the setup wizard are published as `edge` builds only.
 - Proof of the Vercel, Neon and Cloudflare usage plugins with real accounts; plugins for AWS and Azure.
 - Offline reading and capture, graph drawing, standup, focus block, snippets.

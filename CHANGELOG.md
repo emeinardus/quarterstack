@@ -8,6 +8,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 ### Added
 
+- `qd setup` asks for e-mail and Claude reviews; the settings page tests GitHub, OpenID Connect and e-mail.
 - Optional usage plugins for Vercel, Neon and Cloudflare Workers (not yet verified with real accounts).
 - API contract `contract/openapi.json` (OpenAPI 3.1, generated from the code) and `qd conformance` to check another backend against it.
 - GitHub App mode (`GITHUB_AUTH_MODE=app`): connections renew their 8-hour tokens, repositories come from the app's installations, the wizard offers it (not yet verified against a real GitHub App).

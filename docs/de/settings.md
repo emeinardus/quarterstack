@@ -34,3 +34,7 @@ Der Knopf **Jetzt neu starten** erscheint nur, wenn etwas den Server wieder star
 - Nur Admins, nur in einer Browser-Sitzung; Zugriffstoken bekommen 403.
 - Werte von Secrets werden nie zurückgegeben, geloggt oder im Verlauf gespeichert.
 - Änderungen brauchen wie alle anderen das CSRF-Token.
+
+## Verbindungen testen
+
+Oben auf der Seite: **GitHub testen** (werden Client-ID und -Secret angenommen?), **OpenID Connect testen** (antwortet der Anbieter mit seinem Discovery-Dokument?) und **Test-E-Mail senden** (an deine eigene Adresse). Getestet wird die laufende Konfiguration, nach Änderungen also erst neu starten. Für das Claude-Token gibt es keinen Test; das erste Review zeigt, ob es geht.

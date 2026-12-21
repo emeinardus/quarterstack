@@ -138,3 +138,21 @@ describe("settings", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("connection tests", () => {
+  it("tells accepted from refused GitHub credentials, for admins only", async () => {
+    let error = "bad_verification_code";
+    const connectionFetch = (async () => new Response(JSON.stringify({ error }), { status: 200 })) as unknown as typeof fetch;
+    const app = (await readyApp("open", { deps: { connectionFetch }, config: { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "secret" } })).app;
+    const admin = agent(app);
+    await admin.register("admin@example.org");
+    const member = agent(app);
+    await member.register("member@example.org");
+    expect((await admin.post("/api/v1/settings/test", { target: "github" }).expect(200)).body).toEqual({ ok: true, reason: "ok" });
+    error = "incorrect_client_credentials";
+    expect((await admin.post("/api/v1/settings/test", { target: "github" }).expect(200)).body).toEqual({ ok: false, reason: "refused" });
+    expect((await admin.post("/api/v1/settings/test", { target: "oidc" }).expect(200)).body).toEqual({ ok: false, reason: "not_set" });
+    await member.post("/api/v1/settings/test", { target: "github" }).expect(403);
+    await app.close();
+  });
+});

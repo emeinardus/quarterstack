@@ -3,8 +3,11 @@ import { Body, Controller, Get, HttpCode, Inject, Post, Put, Req } from "@nestjs
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
+import type { ConnectionResult, ConnectionTarget } from "../settings/connection-test";
 import type { SettingsService } from "../settings/settings.service";
 import { SETTINGS } from "../tokens";
+
+const Test = z.object({ target: z.enum(["github", "oidc"]) });
 
 const Change = z.object({
   set: z.record(z.string().max(8192)).optional(),
@@ -17,6 +20,7 @@ export class SettingsController {
   constructor(
     @Inject(SETTINGS) private readonly settings: SettingsService,
     @Inject("ON_RESTART") private readonly onRestart: () => void,
+    @Inject("CONNECTION_TEST") private readonly connection: (target: ConnectionTarget) => Promise<ConnectionResult>,
   ) {}
 
   @Get()
@@ -28,6 +32,14 @@ export class SettingsController {
   async change(@Req() req: AuthedRequest, @Body() body: unknown) {
     const result = await this.settings.change(currentUser(req), parse(Change, body));
     return { ...result, overview: await this.settings.overview(currentUser(req)) };
+  }
+
+  /** Admins only, like everything here. */
+  @Post("test")
+  @HttpCode(200)
+  async test(@Req() req: AuthedRequest, @Body() body: unknown) {
+    this.settings.assertAdmin(currentUser(req));
+    return this.connection(parse(Test, body).target);
   }
 
   /** Ends the process after the response; the process manager (Docker, systemd) starts it again with the new file. */
