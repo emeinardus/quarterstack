@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
 import type { Fetch } from "./setup/types";
-import { configCheck, configInit, dbMigrate, setupInteractive, vapid, type Io } from "./commands";
+import { configCheck, configInit, dbExport, dbImport, dbMigrate, setupInteractive, vapid, type Io } from "./commands";
 
 const HELP = `qd – Quarterdeck command line
 
@@ -11,6 +11,8 @@ Usage:
   qd config init              Create quarterdeck.env with generated secrets
   qd config check [--connect] Validate the configuration, optionally test connections
   qd db migrate               Apply database migrations
+  qd db export [--out <file>] Write all data to a file (backup, move to another database)
+  qd db import <file>         Load such a file into an empty database
   qd vapid                    Print a new key pair for web push
   qd login --url <a> --token <t>  Sign in to a Quarterdeck with a personal access token
   qd logout                   Forget the saved token
@@ -29,6 +31,12 @@ async function run(argv: string[]): Promise<number> {
   if (cmd === "config" && sub === "init") return configInit(envFile, io);
   if (cmd === "config" && sub === "check") return configCheck(io, rest.includes("--connect"));
   if (cmd === "db" && sub === "migrate") return dbMigrate(io);
+  if (cmd === "db" && sub === "export") {
+    const i = rest.indexOf("--out");
+    const stamp = new Date().toISOString().slice(0, 10);
+    return dbExport(io, i >= 0 && rest[i + 1] ? rest[i + 1]! : `quarterdeck-export-${stamp}.ndjson`, "0.1.0");
+  }
+  if (cmd === "db" && sub === "import") return rest[0] ? dbImport(io, rest[0]) : (io.err("Usage: qd db import <file>"), 1);
   if (cmd === "vapid") return vapid(io);
   const deps: SkillsDeps = { fetch: globalThis.fetch as unknown as Fetch, env: process.env, credentialsFile: defaultCredentialsFile(process.env) };
   if (cmd === "login") return login(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);

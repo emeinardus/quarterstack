@@ -22,3 +22,4 @@ export * from "./repositories/cloud-repository";
 export * from "./repositories/release-action-repository";
 export * from "./repositories/review-repository";
 export * from "./repositories/push-repository";
+export * from "./transfer";

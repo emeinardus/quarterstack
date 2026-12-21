@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { existsSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
-import { createDb, migrateToLatest, migrationStatus } from "@quarterdeck/db";
+import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, TransferError } from "@quarterdeck/db";
 import { terminalPrompt } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
 import { runWizard } from "./setup/wizard";
@@ -125,4 +127,69 @@ export function vapid(io: Io): number {
   io.out(`VAPID_PUBLIC_KEY=${keys.VAPID_PUBLIC_KEY}`);
   io.out(`VAPID_PRIVATE_KEY=${keys.VAPID_PRIVATE_KEY}`);
   return 0;
+}
+
+const keyFingerprint = (key: string) => createHash("sha256").update(key).digest("hex").slice(0, 8);
+
+/**
+ * qd db export: writes everything (except sessions) as one line-per-row JSON file with mode 600.
+ * The file holds password hashes and encrypted tokens: treat it like quarterdeck.env.
+ */
+export async function dbExport(io: Io, out: string, version: string, load: () => LoadResult = () => loadConfig()): Promise<number> {
+  const r = load();
+  if (r.status !== "ok") {
+    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    return 1;
+  }
+  if (existsSync(out)) {
+    io.err(`${out} exists already; choose another name with --out.`);
+    return 1;
+  }
+  const db = createDb(r.config.DATABASE_URL);
+  try {
+    await migrateToLatest(db);
+    const stream = createWriteStream(out, { mode: 0o600, flags: "wx" });
+    let rows = 0;
+    for await (const line of exportLines(db, { version, keyFingerprint: keyFingerprint(r.config.ENCRYPTION_KEY) })) {
+      if (!stream.write(line + "\n")) await new Promise<void>((res) => stream.once("drain", () => res()));
+      rows++;
+    }
+    await new Promise<void>((res, rej) => stream.end((e?: Error | null) => (e ? rej(e) : res())));
+    io.out(`Wrote ${rows - 1} rows to ${out} (mode 600). It contains password hashes and encrypted tokens: keep it as safe as quarterdeck.env.`);
+    return 0;
+  } finally {
+    await db.close();
+  }
+}
+
+/** qd db import: loads an export into the (empty) database of the current configuration. */
+export async function dbImport(io: Io, file: string, load: () => LoadResult = () => loadConfig()): Promise<number> {
+  const r = load();
+  if (r.status !== "ok") {
+    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    return 1;
+  }
+  if (!existsSync(file)) {
+    io.err(`${file} does not exist.`);
+    return 1;
+  }
+  const db = createDb(r.config.DATABASE_URL);
+  try {
+    await migrateToLatest(db);
+    const lines = createInterface({ input: createReadStream(file, { encoding: "utf8" }), crlfDelay: Infinity });
+    const result = await importLines(db, lines, { keyFingerprint: keyFingerprint(r.config.ENCRYPTION_KEY) });
+    io.out(`Imported ${result.rows} rows into ${db.dialect}:`);
+    for (const [table, n] of Object.entries(result.tables)) io.out(`  ${table.padEnd(26)} ${n}`);
+    for (const w of result.warnings) io.out(`! ${w}`);
+    io.out("Everybody signs in again (sessions are not moved).");
+    return 0;
+  } catch (err) {
+    if (err instanceof TransferError) {
+      io.err(`Nothing was imported: ${err.message}`);
+      return 1;
+    }
+    throw err;
+  } finally {
+    await db.close();
+  }
 }

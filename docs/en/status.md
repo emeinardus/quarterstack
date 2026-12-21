@@ -24,6 +24,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Releases: overview of tracked repositories, version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks | works |
 | Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server |
 | Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; vendor-specific plugins not included yet |
+| Export and import of all data (`qd db export/import`): backups, SQLite to PostgreSQL and back | works |
 | Settings page for credentials | planned |
 
 Keys marked *planned* in the [configuration](configuration.md) are validated already but have no effect yet.

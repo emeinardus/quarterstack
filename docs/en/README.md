@@ -15,6 +15,7 @@
 | [Knowledge](knowledge.md) | Inbox, daily notes, `[[links]]`, tags, bookmarks, share from the phone |
 | [Skills](skills.md) | Skills in the Claude format, versions, ZIP, access tokens, `qd skills` |
 | [Notifications](notifications.md) | Inbox, e-mail rules, mail drivers, delivery log, daily digest |
+| [Backup and moving](backup-and-move.md) | Export and import, SQLite to PostgreSQL, backups |
 | [Push notifications](push.md) | Browser and phone push: keys, devices, safety |
 | [Deployment](deployment.md) | Docker, container and serverless platforms, separate frontend, databases |
 | [Logging and privacy](logging-and-privacy.md) | What is logged, where it goes, no telemetry |
