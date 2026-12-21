@@ -96,3 +96,15 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | setup mode only | wizard (header `X-Setup-Token`) |
 
 Outside `/api/v1`: `GET /healthz` (process alive), `GET /readyz` (database reachable), `GET /config.json` (web app runtime config).
+
+## The contract and other backends
+
+[`contract/openapi.json`](../../contract/openapi.json) is the OpenAPI 3.1 description of this API. It is generated from the code (`node scripts/openapi.mjs`; a test fails when it is out of date): paths from the controllers, request bodies from the schemas they validate with, answers from their types. Redirects, file downloads and uploads are listed without a schema.
+
+The web app needs nothing but this API, so another backend can take its place. To check one:
+
+```sh
+QD_PASSWORD=… qd conformance https://backend.example.org/api --email check@example.org
+```
+
+It signs in with e-mail and password and checks answers, status codes and errors of: meta, sign-in, areas, projects, tasks, dashboard, notes, search, inbox and access tokens. It creates data (one area stays behind, the API cannot delete areas), so use a test instance. It does **not** yet cover GitHub, releases, reviews, cloud usage, digest, notifications, bookmarks, skills beyond listing, account changes or settings.

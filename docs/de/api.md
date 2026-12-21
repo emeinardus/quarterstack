@@ -96,3 +96,15 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | nur Setup-Modus | Assistent (Header `X-Setup-Token`) |
 
 Außerhalb von `/api/v1`: `GET /healthz` (Prozess läuft), `GET /readyz` (Datenbank erreichbar), `GET /config.json` (Laufzeit-Konfiguration der Web-App).
+
+## Der Vertrag und andere Backends
+
+[`contract/openapi.json`](../../contract/openapi.json) beschreibt diese API als OpenAPI 3.1. Die Datei wird aus dem Code erzeugt (`node scripts/openapi.mjs`; ein Test schlägt fehl, wenn sie veraltet ist): Pfade aus den Controllern, Anfragen aus den Schemas, mit denen geprüft wird, Antworten aus deren Typen. Weiterleitungen, Downloads und Uploads stehen ohne Schema darin.
+
+Die Web-App braucht nichts außer dieser API, ein anderes Backend kann also an ihre Stelle treten. So prüfst du eines:
+
+```sh
+QD_PASSWORD=… qd conformance https://backend.example.org/api --email check@example.org
+```
+
+Der Lauf meldet sich mit E-Mail und Passwort an und prüft Antworten, Statuscodes und Fehler von: Meta, Anmeldung, Bereiche, Projekte, Aufgaben, Übersicht, Notizen, Suche, Inbox und Zugriffstoken. Er legt Daten an (ein Bereich bleibt zurück, die API kann Bereiche nicht löschen), also eine Testinstanz verwenden. **Noch nicht** abgedeckt: GitHub, Releases, Reviews, Cloud-Verbrauch, Digest, Benachrichtigungen, Lesezeichen, Skills außer der Liste, Konto-Änderungen und Einstellungen.

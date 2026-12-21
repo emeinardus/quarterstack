@@ -14,6 +14,7 @@
 | `qd demo load` / `qd demo remove` | Braucht `qd login` mit einem Token vom Typ `full`. Legt drei Beispielprojekte mit acht Aufgaben und zwei verlinkte Notizen an, alle mit dem Namen `Demo: …`, damit du dich umsehen kannst; `remove` löscht sie wieder (die zwei leeren `Demo:`-Bereiche bleiben). Lädt nicht doppelt. |
 | `qd user reset-link <E-Mail>` | Erzeugt einen Einmal-Link (30 Minuten) für ein neues Passwort, für Instanzen ohne E-Mail. Siehe [Dein Konto](account.md). |
 | `qd keys rotate` | Schreibt gespeicherte Tokens mit dem neuen `ENCRYPTION_KEY` neu. Siehe [Sicherheit](security.md). |
+| `qd conformance <API-Adresse> --email <e>` | Prüft ein Backend gegen den API-Vertrag (Passwort in `QD_PASSWORD`). Legt Daten an, also Testinstanz verwenden. Siehe [HTTP-API](api.md). |
 | `qd vapid` | Gibt ein neues Schlüsselpaar für Web Push aus (`WEB_PUSH`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`), fertig für `quarterdeck.env`. Siehe [Push-Nachrichten](push.md). |
 | `qd login --url <Adresse> --token <Token>` | Prüft ein persönliches Zugriffstoken und speichert es (Rechte 600). `QD_URL` und `QD_TOKEN` in der Umgebung haben Vorrang. Siehe [Skills](skills.md). |
 | `qd logout` | Vergisst das gespeicherte Token. |

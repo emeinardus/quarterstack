@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
+import { conformanceCommand } from "./conformance/command";
 import { demoCommand } from "./demo";
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
 import type { Fetch } from "./setup/types";
@@ -16,6 +17,7 @@ Usage:
   qd db import <file>         Load such a file into an empty database
   qd user reset-link <email>  One-time link to set a new password (recovery without mail)
   qd keys rotate              Re-encrypt stored tokens after changing ENCRYPTION_KEY
+  qd conformance <url> --email <e> [--password-env <NAME>]  Check a backend against the API contract
   qd vapid                    Print a new key pair for web push
   qd login --url <a> --token <t>  Sign in to a Quarterdeck with a personal access token
   qd logout                   Forget the saved token
@@ -41,6 +43,7 @@ async function run(argv: string[]): Promise<number> {
     return dbExport(io, i >= 0 && rest[i + 1] ? rest[i + 1]! : `quarterdeck-export-${stamp}.ndjson`, "0.1.0");
   }
   if (cmd === "db" && sub === "import") return rest[0] ? dbImport(io, rest[0]) : (io.err("Usage: qd db import <file>"), 1);
+  if (cmd === "conformance") return conformanceCommand(io, [sub, ...rest].filter((x): x is string => x !== undefined), process.env);
   if (cmd === "vapid") return vapid(io);
   if (cmd === "keys" && sub === "rotate") return keysRotate(io);
   if (cmd === "user" && sub === "reset-link") return rest[0] ? userResetLink(io, rest[0]) : (io.err("Usage: qd user reset-link <email>"), 1);
