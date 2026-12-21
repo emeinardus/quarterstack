@@ -39,7 +39,7 @@ These are part of the plan for 1.0 and are missing today.
 - Account pages: password reset and change, profile, delete account.
 - GitHub App sign-up (only a classic OAuth app, which grants access to all private repositories).
 - E-mail and Claude steps in the wizard, connection tests and secret rotation in the settings.
-- A published container image and a downloadable setup wizard: today you clone the repository and build.
+- A stable release: images and the setup wizard are published as `edge` builds only.
 - Vendor usage plugins (Vercel, Neon, Cloudflare, AWS).
 - Offline reading and capture, graph drawing, standup, focus block, snippets.
 - OpenAPI contract and conformance tests for alternative backends.

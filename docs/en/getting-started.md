@@ -19,6 +19,23 @@ PostgreSQL instead of SQLite: `docker compose --profile postgres up -d` and choo
 docker compose run --rm quarterdeck qd setup
 ```
 
+## Setup wizard without cloning
+
+Every green build of `main` publishes container images (tag `edge`, not a stable release) and the wizard as one file, `qd.cjs` (needs Node.js 22).
+
+```bash
+# download qd.cjs from the "edge" release on GitHub, then
+node qd.cjs setup
+```
+
+It asks where the backend runs, which database to use and how people sign in. For a platform such as Vercel it needs a token of that platform and the connection string of a PostgreSQL database. For your own server it writes `quarterdeck.env`; the same wizard is inside the image:
+
+```bash
+docker run --rm -it -v quarterdeck-data:/data ghcr.io/emeinardus/quarterdeck:edge qd setup
+```
+
+While the repository is private, downloading needs a GitHub sign-in (`gh release download edge -p qd.cjs`, `docker login ghcr.io`).
+
 ## Without Docker
 
 Requires Node.js 22 and pnpm.

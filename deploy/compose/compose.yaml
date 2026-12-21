@@ -5,7 +5,7 @@
 
 services:
   quarterdeck:
-    image: ghcr.io/emeinardus/quarterdeck:latest
+    image: ${QD_IMAGE:-ghcr.io/emeinardus/quarterdeck:edge}
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile

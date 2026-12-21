@@ -19,6 +19,23 @@ PostgreSQL statt SQLite: `docker compose --profile postgres up -d` und im Assist
 docker compose run --rm quarterdeck qd setup
 ```
 
+## Einrichtungsassistent ohne Klonen
+
+Jeder grüne Build von `main` veröffentlicht Container-Images (Tag `edge`, kein stabiles Release) und den Assistenten als eine Datei, `qd.cjs` (braucht Node.js 22).
+
+```bash
+# qd.cjs aus dem Release „edge“ auf GitHub herunterladen, dann
+node qd.cjs setup
+```
+
+Er fragt, wo das Backend läuft, welche Datenbank genutzt wird und wie man sich anmeldet. Für eine Plattform wie Vercel braucht er ein Token dieser Plattform und die Verbindungs-URL einer PostgreSQL-Datenbank. Für den eigenen Server schreibt er `quarterdeck.env`; derselbe Assistent steckt im Image:
+
+```bash
+docker run --rm -it -v quarterdeck-data:/data ghcr.io/emeinardus/quarterdeck:edge qd setup
+```
+
+Solange das Repository privat ist, braucht der Download eine GitHub-Anmeldung (`gh release download edge -p qd.cjs`, `docker login ghcr.io`).
+
 ## Ohne Docker
 
 Voraussetzung: Node.js 22 und pnpm.

@@ -62,23 +62,30 @@ export async function configCheck(io: Io, connect: boolean, load: () => LoadResu
   }
   const c = r.config;
   io.out(`✓ ${"QD_PUBLIC_URL".padEnd(24)} ${c.QD_PUBLIC_URL}`);
-  io.out(`✓ ${"GITHUB_AUTH_MODE".padEnd(24)} ${c.GITHUB_AUTH_MODE}, client secret ${maskValue("GITHUB_CLIENT_SECRET", c.GITHUB_CLIENT_SECRET)}`);
+  io.out(`✓ ${"GITHUB_AUTH_MODE".padEnd(24)} ${c.GITHUB_AUTH_MODE}, client secret ${c.GITHUB_CLIENT_SECRET ? maskValue("GITHUB_CLIENT_SECRET", c.GITHUB_CLIENT_SECRET) : "not set"}`);
   io.out(`✓ ${"drivers".padEnd(24)} queue=${c.QUEUE_DRIVER} mail=${c.MAIL_DRIVER} storage=${c.STORAGE_DRIVER} reviews=${c.REVIEW_RUNNER}`);
   if (!connect) {
     io.out(`✓ ${"DATABASE_URL".padEnd(24)} ${redactUrl(c.DATABASE_URL)} (not tested, use --connect)`);
     io.out("Configuration is valid.");
     return 0;
   }
-  const db = createDb(c.DATABASE_URL);
+  let db: ReturnType<typeof createDb> | null = null;
   try {
+    db = createDb(c.DATABASE_URL);
     const status = await migrationStatus(db);
     const pending = status.filter((m) => !m.executedAt).length;
     io.out(`✓ ${"DATABASE_URL".padEnd(24)} ${db.dialect}, reachable, ${pending === 0 ? "schema up to date" : `${pending} migration(s) pending`}`);
   } catch (err) {
+    // The standalone qd.cjs carries no native SQLite driver; the instance itself has one.
+    if ((err as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND" && c.DATABASE_URL.startsWith("sqlite")) {
+      io.out(`! ${"DATABASE_URL".padEnd(24)} SQLite, not tested here (the driver is part of the instance, not of this file)`);
+      io.out("Configuration is valid.");
+      return 0;
+    }
     io.out(`✗ ${"DATABASE_URL".padEnd(24)} ${err instanceof Error ? err.message : String(err)}`);
     return 1;
   } finally {
-    await db.close();
+    await db?.close();
   }
   io.out("Configuration is valid and all tested connections work.");
   return 0;
