@@ -4,7 +4,7 @@ import { api, ApiError } from "./api";
 import { t } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 
-const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub", t("Sign-in", "Anmeldung"), t("Check and save", "Prüfen und speichern")];
+const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub", t("Sign-in", "Anmeldung"), t("E-mail and reviews", "E-Mail und Reviews"), t("Check and save", "Prüfen und speichern")];
 const LAST = STEPS.length - 1;
 
 /** First-run wizard. Talks only to /api/v1/setup/*, which exists only while the instance is unconfigured. */
@@ -21,6 +21,10 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [methods, setMethods] = useState<("local" | "oidc" | "github")[]>(["local"]);
   const [oidc, setOidc] = useState({ issuer: "", clientId: "", clientSecret: "", displayName: "" });
   const [push, setPush] = useState(false);
+  const [app, setApp] = useState(false);
+  const [appSlug, setAppSlug] = useState("");
+  const [mail, setMail] = useState<{ driver: "log" | "smtp" | "postmark" | "resend"; from: string; secret: string }>({ driver: "log", from: "", secret: "" });
+  const [claudeToken, setClaudeToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -62,7 +66,9 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         json: {
           publicUrl,
           databaseUrl,
-          ...(clientId && { github: { mode: "oauth", clientId, clientSecret } }),
+          ...(clientId && { github: app ? { mode: "app", clientId, clientSecret, ...(appSlug && { appSlug }) } : { mode: "oauth", clientId, clientSecret } }),
+          ...(mail.driver !== "log" && { mail: { driver: mail.driver, from: mail.from, ...(mail.driver === "smtp" ? { smtpUrl: mail.secret } : { apiKey: mail.secret }) } }),
+          ...(claudeToken && { claudeToken }),
           ...(push && { push: true }),
           auth: { methods, ...(methods.includes("oidc") && { oidc: { ...oidc, displayName: oidc.displayName || undefined } }) },
         },
@@ -85,7 +91,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   // GitHub is optional here; it can be connected later in the settings.
   const oidcComplete = !methods.includes("oidc") || (!!oidc.issuer && !!oidc.clientId && !!oidc.clientSecret);
   const githubOk = !methods.includes("github") || !!clientId;
-  const canNext = [code.length >= 12, db === "sqlite" || !!dbStatus, !!clientId === !!clientSecret, methods.length > 0 && oidcComplete && githubOk, true][step];
+  const canNext = [code.length >= 12, db === "sqlite" || !!dbStatus, !!clientId === !!clientSecret, methods.length > 0 && oidcComplete && githubOk, mail.driver === "log" || (!!mail.from && !!mail.secret), true][step];
   const toggle = (m: "local" | "oidc" | "github") => setMethods(methods.includes(m) ? methods.filter((x) => x !== m) : [...methods, m]);
 
   return (
@@ -130,7 +136,12 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         <section className="stack">
           <h1>{t("Connect GitHub", "GitHub verbinden")}</h1>
           <p className="muted" style={{ margin: 0 }}>{t("Optional: create an OAuth app and copy client ID and secret here. You can also connect GitHub later in the settings.", "Optional: Lege eine OAuth-App an und kopiere Client-ID und Secret hierher. Du kannst GitHub auch später in den Einstellungen verbinden.")}</p>
-          <div className="small">{t("At", "Unter")} <a href="https://github.com/settings/applications/new" target="_blank" rel="noreferrer">github.com/settings/applications/new</a> {t("enter:", "eintragen:")}</div>
+          <div className="row" role="group" aria-label={t("Kind of app", "Art der App")}>
+            <button type="button" className={app ? "btn" : "btn pri"} aria-pressed={!app} onClick={() => setApp(false)}>OAuth App</button>
+            <button type="button" className={app ? "btn pri" : "btn"} aria-pressed={app} onClick={() => setApp(true)}>GitHub App</button>
+          </div>
+          {app && <div className="field"><label htmlFor="slug">{t("Name in the app’s address (optional)", "Name in der Adresse der App (optional)")}</label><input id="slug" className="mono" placeholder="my-quarterdeck" value={appSlug} onChange={(e) => setAppSlug(e.target.value)} /></div>}
+          <div className="small">{t("At", "Unter")} <a href={app ? "https://github.com/settings/apps/new" : "https://github.com/settings/applications/new"} target="_blank" rel="noreferrer">{app ? "github.com/settings/apps/new" : "github.com/settings/applications/new"}</a> {t("enter:", "eintragen:")}</div>
           <div className="code">{`Homepage URL   ${publicUrl}\nCallback URL   ${publicUrl}/api/v1/github/callback`}</div>
           <div className="field"><label htmlFor="cid">Client-ID</label><input id="cid" className="mono" value={clientId} onChange={(e) => setClientId(e.target.value)} /></div>
           <div className="field"><label htmlFor="cs">Client-Secret</label><input id="cs" className="mono" type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} /></div>
@@ -157,11 +168,35 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         </section>
       )}
 
+      {step === 4 && (
+        <section className="stack">
+          <h1>{t("E-mail and reviews", "E-Mail und Reviews")}</h1>
+          <p className="muted" style={{ margin: 0 }}>{t("Both are optional and can be set later in the settings.", "Beides ist optional und später in den Einstellungen änderbar.")}</p>
+          <div className="field">
+            <label htmlFor="md">{t("How are e-mails sent?", "Wie werden E-Mails versendet?")}</label>
+            <select id="md" value={mail.driver} onChange={(e) => setMail({ ...mail, driver: e.target.value as typeof mail.driver, secret: "" })}>
+              <option value="log">{t("Not at all for now", "Vorerst gar nicht")}</option>
+              <option value="smtp">SMTP</option>
+              <option value="postmark">Postmark</option>
+              <option value="resend">Resend</option>
+            </select>
+          </div>
+          {mail.driver !== "log" && (
+            <>
+              <div className="field"><label htmlFor="ms">{mail.driver === "smtp" ? t("SMTP address", "SMTP-Adresse") : t("API key", "API-Schlüssel")}</label><input id="ms" className="mono" type="password" placeholder={mail.driver === "smtp" ? "smtp://user:password@mail.example.org:587" : ""} value={mail.secret} onChange={(e) => setMail({ ...mail, secret: e.target.value })} /></div>
+              <div className="field"><label htmlFor="mf">{t("Sender", "Absender")}</label><input id="mf" placeholder="Quarterdeck <qd@example.org>" value={mail.from} onChange={(e) => setMail({ ...mail, from: e.target.value })} /></div>
+            </>
+          )}
+          <div className="field"><label htmlFor="ct">{t("Claude token for pull request reviews (optional)", "Claude-Token für Pull-Request-Reviews (optional)")}</label><input id="ct" className="mono" type="password" value={claudeToken} onChange={(e) => setClaudeToken(e.target.value)} /></div>
+          <div className="small muted">{t("Get it with “claude setup-token”. Reviews then run in Docker containers, so the server needs access to Docker.", "Erzeugt mit „claude setup-token“. Reviews laufen dann in Docker-Containern, der Server braucht also Zugriff auf Docker.")}</div>
+        </section>
+      )}
+
       {step === LAST && (
         <section className="stack">
           <h1>{done ? t("Saved", "Gespeichert") : t("All set", "Alles bereit")}</h1>
           <div className="card">
-            {[[t("Address", "Adresse"), publicUrl], [t("Database", "Datenbank"), db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? t(`OAuth app ${clientId}`, `OAuth-App ${clientId}`) : t("later in the settings", "später in den Einstellungen")], [t("Sign-in", "Anmeldung"), methods.map((m) => ({ local: t("E-mail", "E-Mail"), oidc: "SSO", github: "GitHub" })[m]).join(", ")], [t("Push in the browser", "Push im Browser"), push ? t("on, keys are generated", "an, Schlüssel werden erzeugt") : t("off", "aus")]].map(([k, v]) => (
+            {[[t("Address", "Adresse"), publicUrl], [t("Database", "Datenbank"), db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? t(`OAuth app ${clientId}`, `OAuth-App ${clientId}`) : t("later in the settings", "später in den Einstellungen")], [t("Sign-in", "Anmeldung"), methods.map((m) => ({ local: t("E-mail", "E-Mail"), oidc: "SSO", github: "GitHub" })[m]).join(", ")], ["E-Mail", mail.driver === "log" ? t("later", "später") : mail.driver], ["Reviews", claudeToken ? "Claude" : t("off", "aus")], [t("Push in the browser", "Push im Browser"), push ? t("on, keys are generated", "an, Schlüssel werden erzeugt") : t("off", "aus")]].map(([k, v]) => (
               <div key={k} className="row" style={{ padding: "12px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}><span>{k}</span><span className="small muted mono">{v}</span></div>
             ))}
           </div>

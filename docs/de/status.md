@@ -5,7 +5,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Funktion | Stand |
 | --- | --- |
 | Zentrale Konfiguration mit Prüfung, `_FILE`-Secrets, maskierten Secrets | funktioniert |
-| Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal | funktioniert (im Browser-Assistenten folgen die Schritte für E-Mail, Claude und GitHub App; `qd setup` bietet die GitHub App an) |
+| Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal | funktioniert |
 | Server (Docker, Node), Container-Plattformen, Serverless-Einstieg mit Vercel-Vorlage | funktioniert |
 | `qd setup`-Ziele: eigener Server, andere Plattform, Vercel; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert (weitere Plattform-Plugins willkommen) |
 | SQLite und PostgreSQL | funktioniert |
@@ -38,7 +38,6 @@ Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden 
 Das gehört zum Plan für 1.0 und fehlt heute.
 
 - Der GitHub-App-Modus ist gebaut und nur gegen eine Attrappe getestet; zum Nachweis braucht es eine echte GitHub App.
-- Schritte für E-Mail und Claude im Browser-Assistenten (`qd setup` hat sie).
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.
 - Nachweis der Verbrauchs-Plugins für Vercel, Neon und Cloudflare mit echten Konten; Plugins für AWS und Azure.
 - Vertragstests für GitHub, Releases, Reviews, Cloud-Verbrauch und Einstellungen (OpenAPI-Vertrag und Tests für die Kernbereiche gibt es).
