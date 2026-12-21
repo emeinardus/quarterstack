@@ -36,7 +36,6 @@ Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden 
 
 Das gehört zum Plan für 1.0 und fehlt heute.
 
-- Benachrichtigungen und Digest in der Sprache des jeweiligen Kontos (sie nutzen `NOTIFICATION_LANGUAGE`).
 - Der GitHub-App-Modus ist gebaut und nur gegen eine Attrappe getestet; zum Nachweis braucht es eine echte GitHub App.
 - Schritte für E-Mail und Claude im Assistenten, Verbindungstests in den Einstellungen.
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.

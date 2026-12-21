@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { languageOf, type LanguageSettings } from "./language-of";
 import { DEFAULT_CHANNELS, NOTIFICATION_CATEGORIES, NOTIFICATION_CHANNELS, type EmailDelivery, type Notification, type NotificationCategory, type NotificationChannel, type NotificationInput, type Notifier } from "../domain/notification";
 import { ulid, type NotificationId, type UserId } from "../domain/ids";
 import { invalid, notFound, upstream } from "../errors";
@@ -9,8 +10,7 @@ import type { NotificationRepository, PreferenceRepository, UserRepository } fro
 import { renderNotificationMail, texts, type Language } from "./mail-templates";
 
 
-export interface NotificationSettings {
-  language: Language;
+export interface NotificationSettings extends LanguageSettings {
   /** True when the mail driver really sends (not "log"). */
   mailSends: boolean;
   /** Where people change their settings, for the mail footer; null when unknown. */
@@ -92,9 +92,10 @@ export class NotificationService implements Notifier {
   async sendTest(owner: UserId): Promise<{ sent: boolean }> {
     const user = await this.users.findById(owner);
     if (!user) throw notFound("user");
-    const t = texts(this.settings.language).test();
+    const language = await languageOf(this.settings, owner);
+    const t = texts(language).test();
     try {
-      await this.mailer.send(renderNotificationMail(user.email, user.name, { ...t, link: null }, this.settings.language, this.settings.settingsUrl));
+      await this.mailer.send(renderNotificationMail(user.email, user.name, { ...t, link: null }, language, this.settings.settingsUrl));
     } catch (err) {
       throw upstream(safeMailError(err));
     }
@@ -112,7 +113,7 @@ export class NotificationService implements Notifier {
     const user = await this.users.findById(n.userId);
     if (!user) return void (await delivery("skipped", "the person no longer exists"));
     try {
-      await this.mailer.send(renderNotificationMail(user.email, user.name, n, this.settings.language, this.settings.settingsUrl));
+      await this.mailer.send(renderNotificationMail(user.email, user.name, n, await languageOf(this.settings, n.userId), this.settings.settingsUrl));
       await delivery(this.settings.mailSends ? "sent" : "skipped", this.settings.mailSends ? null : "MAIL_DRIVER=log: not sent");
     } catch (err) {
       await delivery("failed", safeMailError(err));

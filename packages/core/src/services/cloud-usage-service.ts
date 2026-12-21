@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { languageOf, type LanguageSettings } from "./language-of";
 import type { Area } from "../domain/area";
 import type { CloudAccount, CloudSnapshot } from "../domain/cloud";
 import { ulid, type CloudAccountId, type UserId } from "../domain/ids";
@@ -94,7 +95,7 @@ export class CloudUsageService {
     private readonly crypto: Crypto,
     private readonly notifier: Notifier,
     private readonly clock: Clock,
-    private readonly settings: { syncIntervalMinutes: number; language: "de" | "en"; webUrl: string | null },
+    private readonly settings: { syncIntervalMinutes: number; language: "de" | "en"; languageFor?: LanguageSettings["languageFor"]; webUrl: string | null },
     private readonly log?: Logger,
   ) {}
 
@@ -231,7 +232,7 @@ export class CloudUsageService {
       if (!level) continue;
       if (level <= (await this.accounts.warningLevel(account.id, m.key, periodKey))) continue;
       const percent = usagePercent({ value: m.value, limit })!;
-      const de = this.settings.language === "de";
+      const de = (await languageOf(this.settings, account.ownerId)) === "de";
       const title = de ? `${account.name}: ${m.label} bei ${level} %` : `${account.name}: ${m.label} at ${level}%`;
       const body = de ? `${m.label} liegt bei ${percent} % des Limits (${m.value} von ${limit} ${m.unit}).` : `${m.label} is at ${percent}% of its limit (${m.value} of ${limit} ${m.unit}).`;
       await this.notifier.notify(account.ownerId, { category: "usage_warning", dedupKey: `usage:${account.id}:${m.key}:${periodKey}:${level}`, title, body, link: this.settings.webUrl ? `${this.settings.webUrl.replace(/\/+$/, "")}/cloud` : null });

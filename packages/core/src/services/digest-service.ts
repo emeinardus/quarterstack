@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { languageOf, type LanguageSettings } from "./language-of";
 import { DEFAULT_DIGEST, type DigestSettings, type Weekday } from "../domain/digest";
 import type { UserId } from "../domain/ids";
 import type { Notifier } from "../domain/notification";
@@ -35,7 +36,7 @@ export class DigestService {
     private readonly connections: GitHubConnectionRepository,
     private readonly notifier: Notifier,
     private readonly clock: Clock,
-    private readonly settings: { language: Language; webUrl: string | null },
+    private readonly settings: LanguageSettings & { webUrl: string | null },
     private readonly log?: Logger,
   ) {}
 
@@ -125,6 +126,6 @@ export class DigestService {
       openPullRequestsTotal: others.length,
       mergedYesterday,
     };
-    return renderDigest(content, this.settings.language);
+    return renderDigest(content, await languageOf(this.settings, owner));
   }
 }

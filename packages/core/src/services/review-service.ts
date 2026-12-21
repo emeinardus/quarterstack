@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { languageOf, type LanguageSettings } from "./language-of";
 import type { PullRequest } from "../domain/github";
 import { ulid, type ReviewRuleId, type ReviewRunId, type SkillId, type TrackedRepoId, type UserId } from "../domain/ids";
 import type { Notifier } from "../domain/notification";
@@ -22,6 +23,7 @@ export interface ReviewSettings {
   maxDiffBytes: number;
   webUrl: string | null;
   language: "de" | "en";
+  languageFor?: LanguageSettings["languageFor"];
 }
 
 /** The part of the skill service that reviews need. */
@@ -432,7 +434,7 @@ export class ReviewService {
   }
 
   private async notify(run: ReviewRun, findings: number, blockers: number) {
-    const de = this.settings.language === "de";
+    const de = (await languageOf(this.settings, run.ownerId)) === "de";
     const what = `${run.repoFullName}#${run.pullNumber}`;
     const title = de ? `Review fertig: ${what}` : `Review finished: ${what}`;
     const body = de ? `${findings} Befunde, davon ${blockers} Blocker.` : `${findings} finding${findings === 1 ? "" : "s"}, ${blockers} blocker${blockers === 1 ? "" : "s"}.`;

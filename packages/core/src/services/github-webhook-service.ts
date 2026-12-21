@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { languageOf, type LanguageSettings } from "./language-of";
 import type { Clock } from "../ports/infrastructure";
 import type { RemoteIssue, RemotePullRequest, RemoteRepo } from "../ports/github";
 import type { TrackedRepo } from "../domain/github";
@@ -22,7 +23,7 @@ export class GitHubWebhookService {
     private readonly data: GitHubDataRepository,
     private readonly clock: Clock,
     /** Optional: without these, webhooks only keep the data current. */
-    private readonly notify?: { notifier: Notifier; connections: GitHubConnectionRepository; language: Language },
+    private readonly notify?: { notifier: Notifier; connections: GitHubConnectionRepository; language: Language; languageFor?: LanguageSettings["languageFor"] },
   ) {}
 
   /** How many tracked repositories (one per person) the change reached. 0 means nobody tracks it. */
@@ -43,7 +44,7 @@ export class GitHubWebhookService {
       else if (change.action === "deleted") {
         await this.repos.save({ ...repo, syncError: "the repository was deleted on GitHub", webhookAt: now });
         if (this.notify) {
-          const t = texts(this.notify.language).repositoryDeleted(repo.fullName);
+          const t = texts(await languageOf(this.notify, repo.ownerId)).repositoryDeleted(repo.fullName);
           await this.notify.notifier.notify(repo.ownerId, { category: "repository_problem", dedupKey: `repo-deleted:${repo.id}`, ...t, link: null });
         }
         continue;
@@ -72,7 +73,7 @@ export class GitHubWebhookService {
     const connection = await this.notify.connections.findById(repo.ownerId, repo.connectionId);
     if (!connection) return;
     const me = connection.login.toLowerCase();
-    const t = texts(this.notify.language);
+    const t = texts(await languageOf(this.notify, repo.ownerId));
     const assignedToMe = item.assignees.some((a) => a.toLowerCase() === me) && !before?.assignees.some((a) => a.toLowerCase() === me);
     const prefix = kind === "issue" ? "issue" : "pr";
     if (assignedToMe) {

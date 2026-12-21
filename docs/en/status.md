@@ -36,7 +36,6 @@ Keys marked *planned* in the [configuration](configuration.md) are validated alr
 
 These are part of the plan for 1.0 and are missing today.
 
-- Notifications and the daily digest in each account's language (they use `NOTIFICATION_LANGUAGE`).
 - GitHub App mode is built and tested against a stand-in only; verifying it needs a real GitHub App.
 - E-mail and Claude steps in the wizard, connection tests in the settings.
 - A stable release: images and the setup wizard are published as `edge` builds only.

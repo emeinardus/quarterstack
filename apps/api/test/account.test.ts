@@ -152,3 +152,19 @@ describe("access tokens", () => {
     expect((await a.delete("/api/v1/me").set(bearer).send({ email: "ada@example.org", password: PASSWORD })).status).toBe(403);
   });
 });
+
+describe("language of messages", () => {
+  it("writes to each account in its own language", async () => {
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const app = (await readyApp("open", { deps: { mailer: { send: async (m) => void sent.push(m as never) } } })).app;
+    const a = agent(app);
+    await a.register("lang@example.org");
+    await a.post("/api/v1/notifications/test-email", {}).expect((r) => expect(r.status).toBeLessThan(300));
+    await a.patch("/api/v1/me", { language: "en" }).expect(200);
+    await a.post("/api/v1/notifications/test-email", {}).expect((r) => expect(r.status).toBeLessThan(300));
+    await app.close();
+    expect(sent).toHaveLength(2);
+    expect(sent[0]!.text).not.toBe(sent[1]!.text);
+    expect(sent[1]!.text).not.toMatch(/Einstellungen|Benachrichtigung/);
+  });
+});

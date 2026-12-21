@@ -12,7 +12,7 @@ The web app speaks **English** and **German**.
 
 ## Messages from the server
 
-E-mails, push messages and the daily digest are written by the server, so they do not follow the browser. The password reset e-mail uses your account language. Everything else uses the instance-wide `NOTIFICATION_LANGUAGE` (`en` by default, or `de`), see [configuration](configuration.md) and [notifications](notifications.md).
+E-mails, push messages and the daily digest are written by the server, so they do not follow the browser. They use your account language; if you have not chosen one, the instance-wide `NOTIFICATION_LANGUAGE` (`en` by default, or `de`), see [configuration](configuration.md) and [notifications](notifications.md).
 
 API error details are always English; the web app shows them as they are.
 

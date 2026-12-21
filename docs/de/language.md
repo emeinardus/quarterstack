@@ -12,7 +12,7 @@ Die Web-App spricht **Englisch** und **Deutsch**.
 
 ## Meldungen vom Server
 
-E-Mails, Push-Nachrichten und den Tagesüberblick schreibt der Server, sie folgen also nicht dem Browser. Die E-Mail zum Zurücksetzen des Passworts nutzt die Sprache deines Kontos. Alles andere verwendet instanzweit `NOTIFICATION_LANGUAGE` (Standard `en`, oder `de`), siehe [Konfiguration](configuration.md) und [Benachrichtigungen](notifications.md).
+E-Mails, Push-Nachrichten und den Tagesüberblick schreibt der Server, sie folgen also nicht dem Browser. Sie nutzen die Sprache deines Kontos; ohne eigene Wahl gilt instanzweit `NOTIFICATION_LANGUAGE` (Standard `en`, oder `de`), siehe [Konfiguration](configuration.md) und [Benachrichtigungen](notifications.md).
 
 Die Fehlerdetails der API sind immer englisch; die Web-App zeigt sie unverändert an.
 
