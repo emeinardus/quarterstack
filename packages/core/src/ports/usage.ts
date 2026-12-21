@@ -22,6 +22,8 @@ export interface UsageProviderField {
   label: string;
   secret: boolean;
   required: boolean;
+  /** Show a multi-line text box (for lists). */
+  multiline?: boolean;
   help?: string;
 }
 

@@ -299,7 +299,47 @@ export interface ApiTokensTable {
   expires_at: Timestamp | null;
 }
 
+export interface CloudAccountsTable {
+  id: string;
+  owner_id: string;
+  provider: string;
+  name: string;
+  area_id: string | null;
+  credentials_ciphertext: string;
+  credentials_nonce: string;
+  key_version: number;
+  account_label: string | null;
+  plan: string | null;
+  limits_json: string;
+  period_start_day: number;
+  enabled: number;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CloudSnapshotsTable {
+  account_id: string;
+  attempted_at: Timestamp;
+  fetched_at: Timestamp | null;
+  period_from: Timestamp | null;
+  period_to: Timestamp | null;
+  approximate: number;
+  metrics_json: string;
+  error: string | null;
+}
+
+export interface CloudWarningsTable {
+  account_id: string;
+  metric_key: string;
+  period_key: string;
+  level: number;
+  created_at: Timestamp;
+}
+
 export interface Database {
+  cloud_accounts: CloudAccountsTable;
+  cloud_snapshots: CloudSnapshotsTable;
+  cloud_warnings: CloudWarningsTable;
   api_tokens: ApiTokensTable;
   skills: SkillsTable;
   skill_versions: SkillVersionsTable;

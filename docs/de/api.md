@@ -56,6 +56,13 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /skills/{id}/export?version=` | angemeldet oder Token | ZIP-Download |
 | `PUT /skills/{id}/projects` | angemeldet oder Token | `{projectIds}` Projekten zuordnen |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **nur Browser-Sitzung** | Zugriffstoken: anlegen `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (Token einmal sichtbar); die Liste enthält nie das Token |
+| `GET /cloud/providers` | angemeldet | Anbieter-Plugins und ihre Felder: `{items: [{id, displayName, fields: [{key, label, secret, required, multiline?, help?}]}]}` |
+| `GET /cloud/accounts` | angemeldet | deine Konten mit den letzten Zahlen; geheime Zugangsdaten sind nie enthalten (nur `credentials.<Feld>.set`) |
+| `POST /cloud/accounts` | angemeldet | `{provider, name, areaId?, credentials, limits?, periodStartDay?}`; die Verbindung wird zuerst getestet (sonst `422` mit Grund); `201` mit dem Konto |
+| `PATCH /cloud/accounts/{id}` | angemeldet | `{name?, areaId?, credentials? (nur geänderte Felder, null entfernt), limits? ({key: Zahl oder null}), periodStartDay?, enabled?}` |
+| `DELETE /cloud/accounts/{id}` | angemeldet | entfernt Konto, Zahlen und gespeicherte Zugangsdaten |
+| `POST /cloud/accounts/{id}/sync` | angemeldet | ruft sofort ab; ein fehlgeschlagener Abruf steht in `error`, nicht als HTTP-Fehler |
+| `POST` oder `GET /internal/usage/run` | `Authorization: Bearer <CRON_SECRET>` | ruft fällige Konten ab; `{checked, synced, failed}`; `404` ohne `CRON_SECRET`, `401` bei falschem |
 | `GET /notifications?unread=&limit=` | angemeldet | Posteingang, neueste zuerst, `{items, unread}`; `unread=true` nur Ungelesenes; `limit` höchstens 200 |
 | `POST /notifications/read` | angemeldet | Body `{ids: [...]}` markiert diese als gelesen, `{}` alle; Antwort `{unread}` |
 | `GET /notifications/preferences` | angemeldet | `{mailDriver, mailSends, language, categories: [{category, app, email}]}` |

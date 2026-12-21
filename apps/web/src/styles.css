@@ -109,3 +109,9 @@ button.chip[aria-pressed="true"] { background: rgba(159,199,184,.22); color: #cf
 .item { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-top: 1px solid var(--line); }
 .item:first-child { border-top: 0; }
 .item .text { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* Cloud usage meters */
+.meter { height: 8px; border-radius: 999px; background: rgba(227,226,218,.1); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.meter.warn > span { background: #e0b25c; }
+.meter.crit > span { background: #e07a6a; }

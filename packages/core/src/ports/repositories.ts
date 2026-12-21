@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ApiToken } from "../domain/api-token";
-import type { ApiTokenId, SkillId, BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
+import type { CloudAccount, CloudSnapshot } from "../domain/cloud";
+import type { ApiTokenId, CloudAccountId, SkillId, BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
 import type { Bookmark } from "../domain/bookmark";
 import type { Skill, SkillSummary, SkillVersion } from "../domain/skill";
@@ -241,4 +242,20 @@ export interface ApiTokenRepository {
   listForUser(owner: UserId): Promise<ApiToken[]>;
   touch(id: ApiTokenId, at: Date): Promise<void>;
   delete(owner: UserId, id: ApiTokenId): Promise<void>;
+}
+
+export interface CloudAccountRepository {
+  list(owner: UserId): Promise<CloudAccount[]>;
+  /** Every enabled account of every person; for the scheduler. */
+  listEnabled(): Promise<CloudAccount[]>;
+  find(owner: UserId, id: CloudAccountId): Promise<CloudAccount | null>;
+  insert(account: CloudAccount): Promise<void>;
+  update(account: CloudAccount): Promise<void>;
+  delete(owner: UserId, id: CloudAccountId): Promise<void>;
+  snapshots(accountIds: CloudAccountId[]): Promise<CloudSnapshot[]>;
+  /** Replaces the latest snapshot of the account. */
+  saveSnapshot(snapshot: CloudSnapshot): Promise<void>;
+  /** The highest warning level (80 or 95) already sent for a metric in a period; 0 if none. */
+  warningLevel(accountId: CloudAccountId, metricKey: string, periodKey: string): Promise<number>;
+  setWarning(accountId: CloudAccountId, metricKey: string, periodKey: string, level: number, at: Date): Promise<void>;
 }

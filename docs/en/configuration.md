@@ -58,7 +58,9 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `CRON_SECRET` | active | Switches on POST /api/v1/internal/digest/run, which an external cron calls every minute (header Authorization: Bearer <value>). At least 24 characters. Without a value the endpoint answers 404. **Secret.** |
 | `LOG_REQUESTS` | active | true: one line per request (method, path, status, duration), never bodies or headers. |
 | `ENCRYPTION_KEY_PREVIOUS` | *planned* | Previous key during a key rotation. **Secret.** |
-| `USAGE_SYNC_INTERVAL` | *planned* | Minutes between usage fetches from cloud providers (default 60). |
+| `USAGE_SYNC_INTERVAL` | active | Minutes between usage fetches for cloud accounts (default 60). The server checks every minute (SCHEDULER=internal) or a cron calls /api/v1/internal/usage/run. Example: `60` |
+| `USAGE_ALLOW_PRIVATE_HOSTS` | active | false (default): the JSON endpoint plugin cannot call addresses on the local network, on this machine or the cloud metadata address (SSRF protection). true allows them and any port; only for development or a trusted intranet. Example: `false` |
+| `QD_PLUGINS` | active | Comma-separated list of provider plugins for cloud usage: npm package names or absolute file paths. A plugin is code that runs on the server: list only packages you trust. A plugin that cannot be loaded stops the start. Example: `@firma/quarterdeck-usage-cloudflare` |
 | `QD_SOURCE_URL` | active | Link to this instance's source code. Required by the AGPL if you modify the code. |
 | `PORT` | active | HTTP port of the server (default 8080). |
 

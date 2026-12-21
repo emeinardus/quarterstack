@@ -21,7 +21,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Automatic refresh without webhooks | planned |
 | Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
 | Claude reviews, releases | planned |
-| Cloud usage: plugin interface | works; provider plugins planned |
+| Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; vendor-specific plugins not included yet |
 | Settings page for credentials | planned |
 
 Keys marked *planned* in the [configuration](configuration.md) are validated already but have no effect yet.

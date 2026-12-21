@@ -3,10 +3,11 @@ import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { DigestService } from "@quarterdeck/core";
+import type { CloudUsageService, DigestService } from "@quarterdeck/core";
 import { createApp } from "./create-app";
 import { createLogger, type AppLogger } from "./logger";
-import { DIGEST } from "./tokens";
+import { CLOUD, DIGEST } from "./tokens";
+import { loadUsagePlugins } from "./usage/plugins";
 import { SetupService } from "./setup/setup.service";
 
 export interface Booted {
@@ -55,7 +56,8 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     const result = await migrateToLatest(db);
     for (const r of result.results ?? []) log.info({ migration: r.migrationName, status: r.status }, "migration");
   }
-  const app = await createApp({ runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir }, logger: log });
+  const usageProviders = await loadUsagePlugins(config.QD_PLUGINS);
+  const app = await createApp({ usageProviders, runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir }, logger: log });
   if (config.LOG_REQUESTS) {
     (app.getHttpAdapter().getInstance() as import("express").Express).use((req, res, next) => {
       const start = process.hrtime.bigint();
@@ -64,6 +66,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     });
   }
   const digest = app.get<DigestService>(DIGEST, { strict: false });
+  const cloud = app.get<CloudUsageService>(CLOUD, { strict: false });
   const startScheduler =
     config.SCHEDULER === "internal"
       ? () => {
@@ -74,6 +77,8 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
             digest
               .runDue()
               .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "digest check failed"))
+              .then(() => cloud.syncDue())
+              .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "usage sync failed"))
               .finally(() => (running = false));
           }, 60_000);
           timer.unref();

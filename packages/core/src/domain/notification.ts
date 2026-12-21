@@ -2,7 +2,7 @@
 import type { NotificationId, UserId } from "./ids";
 
 /** What a notification is about. New producers add a category here; people then get a switch for it. */
-export const NOTIFICATION_CATEGORIES = ["pull_request_opened", "assigned", "repository_problem", "daily_digest"] as const;
+export const NOTIFICATION_CATEGORIES = ["pull_request_opened", "assigned", "repository_problem", "daily_digest", "usage_warning"] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** Where a notification can go. In-app is the inbox; e-mail needs a configured mail driver. */

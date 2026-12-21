@@ -3,17 +3,17 @@ import type { INestApplication } from "@nestjs/common";
 import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
 import type { PasswordHasher } from "@quarterdeck/core";
-import { createApp } from "../src/create-app";
+import { createApp, type AppDeps } from "../src/create-app";
 import { createLogger } from "../src/logger";
 
 // Plain hasher keeps the tests fast; production uses Argon2id.
 const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
 
-export async function readyApp(signup: "first-user" | "open" | "closed" = "first-user") {
+export async function readyApp(signup: "first-user" | "open" | "closed" = "first-user", extra: { deps?: Partial<AppDeps>; config?: Record<string, unknown> } = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
-  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, ...generateInstanceSecrets() });
-  const app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher: fakeHasher });
+  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, ...generateInstanceSecrets(), ...extra.config });
+  const app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher: fakeHasher, ...extra.deps });
   await app.init();
   return { app, db };
 }

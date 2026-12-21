@@ -56,6 +56,13 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /skills/{id}/export?version=` | signed in or token | ZIP download |
 | `PUT /skills/{id}/projects` | signed in or token | `{projectIds}` assign to projects |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **browser session only** | access tokens: create `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (token shown once); list never contains the token |
+| `GET /cloud/providers` | signed in | provider plugins and their fields: `{items: [{id, displayName, fields: [{key, label, secret, required, multiline?, help?}]}]}` |
+| `GET /cloud/accounts` | signed in | your accounts with the latest numbers; secret credentials are never included (`credentials.<field>.set` only) |
+| `POST /cloud/accounts` | signed in | `{provider, name, areaId?, credentials, limits?, periodStartDay?}`; the connection is tested first (`422` with the reason otherwise); `201` with the account |
+| `PATCH /cloud/accounts/{id}` | signed in | `{name?, areaId?, credentials? (only changed fields, null removes), limits? ({key: number or null}), periodStartDay?, enabled?}` |
+| `DELETE /cloud/accounts/{id}` | signed in | removes the account, its numbers and its stored credentials |
+| `POST /cloud/accounts/{id}/sync` | signed in | fetches now; a failed fetch is shown in `error`, not as an HTTP error |
+| `POST` or `GET /internal/usage/run` | `Authorization: Bearer <CRON_SECRET>` | fetches the accounts that are due; `{checked, synced, failed}`; `404` without `CRON_SECRET`, `401` for a wrong one |
 | `GET /notifications?unread=&limit=` | signed in | inbox, newest first, `{items, unread}`; `unread=true` lists only unread; `limit` at most 200 |
 | `POST /notifications/read` | signed in | body `{ids: [...]}` marks those read, `{}` marks all; answers `{unread}` |
 | `GET /notifications/preferences` | signed in | `{mailDriver, mailSends, language, categories: [{category, app, email}]}` |

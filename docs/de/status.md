@@ -21,7 +21,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Automatisches Aktualisieren ohne Webhooks | geplant |
 | Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
 | Claude-Reviews, Releases | geplant |
-| Cloud-Verbrauch: Plugin-Schnittstelle | funktioniert; Anbieter-Plugins geplant |
+| Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; anbieterspezifische Plugins noch nicht dabei |
 | Einstellungsseite für Zugänge | geplant |
 
 Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden schon geprüft, wirken aber noch nicht.

@@ -128,6 +128,9 @@ export const configSchema = z
     CRON_SECRET: z.string().min(24, "at least 24 characters").optional(),
     ENCRYPTION_KEY_PREVIOUS: base64Key32.optional(),
     USAGE_SYNC_INTERVAL: positiveInt.default(60),
+    USAGE_ALLOW_PRIVATE_HOSTS: bool.default("false"),
+    /** Provider plugins for cloud usage: npm package names or absolute file paths, comma separated. */
+    QD_PLUGINS: z.string().default("").transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean)),
     QD_SOURCE_URL: z.string().default("https://github.com/emeinardus/quarterdeck"),
     PORT: positiveInt.default(8080),
   })

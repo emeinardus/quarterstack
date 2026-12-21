@@ -58,7 +58,9 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | `CRON_SECRET` | aktiv | Schaltet POST /api/v1/internal/digest/run ein, das ein externer Cron jede Minute aufruft (Header Authorization: Bearer <Wert>). Mindestens 24 Zeichen. Ohne Wert antwortet der Endpunkt mit 404. **Secret.** |
 | `LOG_REQUESTS` | aktiv | true: eine Zeile je Anfrage (Methode, Pfad, Status, Dauer), nie Inhalte oder Header. |
 | `ENCRYPTION_KEY_PREVIOUS` | *geplant* | Alter Schlüssel während einer Schlüsselrotation. **Secret.** |
-| `USAGE_SYNC_INTERVAL` | *geplant* | Minuten zwischen Verbrauchsabrufen bei Cloud-Anbietern (Standard 60). |
+| `USAGE_SYNC_INTERVAL` | aktiv | Minuten zwischen Verbrauchsabrufen bei Cloud-Konten (Standard 60). Der Server prüft jede Minute (SCHEDULER=internal) oder ein Cron ruft /api/v1/internal/usage/run auf. Beispiel: `60` |
+| `USAGE_ALLOW_PRIVATE_HOSTS` | aktiv | false (Standard): Das Plugin „JSON-Endpunkt“ ruft keine Adressen im lokalen Netz, auf diesem Rechner oder die Cloud-Metadaten-Adresse ab (Schutz vor SSRF). true erlaubt sie und beliebige Ports, nur für Entwicklung oder ein vertrauenswürdiges Intranet. Beispiel: `false` |
+| `QD_PLUGINS` | aktiv | Kommagetrennte Liste von Anbieter-Plugins für den Cloud-Verbrauch: npm-Paketnamen oder absolute Dateipfade. Ein Plugin ist Code, der auf dem Server läuft: nur Pakete eintragen, denen du vertraust. Ein Plugin, das sich nicht laden lässt, verhindert den Start. Beispiel: `@firma/quarterdeck-usage-cloudflare` |
 | `QD_SOURCE_URL` | aktiv | Link zum Quellcode dieser Instanz. Pflicht nach AGPL, wenn du den Code änderst. |
 | `PORT` | aktiv | HTTP-Port des Servers (Standard 8080). |
 

@@ -29,7 +29,7 @@ export interface FetcherOptions {
 }
 
 /** Fails with a "fetch:" message: those are safe to show. */
-const fail = (reason: string) => new Error(`fetch: ${reason}`);
+export const fail = (reason: string) => new Error(`fetch: ${reason}`);
 
 /**
  * Reads a web page's title and description. The address is checked when the connection is made (not before),
@@ -59,54 +59,85 @@ export class WebPageFetcher implements PageFetcher {
   }
 
   private checkTarget(u: URL) {
-    if (u.protocol !== "http:" && u.protocol !== "https:") throw fail("only http and https addresses can be read");
-    if (u.username || u.password) throw fail("addresses with a user name or password are not read");
-    // Node does not look up an address that is already numeric, so it has to be judged here.
-    const host = u.hostname.replace(/^\[|\]$/g, "");
-    if (!this.options.allowPrivateHosts && isIP(host) !== 0 && !isPublicAddress(host)) throw fail("the address points to a private or local network");
-    if (!this.options.allowPrivateHosts && u.port && u.port !== "80" && u.port !== "443") throw fail("only the standard web ports are read");
+    checkFetchTarget(u, !!this.options.allowPrivateHosts);
   }
 
   private get(u: URL): Promise<{ status: number; location: string | null; contentType: string; body: string }> {
-    const allowPrivate = !!this.options.allowPrivateHosts;
-    const lookup = (hostname: string, _opts: unknown, cb: (err: Error | null, addr?: string | LookupAddress[], family?: number) => void) => {
-      dnsLookup(hostname, { all: true }, (err, addresses) => {
-        if (err) return cb(new Error("fetch: the address could not be found"));
-        const ok = addresses.filter((a) => allowPrivate || isPublicAddress(a.address));
-        if (ok.length === 0) return cb(new Error("fetch: the address points to a private or local network"));
-        cb(null, ok, undefined);
-      });
-    };
-    return new Promise((resolve, reject) => {
-      const request = u.protocol === "https:" ? httpsRequest : httpRequest;
-      const req = request(
-        u,
-        { method: "GET", lookup: lookup as never, timeout: TIMEOUT_MS, headers: { "user-agent": "Quarterdeck-bookmark-fetcher/1", accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", "accept-encoding": "identity" } },
-        (res) => {
-          const chunks: Buffer[] = [];
-          let size = 0;
-          const finish = () => resolve({ status: res.statusCode ?? 0, location: typeof res.headers.location === "string" ? res.headers.location : null, contentType: String(res.headers["content-type"] ?? ""), body: Buffer.concat(chunks).toString("utf8") });
-          if ((res.statusCode ?? 0) >= 300 && (res.statusCode ?? 0) < 400) {
-            res.resume();
-            return finish();
-          }
-          res.on("data", (c: Buffer) => {
-            size += c.length;
-            chunks.push(c);
-            if (size >= MAX_BYTES) {
-              req.destroy(); // enough to find the head of the page
-              finish();
-            }
-          });
-          res.on("end", finish);
-          res.on("error", () => reject(fail("the connection was interrupted")));
-        },
-      );
-      req.on("timeout", () => req.destroy(fail("the page did not answer in time")));
-      req.on("error", (err) => reject(err.message.startsWith("fetch:") ? err : fail("the page could not be reached")));
-      req.end();
-    });
+    return safeGet(u, { allowPrivateHosts: !!this.options.allowPrivateHosts, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", userAgent: "Quarterdeck-bookmark-fetcher/1", stopAtLimit: true, subject: "the page" });
   }
+}
+
+/** Throws a "fetch:" error for addresses that may not be read. */
+export function checkFetchTarget(u: URL, allowPrivateHosts: boolean): void {
+  if (u.protocol !== "http:" && u.protocol !== "https:") throw fail("only http and https addresses can be read");
+  if (u.username || u.password) throw fail("addresses with a user name or password are not read");
+  // Node does not look up an address that is already numeric, so it has to be judged here.
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (!allowPrivateHosts && isIP(host) !== 0 && !isPublicAddress(host)) throw fail("the address points to a private or local network");
+  if (!allowPrivateHosts && u.port && u.port !== "80" && u.port !== "443") throw fail("only the standard web ports are read");
+}
+
+export interface SafeGetOptions {
+  allowPrivateHosts: boolean;
+  accept: string;
+  userAgent: string;
+  headers?: Record<string, string>;
+  maxBytes?: number;
+  /** True: stop reading after maxBytes and use what came (enough for a page head). False: fail when the answer is larger. */
+  stopAtLimit: boolean;
+  /** Words for error messages: "the page", "the address". */
+  subject?: string;
+}
+
+/** One GET request. The address is checked when the connection is made, so a name cannot switch to an internal address in between. */
+export function safeGet(u: URL, o: SafeGetOptions): Promise<{ status: number; location: string | null; contentType: string; body: string }> {
+  const maxBytes = o.maxBytes ?? MAX_BYTES;
+  const lookup = (hostname: string, _opts: unknown, cb: (err: Error | null, addr?: string | LookupAddress[], family?: number) => void) => {
+    dnsLookup(hostname, { all: true }, (err, addresses) => {
+      if (err) return cb(new Error("fetch: the address could not be found"));
+      const ok = addresses.filter((a) => o.allowPrivateHosts || isPublicAddress(a.address));
+      if (ok.length === 0) return cb(new Error("fetch: the address points to a private or local network"));
+      cb(null, ok, undefined);
+    });
+  };
+  return new Promise((resolve, reject) => {
+    const request = u.protocol === "https:" ? httpsRequest : httpRequest;
+    const req = request(
+      u,
+      { method: "GET", lookup: lookup as never, timeout: TIMEOUT_MS, headers: { "user-agent": o.userAgent, accept: o.accept, "accept-encoding": "identity", ...o.headers } },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve({ status: res.statusCode ?? 0, location: typeof res.headers.location === "string" ? res.headers.location : null, contentType: String(res.headers["content-type"] ?? ""), body: Buffer.concat(chunks).toString("utf8") });
+        };
+        if ((res.statusCode ?? 0) >= 300 && (res.statusCode ?? 0) < 400) {
+          res.resume();
+          return finish();
+        }
+        res.on("data", (c: Buffer) => {
+          size += c.length;
+          chunks.push(c);
+          if (size >= maxBytes) {
+            req.destroy();
+            if (o.stopAtLimit) finish();
+            else if (!done) {
+              done = true;
+              reject(fail("the answer is too large"));
+            }
+          }
+        });
+        res.on("end", finish);
+        res.on("error", () => !done && reject(fail("the connection was interrupted")));
+      },
+    );
+    req.on("timeout", () => req.destroy(fail(`${o.subject ?? "the address"} did not answer in time`)));
+    req.on("error", (err) => reject(err.message.startsWith("fetch:") ? err : fail(`${o.subject ?? "the address"} could not be reached`)));
+    req.end();
+  });
 }
 
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };

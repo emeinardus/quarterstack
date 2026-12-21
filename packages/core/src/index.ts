@@ -40,4 +40,6 @@ export * from "./services/skill-format";
 export * from "./services/skill-archive";
 export * from "./services/skill-service";
 export * from "./domain/api-token";
+export * from "./domain/cloud";
+export * from "./services/cloud-usage-service";
 export * from "./services/api-token-service";

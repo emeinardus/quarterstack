@@ -271,6 +271,7 @@ export const CATEGORY_LABELS: Record<string, { title: string; text: string }> = 
   pull_request_opened: { title: "Neuer Pull Request", text: "Jemand anderes eröffnet einen Pull Request in einem deiner Repositories." },
   assigned: { title: "Dir zugewiesen", text: "Ein Issue oder Pull Request wird deinem GitHub-Konto zugewiesen." },
   daily_digest: { title: "Tagesüberblick", text: "Aufgaben, Zuweisungen und offene Pull Requests, einmal am Tag zu deiner Uhrzeit." },
+  usage_warning: { title: "Cloud-Verbrauch", text: "Ein Kontingent deiner Cloud-Konten erreicht 80 % oder 95 % seines Limits." },
   repository_problem: { title: "Problem mit einem Repository", text: "Ein verfolgtes Repository wurde bei GitHub gelöscht." },
 };
 
@@ -357,3 +358,50 @@ export interface AccessToken {
 }
 
 export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1_048_576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1_048_576).toFixed(1)} MB`);
+
+export interface CloudProviderField {
+  key: string;
+  label: string;
+  secret: boolean;
+  required: boolean;
+  multiline?: boolean;
+  help?: string;
+}
+
+export interface CloudProvider {
+  id: string;
+  displayName: string;
+  fields: CloudProviderField[];
+}
+
+export interface CloudMetric {
+  key: string;
+  label: string;
+  unit: string;
+  value: number;
+  limit?: number;
+  effectiveLimit: number | null;
+  percent: number | null;
+  breakdown?: { name: string; value: number }[];
+}
+
+export interface CloudAccount {
+  id: string;
+  provider: string;
+  providerName: string;
+  name: string;
+  areaId: string | null;
+  accountLabel: string | null;
+  plan: string | null;
+  enabled: boolean;
+  periodStartDay: number;
+  limits: Record<string, number>;
+  credentials: Record<string, { secret: boolean; set: boolean; value: string | null }>;
+  attemptedAt: string | null;
+  fetchedAt: string | null;
+  periodFrom: string | null;
+  periodTo: string | null;
+  approximate: boolean;
+  error: string | null;
+  metrics: CloudMetric[];
+}
