@@ -1,0 +1,18 @@
+{
+  "name": "@quarterdeck/cli",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "bin": {
+    "qd": "dist/main.js",
+    "quarterdeck": "dist/main.js"
+  },
+  "main": "dist/main.js",
+  "dependencies": {
+    "@quarterdeck/config": "workspace:*",
+    "@quarterdeck/db": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ]
+}

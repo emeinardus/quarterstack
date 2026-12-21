@@ -1,0 +1,23 @@
+{
+  "name": "quarterdeck",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -b && pnpm --filter @quarterdeck/web build",
+    "typecheck": "tsc -b --noEmit false",
+    "test": "vitest run",
+    "dev:api": "pnpm --filter @quarterdeck/api dev",
+    "dev:web": "pnpm --filter @quarterdeck/web dev",
+    "qd": "node apps/cli/dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["better-sqlite3", "esbuild"]
+  }
+}

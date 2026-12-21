@@ -1,0 +1,21 @@
+{
+  "name": "@quarterdeck/db",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "@quarterdeck/core": "workspace:*",
+    "better-sqlite3": "^12.11.1",
+    "kysely": "~0.28.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/pg": "^8.23.1"
+  },
+  "files": [
+    "dist"
+  ]
+}

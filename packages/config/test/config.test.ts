@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { loadConfig, parseEnvFile, updateEnvFile, generateInstanceSecrets, maskValue, generateSetupCode } from "../src";
+
+const secrets = generateInstanceSecrets();
+const complete = [
+  "QD_PUBLIC_URL=https://qd.example.org/",
+  "DATABASE_URL=sqlite:///data/quarterdeck.db",
+  `SESSION_SECRET=${secrets.SESSION_SECRET}`,
+  `ENCRYPTION_KEY=${secrets.ENCRYPTION_KEY}`,
+  "GITHUB_AUTH_MODE=oauth",
+  "GITHUB_CLIENT_ID=Ov23li",
+  "GITHUB_CLIENT_SECRET=shh",
+  `GITHUB_WEBHOOK_SECRET=${secrets.GITHUB_WEBHOOK_SECRET}`,
+].join("\n");
+
+function load(files: Record<string, string>, env: Record<string, string> = {}) {
+  return loadConfig({
+    env,
+    envFile: "quarterdeck.env",
+    fileExists: (p) => p in files,
+    readFile: (p) => {
+      if (!(p in files)) throw new Error("ENOENT");
+      return files[p]!;
+    },
+  });
+}
+
+describe("env file", () => {
+  it("parses quotes, comments and export", () => {
+    const m = parseEnvFile('# c\nA=1\nexport B="x y"\nC=plain # trailing\nD=\'raw # kept\'\n');
+    expect(m).toEqual({ A: "1", B: "x y", C: "plain", D: "raw # kept" });
+  });
+
+  it("updates keys in place and appends new ones", () => {
+    const out = updateEnvFile("# head\nA=1\nB=2\n", { B: "two words", C: "3" });
+    expect(out).toBe('# head\nA=1\nB="two words"\nC=3\n');
+  });
+});
+
+describe("loadConfig", () => {
+  it("returns setup mode with the missing keys when nothing is configured", () => {
+    const r = load({});
+    expect(r.status).toBe("setup");
+    if (r.status === "setup") expect(r.missing).toContain("DATABASE_URL");
+  });
+
+  it("loads a complete file and applies defaults", () => {
+    const r = load({ "quarterdeck.env": complete });
+    expect(r.status).toBe("ok");
+    if (r.status !== "ok") return;
+    expect(r.config.QD_PUBLIC_URL).toBe("https://qd.example.org");
+    expect(r.config.QUEUE_DRIVER).toBe("database");
+    expect(r.config.REVIEW_RUNNER).toBe("off");
+    expect(r.sources.DATABASE_URL).toBe("file");
+  });
+
+  it("lets the process environment override the file", () => {
+    const r = load({ "quarterdeck.env": complete }, { LOG_LEVEL: "debug" });
+    expect(r.status === "ok" && r.config.LOG_LEVEL).toBe("debug");
+  });
+
+  it("reads secrets from _FILE variables and rejects double definitions", () => {
+    const ok = load({ "quarterdeck.env": complete.replace("GITHUB_CLIENT_SECRET=shh", ""), "/run/secrets/gh": "fromfile\n" }, { GITHUB_CLIENT_SECRET_FILE: "/run/secrets/gh" });
+    expect(ok.status === "ok" && ok.config.GITHUB_CLIENT_SECRET).toBe("fromfile");
+    const bad = load({ "quarterdeck.env": complete, "/s": "x" }, { GITHUB_CLIENT_SECRET: "a", GITHUB_CLIENT_SECRET_FILE: "/s" });
+    expect(bad.status).toBe("invalid");
+  });
+
+  it("collects all errors at once", () => {
+    const r = load({ "quarterdeck.env": complete.replace(/ENCRYPTION_KEY=.*/, "ENCRYPTION_KEY=short") + "\nQUEUE_DRIVER=redis\nREVIEW_RUNNER=docker" });
+    expect(r.status).toBe("invalid");
+    if (r.status !== "invalid") return;
+    expect(r.errors.map((e) => e.key).sort()).toEqual(["CLAUDE_CODE_OAUTH_TOKEN", "ENCRYPTION_KEY", "REDIS_URL"]);
+  });
+
+  it("requires app credentials in GitHub App mode", () => {
+    const r = load({ "quarterdeck.env": complete.replace("GITHUB_AUTH_MODE=oauth", "GITHUB_AUTH_MODE=app") });
+    expect(r.status).toBe("invalid");
+  });
+
+  it("warns about unknown QD_ keys", () => {
+    const r = load({ "quarterdeck.env": complete }, { QD_PUBLC_URL: "typo" });
+    expect(r.warnings[0]?.key).toBe("QD_PUBLC_URL");
+  });
+});
+
+describe("secrets", () => {
+  it("masks secret values and redacts URL passwords", () => {
+    expect(maskValue("GITHUB_CLIENT_SECRET", "abcdef1234")).toBe("•••• 1234");
+    expect(maskValue("DATABASE_URL", "postgres://u:pw@db:5432/q")).toBe("postgres://u:****@db:5432/q");
+    expect(maskValue("LOG_LEVEL", "info")).toBe("info");
+  });
+
+  it("generates readable setup codes", () => {
+    expect(generateSetupCode()).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  });
+});

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# All-in-one image: API, worker, scheduler and the built web app in one process.
+
+FROM node:22-bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
+RUN corepack enable
+WORKDIR /src
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json tsconfig.json ./
+COPY packages ./packages
+COPY apps ./apps
+RUN pnpm install --frozen-lockfile
+RUN pnpm build
+RUN pnpm --filter @quarterdeck/api deploy --legacy --prod /out/api \
+ && pnpm --filter @quarterdeck/cli deploy --legacy --prod /out/cli \
+ && cp -r apps/web/dist /out/web
+
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production \
+    PORT=8080 \
+    QD_ENV_FILE=/data/quarterdeck.env \
+    QD_WEB_DIR=/app/web
+WORKDIR /app
+COPY --from=build /out/api ./api
+COPY --from=build /out/cli ./cli
+COPY --from=build /out/web ./web
+RUN printf '#!/bin/sh\nexec node /app/cli/dist/main.js "$@"\n' > /usr/local/bin/qd && chmod +x /usr/local/bin/qd \
+ && mkdir -p /data && chown node:node /data
+USER node
+VOLUME ["/data"]
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "--enable-source-maps", "/app/api/dist/main.js"]

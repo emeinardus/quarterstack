@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Migrator, type Migration, type MigrationProvider, type MigrationResultSet } from "kysely";
+import type { Db } from "./connection";
+import { init } from "./migrations/0001_init";
+
+/** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
+function provider(db: Db): MigrationProvider {
+  return {
+    async getMigrations(): Promise<Record<string, Migration>> {
+      return {
+        "0001_init": init(db.dialect),
+      };
+    },
+  };
+}
+
+export async function migrateToLatest(db: Db): Promise<MigrationResultSet> {
+  const migrator = new Migrator({ db: db.kysely, provider: provider(db) });
+  const result = await migrator.migrateToLatest();
+  if (result.error) throw result.error;
+  return result;
+}
+
+export async function migrationStatus(db: Db): Promise<{ name: string; executedAt: Date | null }[]> {
+  const migrator = new Migrator({ db: db.kysely, provider: provider(db) });
+  const list = await migrator.getMigrations();
+  return list.map((m) => ({ name: m.name, executedAt: m.executedAt ?? null }));
+}

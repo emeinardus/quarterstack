@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { Kysely, PostgresDialect, SqliteDialect } from "kysely";
+import type { Database } from "./schema";
+
+export type DialectName = "postgres" | "sqlite";
+
+export interface Db {
+  kysely: Kysely<Database>;
+  dialect: DialectName;
+  /** Converts a Date into the value the dialect stores. */
+  ts(date: Date): Date | string;
+  close(): Promise<void>;
+}
+
+/** Chooses the dialect from the URL scheme: postgres://, postgresql:// or sqlite://. */
+export function createDb(url: string): Db {
+  const scheme = url.slice(0, url.indexOf(":"));
+  if (scheme === "postgres" || scheme === "postgresql") {
+    // Loaded lazily so SQLite-only installs never need the pg driver at runtime.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Pool } = require("pg") as typeof import("pg");
+    const kysely = new Kysely<Database>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: url, max: 10 }) }) });
+    return { kysely, dialect: "postgres", ts: (d) => d, close: () => kysely.destroy() };
+  }
+  if (scheme === "sqlite") {
+    const file = sqlitePath(url);
+    if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const SQLite = require("better-sqlite3") as typeof import("better-sqlite3");
+    const database = new SQLite(file);
+    database.pragma("journal_mode = WAL");
+    database.pragma("foreign_keys = ON");
+    const kysely = new Kysely<Database>({ dialect: new SqliteDialect({ database }) });
+    return { kysely, dialect: "sqlite", ts: (d) => d.toISOString(), close: () => kysely.destroy() };
+  }
+  throw new Error(`unsupported DATABASE_URL scheme "${scheme}" (use postgres:// or sqlite://)`);
+}
+
+/** sqlite:///data/q.db -> /data/q.db, sqlite://./q.db -> ./q.db, sqlite::memory: -> :memory: */
+export function sqlitePath(url: string): string {
+  const rest = url.replace(/^sqlite:/, "");
+  if (rest === ":memory:" || rest === "//:memory:") return ":memory:";
+  if (rest.startsWith("///")) return rest.slice(2);
+  if (rest.startsWith("//")) return rest.slice(2);
+  return rest;
+}
+
+export function toDate(value: Date | string): Date {
+  return value instanceof Date ? value : new Date(value);
+}

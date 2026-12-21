@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { z } from "zod";
+
+const bool = z
+  .enum(["true", "false", "1", "0", "on", "off", "yes", "no"])
+  .transform((v) => ["true", "1", "on", "yes"].includes(v));
+
+const url = (protocols: string[]) =>
+  z.string().refine(
+    (v) => {
+      try {
+        return protocols.includes(new URL(v).protocol.replace(":", ""));
+      } catch {
+        return false;
+      }
+    },
+    { message: `must be a URL with scheme ${protocols.join(" or ")}` },
+  );
+
+const base64Key32 = z.string().refine((v) => Buffer.from(v, "base64").length === 32, {
+  message: "must be 32 bytes, base64 encoded",
+});
+
+const positiveInt = z.coerce.number().int().positive();
+
+/** Keys the instance needs before it can leave setup mode. */
+export const REQUIRED_KEYS = [
+  "QD_PUBLIC_URL",
+  "DATABASE_URL",
+  "SESSION_SECRET",
+  "ENCRYPTION_KEY",
+  "GITHUB_CLIENT_ID",
+  "GITHUB_CLIENT_SECRET",
+  "GITHUB_WEBHOOK_SECRET",
+] as const;
+
+/** Keys whose values are secrets: never logged, never returned by the API. */
+export const SECRET_KEYS = new Set([
+  "DATABASE_URL",
+  "SESSION_SECRET",
+  "ENCRYPTION_KEY",
+  "ENCRYPTION_KEY_PREVIOUS",
+  "GITHUB_CLIENT_SECRET",
+  "GITHUB_WEBHOOK_SECRET",
+  "GITHUB_APP_PRIVATE_KEY",
+  "REDIS_URL",
+  "SMTP_URL",
+  "MAIL_API_KEY",
+  "S3_SECRET_KEY",
+  "VAPID_PRIVATE_KEY",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+]);
+
+export const configSchema = z
+  .object({
+    // Required (see REQUIRED_KEYS)
+    QD_PUBLIC_URL: url(["http", "https"]).transform((v) => v.replace(/\/+$/, "")),
+    DATABASE_URL: url(["postgres", "postgresql", "sqlite"]),
+    SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
+    ENCRYPTION_KEY: base64Key32,
+    GITHUB_CLIENT_ID: z.string().min(1),
+    GITHUB_CLIENT_SECRET: z.string().min(1),
+    GITHUB_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters"),
+
+    // GitHub
+    GITHUB_AUTH_MODE: z.enum(["app", "oauth"]).default("app"),
+    GITHUB_APP_ID: z.string().optional(),
+    GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+
+    // Drivers
+    QUEUE_DRIVER: z.enum(["database", "redis", "memory"]).default("database"),
+    REDIS_URL: url(["redis", "rediss"]).optional(),
+    MAIL_DRIVER: z.enum(["log", "smtp", "postmark", "resend"]).default("log"),
+    MAIL_FROM: z.string().default("Quarterdeck <quarterdeck@localhost>"),
+    SMTP_URL: url(["smtp", "smtps"]).optional(),
+    MAIL_API_KEY: z.string().optional(),
+    STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+    STORAGE_PATH: z.string().default("/data/files"),
+    S3_ENDPOINT: z.string().optional(),
+    S3_BUCKET: z.string().optional(),
+    S3_ACCESS_KEY: z.string().optional(),
+    S3_SECRET_KEY: z.string().optional(),
+    WEB_PUSH: bool.default("off"),
+    VAPID_PUBLIC_KEY: z.string().optional(),
+    VAPID_PRIVATE_KEY: z.string().optional(),
+    DATABASE_MIGRATE_ON_START: bool.default("true"),
+
+    // Claude reviews
+    REVIEW_RUNNER: z.enum(["off", "docker", "local"]).default("off"),
+    CLAUDE_CODE_OAUTH_TOKEN: z.string().optional(),
+    REVIEW_MODEL: z.string().optional(),
+    REVIEW_MAX_TURNS: positiveInt.default(30),
+    REVIEW_TIMEOUT_MIN: positiveInt.default(15),
+    REVIEW_CONCURRENCY: positiveInt.default(1),
+    REVIEW_RUNNER_IMAGE: z.string().default("ghcr.io/quarterdeck/runner:1"),
+
+    // Operations
+    QD_API_URL: url(["http", "https"]).optional(),
+    CORS_ORIGINS: z.string().default(""),
+    SIGNUP_MODE: z.enum(["first-user", "open", "closed"]).default("first-user"),
+    TRUST_PROXY: bool.default("false"),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    LOG_FORMAT: z.enum(["json", "pretty"]).default("json"),
+    ENCRYPTION_KEY_PREVIOUS: base64Key32.optional(),
+    USAGE_SYNC_INTERVAL: positiveInt.default(60),
+    QD_SOURCE_URL: z.string().default("https://github.com/emeinardus/quarterdeck"),
+    PORT: positiveInt.default(8080),
+  })
+  .superRefine((c, ctx) => {
+    const need = (cond: boolean, key: string, message: string) => {
+      if (cond) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message });
+    };
+    need(c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_ID, "GITHUB_APP_ID", "required when GITHUB_AUTH_MODE=app");
+    need(c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_PRIVATE_KEY, "GITHUB_APP_PRIVATE_KEY", "required when GITHUB_AUTH_MODE=app");
+    need(c.QUEUE_DRIVER === "redis" && !c.REDIS_URL, "REDIS_URL", "required when QUEUE_DRIVER=redis");
+    need(c.MAIL_DRIVER === "smtp" && !c.SMTP_URL, "SMTP_URL", "required when MAIL_DRIVER=smtp");
+    need(["postmark", "resend"].includes(c.MAIL_DRIVER) && !c.MAIL_API_KEY, "MAIL_API_KEY", `required when MAIL_DRIVER=${c.MAIL_DRIVER}`);
+    need(c.STORAGE_DRIVER === "s3" && !(c.S3_BUCKET && c.S3_ACCESS_KEY && c.S3_SECRET_KEY), "S3_BUCKET", "S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY are required when STORAGE_DRIVER=s3");
+    need(c.WEB_PUSH && !(c.VAPID_PUBLIC_KEY && c.VAPID_PRIVATE_KEY), "VAPID_PRIVATE_KEY", "VAPID keys are required when WEB_PUSH=on");
+    need(c.REVIEW_RUNNER !== "off" && !c.CLAUDE_CODE_OAUTH_TOKEN, "CLAUDE_CODE_OAUTH_TOKEN", "required when REVIEW_RUNNER is not off (run `claude setup-token`)");
+  });
+
+export type QuarterdeckConfig = z.infer<typeof configSchema>;

@@ -1,0 +1,93 @@
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import request from "supertest";
+import { loadConfig } from "@quarterdeck/config";
+import { createApp } from "../src/create-app";
+import { createLogger } from "../src/logger";
+import { SetupService } from "../src/setup/setup.service";
+
+function setupApp() {
+  const dir = mkdtempSync(join(tmpdir(), "qd-"));
+  const envFile = join(dir, "quarterdeck.env");
+  const setup = new SetupService(envFile);
+  let restarted = false;
+  const appPromise = createApp({
+    runtime: { mode: "setup", envFile, webDir: null },
+    logger: createLogger("silent" as "info"),
+    setup,
+    onSetupComplete: () => (restarted = true),
+  });
+  return { dir, envFile, setup, appPromise, wasRestarted: () => restarted };
+}
+
+describe("setup mode", () => {
+  it("reports setup mode in meta and config.json", async () => {
+    const { appPromise } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const meta = await request(app.getHttpServer()).get("/api/v1/meta").expect(200);
+    expect(meta.body.setupMode).toBe(true);
+    const cfg = await request(app.getHttpServer()).get("/config.json").expect(200);
+    expect(cfg.body.apiUrl).toBe("/api");
+    await app.close();
+  });
+
+  it("rejects calls without the setup token and wrong codes", async () => {
+    const { appPromise } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    await request(s).post("/api/v1/setup/test/db").send({ databaseUrl: "sqlite::memory:" }).expect(401);
+    const bad = await request(s).post("/api/v1/setup/unlock").send({ code: "NOPE" }).expect(401);
+    expect(bad.headers["content-type"]).toContain("application/problem+json");
+    await app.close();
+  });
+
+  it("locks after five wrong codes", () => {
+    let now = 0;
+    const setup = new SetupService("/dev/null", () => now);
+    for (let i = 0; i < 5; i++) expect(() => setup.unlock("x")).toThrow("wrong setup code");
+    expect(() => setup.unlock(setup.code)).toThrow(/locked/);
+    now += 16 * 60_000;
+    expect(setup.unlock(setup.code.toLowerCase())).toBeTypeOf("string");
+  });
+
+  it("writes a valid quarterdeck.env and closes setup afterwards", async () => {
+    const { envFile, setup, appPromise, wasRestarted, dir } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(200);
+    const db = await request(s).post("/api/v1/setup/test/db").set("x-setup-token", body.token).send({ databaseUrl: `sqlite://${dir}/q.db` }).expect(200);
+    expect(db.body).toEqual({ ok: true, dialect: "sqlite" });
+
+    const done = await request(s)
+      .post("/api/v1/setup/complete")
+      .set("x-setup-token", body.token)
+      .send({ publicUrl: "https://qd.example.org", databaseUrl: `sqlite://${dir}/q.db`, github: { mode: "oauth", clientId: "id", clientSecret: "secret" } })
+      .expect(200);
+    expect(done.body.written).toContain("ENCRYPTION_KEY");
+    expect(JSON.stringify(done.body)).not.toContain("secret");
+    expect(statSync(envFile).mode & 0o777).toBe(0o600);
+    expect(readFileSync(envFile, "utf8")).toContain("GITHUB_CLIENT_ID=id");
+
+    const loaded = loadConfig({ env: {}, envFile });
+    expect(loaded.status).toBe("ok");
+    await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(404);
+    await new Promise((r) => setTimeout(r, 350));
+    expect(wasRestarted()).toBe(true);
+    await app.close();
+  });
+
+  it("rejects an incomplete configuration with 422", async () => {
+    const { setup, appPromise } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code });
+    await request(s).post("/api/v1/setup/complete").set("x-setup-token", body.token).send({ publicUrl: "nope", databaseUrl: "mysql://x", github: { mode: "oauth", clientId: "a", clientSecret: "b" } }).expect(422);
+    await app.close();
+  });
+});

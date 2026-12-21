@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { QuarterdeckConfig } from "@quarterdeck/config";
+import type { Db } from "@quarterdeck/db";
+
+export const VERSION = "0.1.0";
+
+/** What the running process knows about itself. In setup mode there is no config and no database yet. */
+export type Runtime =
+  | { mode: "ready"; config: QuarterdeckConfig; db: Db; envFile: string; webDir: string | null }
+  | { mode: "setup"; envFile: string; webDir: string | null; publicUrlHint?: string };

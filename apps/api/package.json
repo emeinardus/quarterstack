@@ -1,0 +1,32 @@
+{
+  "name": "@quarterdeck/api",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "tsc -b && node --enable-source-maps dist/main.js",
+    "start": "node --enable-source-maps dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.14",
+    "@nestjs/core": "^11.2.14",
+    "@nestjs/platform-express": "^11.2.14",
+    "@quarterdeck/config": "workspace:*",
+    "@quarterdeck/core": "workspace:*",
+    "@quarterdeck/db": "workspace:*",
+    "express": "^5.2.1",
+    "kysely": "~0.28.21",
+    "pino": "^10.4.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2"
+  },
+  "files": [
+    "dist"
+  ]
+}

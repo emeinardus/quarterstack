@@ -1,1 +1,55 @@
-# quarterdeck
+# Quarterdeck
+
+A self-hosted developer dashboard: projects and tasks, GitHub pull requests, reviews and releases from all your organisations, a second brain, a skills manager in Claude's skill format, optional Claude Code reviews with your own subscription, and cloud usage for Vercel and Neon. Mobile first, runs in any browser, installable as a PWA.
+
+> Status: early development (Sprint 1, foundation). Not ready for production use.
+
+## Quick start
+
+```bash
+cd deploy/compose
+docker compose up -d
+docker compose logs quarterdeck | grep "Setup-Code"
+```
+
+Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterdeck.env` into the data volume and restarts the instance. No file editing needed.
+
+Without a browser: `docker compose run --rm quarterdeck qd setup`.
+
+## Configuration
+
+Everything the instance needs lives in **one file**, `quarterdeck.env` (see [`quarterdeck.env.example`](quarterdeck.env.example)). Values can also come from environment variables or `KEY_FILE` secrets, which take precedence. The server validates the whole configuration at start and reports every problem at once:
+
+```bash
+qd config check --connect
+```
+
+Database, queue, mail and file storage are swappable adapters chosen by configuration only: SQLite or PostgreSQL today, MySQL later.
+
+## Development
+
+Requires Node.js 22 and pnpm.
+
+```bash
+pnpm install
+pnpm build          # packages, API, CLI and web app
+pnpm test           # unit and repository tests (PostgreSQL too when TEST_POSTGRES_URL is set)
+pnpm dev:api        # API on :8080 (setup mode until configured)
+pnpm dev:web        # web app on :5173 with API proxy
+```
+
+| Path | Contents |
+| --- | --- |
+| `packages/config` | Configuration schema, loading, validation, secret masking |
+| `packages/core` | Domain, use cases and ports (no infrastructure) |
+| `packages/db` | Kysely repositories and migrations for PostgreSQL and SQLite |
+| `apps/api` | NestJS API, setup mode, composition root |
+| `apps/cli` | `qd` command line |
+| `apps/web` | React web app (PWA, mobile first) |
+| `deploy` | Dockerfile and Compose file |
+
+## License
+
+[GNU Affero General Public License v3.0 only](LICENSE). If you run a modified version for others over a network, you must offer them its source code.
+
+Contributions are accepted under the Developer Certificate of Origin (`git commit -s`).

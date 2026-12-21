@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Quick start:  docker compose up -d   then open http://localhost:8080 and follow the setup wizard.
+# The setup code is in:  docker compose logs quarterdeck | grep "Setup-Code"
+# Optional services:  docker compose --profile postgres up -d
+
+services:
+  quarterdeck:
+    image: ghcr.io/emeinardus/quarterdeck:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped   # the wizard restarts the process; Docker brings it back in normal mode
+    ports: ["8080:8080"]
+    volumes:
+      - qd-data:/data         # quarterdeck.env, SQLite database and files live here
+
+  postgres:
+    image: postgres:17
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quarterdeck
+      POSTGRES_PASSWORD: change-me
+      POSTGRES_DB: quarterdeck
+    volumes: [pg-data:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    restart: unless-stopped
+
+volumes:
+  qd-data: {}
+  pg-data: {}

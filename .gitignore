@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.env
+quarterdeck.env
+quarterdeck.env.bak
+data/
+.claude/settings.local.json
