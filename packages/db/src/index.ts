@@ -14,3 +14,5 @@ export * from "./repositories/github-repository";
 export * from "./repositories/github-data-repository";
 export * from "./repositories/notification-repository";
 export * from "./repositories/digest-repository";
+export * from "./repositories/inbox-repository";
+export * from "./repositories/bookmark-repository";

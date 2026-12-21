@@ -122,6 +122,8 @@ export const configSchema = z
     LOG_DESTINATION: z.string().regex(/^(stdout|file:.+)$/, "must be stdout or file:<path>").default("stdout"),
     /** Log one line per HTTP request (method, path, status, duration; never bodies or headers). */
     LOG_REQUESTS: bool.default("false"),
+    BOOKMARK_FETCH: bool.default("true"),
+    BOOKMARK_ALLOW_PRIVATE_HOSTS: bool.default("false"),
     SCHEDULER: z.enum(["internal", "off"]).default("internal"),
     CRON_SECRET: z.string().min(24, "at least 24 characters").optional(),
     ENCRYPTION_KEY_PREVIOUS: base64Key32.optional(),

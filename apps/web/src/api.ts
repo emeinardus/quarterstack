@@ -103,11 +103,39 @@ export interface Note {
   projectId: string | null;
   title: string;
   body: string;
+  tags: string[];
+  dailyDate: string | null;
   updatedAt: string;
 }
 
+export interface NoteLinks {
+  outgoing: { title: string; noteId: string | null }[];
+  backlinks: { id: string; title: string }[];
+}
+
+export interface InboxItem {
+  id: string;
+  kind: "thought" | "link" | "snippet";
+  text: string;
+  url: string | null;
+  createdAt: string;
+  handledAt: string | null;
+  handledAs: "note" | "task" | "bookmark" | "archived" | null;
+  targetId: string | null;
+}
+
+export interface Bookmark {
+  id: string;
+  url: string;
+  title: string;
+  description: string | null;
+  fetchedAt: string | null;
+  fetchError: string | null;
+  createdAt: string;
+}
+
 export interface SearchHit {
-  kind: "project" | "task" | "note";
+  kind: "project" | "task" | "note" | "bookmark" | "inbox";
   id: string;
   title: string;
   snippet: string;

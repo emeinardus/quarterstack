@@ -18,9 +18,18 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /areas`, `POST /areas`, `PATCH /areas/{id}` | angemeldet | Bereiche auflisten, anlegen, umbenennen |
 | `GET /tasks?project=&status=&priority=&due_before=&limit=&cursor=` | angemeldet | Aufgaben auflisten (geblättert); `status` und `priority` nehmen kommagetrennte Werte, unbekannte Werte werden ignoriert |
 | `POST /tasks`, `GET/PATCH/DELETE /tasks/{id}` | angemeldet | Aufgabe anlegen, lesen, ändern, löschen |
-| `GET /notes?project=&limit=&cursor=` | angemeldet | Notizen auflisten (geblättert) |
+| `GET /notes?project=&tag=&daily=&limit=&cursor=` | angemeldet | Notizen auflisten (geblättert); `tag` filtert nach einem Tag; `daily=only` oder `exclude` wählt Tagesnotizen aus oder blendet sie aus |
+| `GET /notes/tags` | angemeldet | alle Tags mit Anzahl: `{ "items": [{tag, count}] }` |
+| `GET /notes/daily/{JJJJ-MM-TT}` | angemeldet | die Notiz eines Tages; wird beim ersten Mal angelegt |
+| `GET /notes/by-title?title=` | angemeldet | die Notiz mit diesem Titel (Groß-/Kleinschreibung und Leerzeichen egal), 404 wenn es keine gibt |
+| `GET /notes/{id}/links` | angemeldet | `{ outgoing: [{title, noteId|null}], backlinks: [{id, title}] }` |
+| `GET /inbox?handled=&limit=` | angemeldet | offene Einträge (`handled=true`: sortierte); Antwort `{ items, open }` |
+| `POST /inbox` | angemeldet | erfassen `{ text, kind?, url? }` |
+| `POST /inbox/{id}/note`, `/task`, `/bookmark` | angemeldet | Eintrag zu Notiz (`title?`, `projectId?`), Aufgabe (`projectId`, `title?`) oder Lesezeichen machen; Antwort `201` mit dem Ergebnis |
+| `POST /inbox/{id}/archive`, `DELETE /inbox/{id}` | angemeldet | Eintrag archivieren oder löschen (`204`) |
+| `GET/POST /bookmarks`, `PATCH/DELETE /bookmarks/{id}`, `POST /bookmarks/{id}/refresh` | angemeldet | auflisten (geblättert), speichern `{ url, title?, description? }`, Titel und Beschreibung ändern, löschen, Seite neu lesen |
 | `POST /notes`, `GET/PATCH/DELETE /notes/{id}` | angemeldet | Notiz anlegen, lesen, ändern, löschen |
-| `GET /search?q=&kind=&limit=` | angemeldet | Projekte, Aufgaben und Notizen durchsuchen; `kind` ist eine kommagetrennte Liste aus `project`, `task`, `note`; Antwort `{ "items": [{kind, id, title, snippet}] }` |
+| `GET /search?q=&kind=&limit=` | angemeldet | Projekte, Aufgaben und Notizen durchsuchen; `kind` ist eine kommagetrennte Liste aus `project`, `task`, `note`, `bookmark`, `inbox`; Antwort `{ "items": [{kind, id, title, snippet}] }` |
 | `GET /github` | angemeldet | `{configured, mode, scopes, connections[]}`; Verbindungen zeigen Login, Rechte, `expired`, nie das Token |
 | `GET /github/connect?redirect=` | angemeldet | Browser-Navigation: schickt zu GitHub; Rücksprung zur Web-App mit `?github=connected` oder `?github_error=` |
 | `DELETE /github/connections/{id}` | angemeldet | trennen; löscht das Token und die darüber gewählten Repositories |

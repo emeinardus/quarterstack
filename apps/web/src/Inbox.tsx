@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { api, errorText, type InboxItem, type Note, type Project } from "./api";
+
+const KIND: Record<InboxItem["kind"], string> = { thought: "Gedanke", link: "Link", snippet: "Schnipsel" };
+const DONE: Record<NonNullable<InboxItem["handledAs"]>, string> = { note: "wurde Notiz", task: "wurde Aufgabe", bookmark: "wurde Lesezeichen", archived: "archiviert" };
+
+/** Capture first, sort later: everything that arrives lands here and becomes a note, a task or a bookmark. */
+export function Inbox({ apiUrl, projects, onChanged, onOpenNote }: { apiUrl: string; projects: Project[]; onChanged: () => Promise<void>; onOpenNote: (id: string) => void }) {
+  const [items, setItems] = useState<InboxItem[]>([]);
+  const [text, setText] = useState("");
+  const [showDone, setShowDone] = useState(false);
+  const [taskFor, setTaskFor] = useState<{ id: string; projectId: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await api<{ items: InboxItem[] }>(apiUrl, `/v1/inbox?limit=100${showDone ? "&handled=true" : ""}`);
+    setItems(r.items);
+  }, [apiUrl, showDone]);
+
+  useEffect(() => {
+    load().catch((e) => setError(errorText(e)));
+  }, [load]);
+
+  /** Runs one action, then refreshes this list and the counters around it. */
+  async function run(action: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await action();
+      setTaskFor(null);
+      await Promise.all([load(), onChanged()]);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  function capture(e: FormEvent) {
+    e.preventDefault();
+    void run(async () => {
+      await api(apiUrl, "/v1/inbox", { method: "POST", json: { text } });
+      setText("");
+    });
+  }
+
+  const post = (item: InboxItem, what: string, json?: unknown) => api(apiUrl, `/v1/inbox/${item.id}/${what}`, { method: "POST", json });
+
+  return (
+    <div className="stack">
+      <form className="stack" onSubmit={capture}>
+        <textarea aria-label="Neuer Eintrag" rows={3} placeholder="Gedanke, Link oder Schnipsel – sortieren kannst du später." value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn pri" type="submit" disabled={!text.trim()} style={{ alignSelf: "flex-start" }}>Erfassen</button>
+      </form>
+      {error && <div className="error" role="alert">{error}</div>}
+
+      <label className="row small muted" style={{ gap: 8 }}>
+        <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
+        Bereits sortierte Einträge anzeigen
+      </label>
+
+      <div className="card">
+        {items.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{showDone ? "Noch nichts sortiert." : "Die Inbox ist leer."}</p>}
+        {items.map((it) => (
+          <div key={it.id} className="item">
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <span className="chip">{KIND[it.kind]}</span>
+              <span className="small muted">{new Date(it.createdAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</span>
+            </div>
+            <div className="text">{it.text}</div>
+            {it.url && it.url !== it.text && <a className="small" href={it.url} target="_blank" rel="noopener noreferrer nofollow">{it.url}</a>}
+            {it.handledAs ? (
+              <span className="small muted">
+                {DONE[it.handledAs]}
+                {it.handledAs === "note" && it.targetId && <> · <a href={`/knowledge?note=${it.targetId}`} onClick={(e) => (e.preventDefault(), onOpenNote(it.targetId!))}>öffnen</a></>}
+              </span>
+            ) : taskFor?.id === it.id ? (
+              <div className="row">
+                <select aria-label="Projekt für die Aufgabe" value={taskFor.projectId} onChange={(e) => setTaskFor({ id: it.id, projectId: e.target.value })} style={{ flex: 1, minWidth: 160 }}>
+                  {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <button className="btn pri" type="button" disabled={!taskFor.projectId} onClick={() => run(() => post(it, "task", { projectId: taskFor.projectId }))}>Aufgabe anlegen</button>
+                <button className="btn" type="button" onClick={() => setTaskFor(null)}>Abbrechen</button>
+              </div>
+            ) : (
+              <div className="row">
+                <button className="btn" type="button" onClick={() => run(async () => { const n = (await post(it, "note")) as Note; onOpenNote(n.id); })}>Notiz</button>
+                <button className="btn" type="button" disabled={projects.length === 0} title={projects.length === 0 ? "Lege zuerst ein Projekt an" : undefined} onClick={() => setTaskFor({ id: it.id, projectId: projects[0]!.id })}>Aufgabe</button>
+                {it.url && <button className="btn" type="button" onClick={() => run(() => post(it, "bookmark"))}>Lesezeichen</button>}
+                <button className="btn" type="button" onClick={() => run(() => post(it, "archive"))}>Archivieren</button>
+                <button className="btn" type="button" onClick={() => window.confirm("Eintrag löschen?") && run(() => api(apiUrl, `/v1/inbox/${it.id}`, { method: "DELETE" }))}>Löschen</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

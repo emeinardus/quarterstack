@@ -92,3 +92,20 @@ textarea.body { font-family: var(--mono); font-size: 14px; line-height: 1.6; min
 .dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--accent, #9ad4bd); vertical-align: middle; }
 .tabbar a { position: relative; }
 .tabbar .dot { position: absolute; top: 8px; right: calc(50% - 18px); margin: 0; }
+
+/* Knowledge: tabs, tags, links */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 500 15px var(--font); cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 12px; background: rgba(159,199,184,.18); color: #b6d8cb; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button.chip { border: 0; cursor: pointer; font: inherit; font-size: 12.5px; min-height: 28px; }
+button.chip[aria-pressed="true"] { background: rgba(159,199,184,.22); color: #cfe6dc; }
+.md a.wikilink { border-bottom: 1px dashed rgba(159,199,184,.5); }
+.md a.tag { color: var(--soft); }
+.linklist { display: flex; flex-direction: column; gap: 2px; }
+.linklist button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
+.linklist button:hover { background: rgba(159,199,184,.07); }
+.item { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item .text { overflow-wrap: anywhere; white-space: pre-wrap; }

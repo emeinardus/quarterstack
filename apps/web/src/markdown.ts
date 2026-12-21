@@ -10,7 +10,10 @@ export type Inline =
   | { t: "code"; v: string }
   | { t: "strong"; c: Inline[] }
   | { t: "em"; c: Inline[] }
-  | { t: "link"; href: string; c: Inline[] };
+  | { t: "link"; href: string; c: Inline[] }
+  /** [[Title]] or [[Title|shown text]]: a link to another note. */
+  | { t: "wikilink"; title: string; label: string }
+  | { t: "tag"; tag: string };
 
 export type Block =
   | { t: "h"; level: 1 | 2 | 3 | 4 | 5 | 6; c: Inline[] }
@@ -63,6 +66,25 @@ export function parseInline(src: string): Inline[] {
         flush();
         out.push({ t: "em", c: parseInline(src.slice(i + 1, end)) });
         i = end + 1;
+        continue;
+      }
+    }
+    if (ch === "[" && src[i + 1] === "[") {
+      const w = /^\[\[([^\[\]\n|]{1,200})(?:\|([^\[\]\n]*))?\]\]/.exec(src.slice(i));
+      const title = w?.[1]?.trim().replace(/\s+/g, " ");
+      if (w && title) {
+        flush();
+        out.push({ t: "wikilink", title, label: w[2]?.trim() || title });
+        i += w[0].length;
+        continue;
+      }
+    }
+    if (ch === "#" && (i === 0 || /[\s(\[{>,;]/.test(src[i - 1]!))) {
+      const tag = /^#([\p{L}_][\p{L}\p{N}_/-]{0,39})(?![\p{L}\p{N}_/-])/u.exec(src.slice(i));
+      if (tag) {
+        flush();
+        out.push({ t: "tag", tag: tag[1]!.toLowerCase() });
+        i += tag[0].length;
         continue;
       }
     }

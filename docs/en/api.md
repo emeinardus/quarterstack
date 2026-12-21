@@ -18,9 +18,18 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /areas`, `POST /areas`, `PATCH /areas/{id}` | signed in | list, create, rename areas |
 | `GET /tasks?project=&status=&priority=&due_before=&limit=&cursor=` | signed in | list tasks (paged); `status` and `priority` take comma-separated values, unknown values are ignored |
 | `POST /tasks`, `GET/PATCH/DELETE /tasks/{id}` | signed in | create, read, change, delete a task |
-| `GET /notes?project=&limit=&cursor=` | signed in | list notes (paged) |
+| `GET /notes?project=&tag=&daily=&limit=&cursor=` | signed in | list notes (paged); `tag` filters by a tag; `daily=only` or `exclude` selects or hides daily notes |
+| `GET /notes/tags` | signed in | all tags with counts: `{ "items": [{tag, count}] }` |
+| `GET /notes/daily/{YYYY-MM-DD}` | signed in | the note of a day; created on first use |
+| `GET /notes/by-title?title=` | signed in | the note with that title (case and spacing ignored), 404 if none |
+| `GET /notes/{id}/links` | signed in | `{ outgoing: [{title, noteId|null}], backlinks: [{id, title}] }` |
+| `GET /inbox?handled=&limit=` | signed in | open entries (`handled=true`: sorted ones); answer `{ items, open }` |
+| `POST /inbox` | signed in | capture `{ text, kind?, url? }` |
+| `POST /inbox/{id}/note`, `/task`, `/bookmark` | signed in | turn an entry into a note (`title?`, `projectId?`), a task (`projectId`, `title?`) or a bookmark; answers `201` with the result |
+| `POST /inbox/{id}/archive`, `DELETE /inbox/{id}` | signed in | archive or delete an entry (`204`) |
+| `GET/POST /bookmarks`, `PATCH/DELETE /bookmarks/{id}`, `POST /bookmarks/{id}/refresh` | signed in | list (paged), save `{ url, title?, description? }`, change title and description, delete, read the page again |
 | `POST /notes`, `GET/PATCH/DELETE /notes/{id}` | signed in | create, read, change, delete a note |
-| `GET /search?q=&kind=&limit=` | signed in | search projects, tasks and notes; `kind` is a comma-separated list of `project`, `task`, `note`; answer `{ "items": [{kind, id, title, snippet}] }` |
+| `GET /search?q=&kind=&limit=` | signed in | search projects, tasks and notes; `kind` is a comma-separated list of `project`, `task`, `note`, `bookmark`, `inbox`; answer `{ "items": [{kind, id, title, snippet}] }` |
 | `GET /github` | signed in | `{configured, mode, scopes, connections[]}`; connections show login, permissions, `expired`, never the token |
 | `GET /github/connect?redirect=` | signed in | browser navigation: sends the person to GitHub; returns to the web app with `?github=connected` or `?github_error=` |
 | `DELETE /github/connections/{id}` | signed in | disconnect; deletes the token and the repositories chosen through it |

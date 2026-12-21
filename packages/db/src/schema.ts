@@ -66,6 +66,45 @@ export interface NotesTable {
   project_id: string | null;
   title: string;
   body: string;
+  title_key: string;
+  daily_date: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface NoteLinksTable {
+  owner_id: string;
+  note_id: string;
+  target_title: string;
+  target_key: string;
+}
+
+export interface NoteTagsTable {
+  owner_id: string;
+  note_id: string;
+  tag: string;
+}
+
+export interface InboxItemsTable {
+  id: string;
+  owner_id: string;
+  kind: string;
+  text: string;
+  url: string | null;
+  created_at: Timestamp;
+  handled_at: Timestamp | null;
+  handled_as: string | null;
+  target_id: string | null;
+}
+
+export interface BookmarksTable {
+  id: string;
+  owner_id: string;
+  url: string;
+  title: string;
+  description: string | null;
+  fetched_at: Timestamp | null;
+  fetch_error: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -217,6 +256,10 @@ export interface Database {
   projects: ProjectsTable;
   tasks: TasksTable;
   notes: NotesTable;
+  note_links: NoteLinksTable;
+  note_tags: NoteTagsTable;
+  inbox_items: InboxItemsTable;
+  bookmarks: BookmarksTable;
   search_index: SearchIndexTable;
   github_connections: GitHubConnectionsTable;
   github_repositories: GitHubRepositoriesTable;

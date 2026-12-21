@@ -24,7 +24,9 @@ describe.each(dialects)("tasks, notes and search on %s", (_name, url) => {
   let db: Db;
   let a: UserId;
   let b: UserId;
-  const clock = { now: () => new Date() };
+  // Every call is a later millisecond, so ids (which sort by time) come out in creation order.
+  let tick = Date.now();
+  const clock = { now: () => new Date((tick += 2)) };
   let projects: ProjectService;
   let tasks: TaskService;
   let notes: NoteService;

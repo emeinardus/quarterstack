@@ -33,11 +33,11 @@ The preview supports headings, paragraphs, **bold**, *italic*, `code`, code bloc
 
 ## Capture
 
-The “+” button opens a quick form for a task (title, project, optional due date) or a note.
+The “+” button opens a quick form for a thought (goes to the inbox, see [Knowledge](knowledge.md)), a task (title, project, optional due date) or a note.
 
 ## Search
 
-One search over **projects, tasks and notes** of the signed-in person (`GET /api/v1/search`, search field at the top of “Wissen”).
+One search over **projects, tasks, notes, bookmarks and open inbox entries** of the signed-in person (`GET /api/v1/search`, search field at the top of “Wissen”).
 
 - Every word of the query must appear in the title or text; case does not matter and umlauts work (“büro” finds “Büro”). Words match inside other words.
 - Hits with all words in the title come first, then the most recently changed.

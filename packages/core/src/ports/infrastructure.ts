@@ -35,6 +35,11 @@ export interface Mailer {
   send(message: MailMessage): Promise<{ id: string }>;
 }
 
+/** Reads the title and description of a web page for bookmarks. Errors carry safe, short messages. */
+export interface PageFetcher {
+  fetchMetadata(url: string): Promise<{ title: string | null; description: string | null }>;
+}
+
 export interface FileStore {
   put(key: string, data: Buffer, contentType: string): Promise<void>;
   get(key: string): Promise<Buffer | null>;

@@ -34,7 +34,8 @@ describe.each(dialects)("digest repository on %s", (_n, url) => {
     expect(await repo.find(a)).toMatchObject({ enabled: true, time: "07:30", timezone: "Europe/Berlin", weekdays: [1, 2, 3] });
     await repo.save({ userId: a, enabled: true, time: "08:15", timezone: "Europe/Berlin", weekdays: [1, 5], updatedAt: at });
     expect(await repo.find(a)).toMatchObject({ time: "08:15", weekdays: [1, 5] });
-    expect((await repo.listEnabled()).map((s) => s.userId)).toEqual([a]);
+    // A shared test database may hold settings of earlier runs: look at this test's own people only.
+    expect((await repo.listEnabled()).map((s) => s.userId).filter((id) => id === a || id === b)).toEqual([a]);
   });
 
   it("lets only the first claim of a person and date through, until it is given back", async () => {

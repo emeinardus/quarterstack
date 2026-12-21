@@ -1,29 +1,77 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Bookmarks } from "./Bookmarks";
+import { Inbox } from "./Inbox";
 import { Markdown } from "./Markdown";
-import { api, errorText, type Note, type Page, type Project, type SearchHit } from "./api";
+import { api, ApiError, errorText, type Note, type NoteLinks, type Page, type Project, type SearchHit } from "./api";
 
-const KIND: Record<SearchHit["kind"], string> = { project: "Projekt", task: "Aufgabe", note: "Notiz" };
+const KIND: Record<SearchHit["kind"], string> = { project: "Projekt", task: "Aufgabe", note: "Notiz", bookmark: "Lesezeichen", inbox: "Inbox" };
+type Tab = "notes" | "inbox" | "bookmarks";
+const TABS: [Tab, string][] = [["notes", "Notizen"], ["inbox", "Inbox"], ["bookmarks", "Lesezeichen"]];
 
-/** "Wissen": Markdown notes, plus one search over projects, tasks and notes. */
+/** The calendar day on this device as YYYY-MM-DD. */
+export function localDate(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** "Wissen": notes with links and tags, an inbox, bookmarks, and one search over everything. */
 export function Knowledge({ apiUrl }: { apiUrl: string }) {
+  const params = new URLSearchParams(location.search);
+  const [tab, setTab] = useState<Tab>(() => (TABS.some(([t]) => t === params.get("tab")) ? (params.get("tab") as Tab) : "notes"));
   const [notes, setNotes] = useState<Note[]>([]);
+  const [dailies, setDailies] = useState<Note[]>([]);
+  const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [openId, setOpenId] = useState<string | null>(() => new URLSearchParams(location.search).get("note"));
+  const [tag, setTag] = useState<string | null>(params.get("tag"));
+  const [openId, setOpenId] = useState<string | null>(params.get("note"));
+  const [openNote, setOpenNote] = useState<Note | null>(null);
+  const [inboxOpen, setInboxOpen] = useState(0);
   const [title, setTitle] = useState("");
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** Keeps the address in step with what is shown, so a reload or a shared link lands in the same place. */
+  const sync = useCallback((next: { tab?: Tab; note?: string | null; tag?: string | null }) => {
+    const u = new URLSearchParams();
+    const t = next.tab ?? "notes";
+    if (t !== "notes") u.set("tab", t);
+    if (next.note) u.set("note", next.note);
+    if (next.tag) u.set("tag", next.tag);
+    history.replaceState(null, "", `/knowledge${u.size ? `?${u}` : ""}`);
+  }, []);
+
   const load = useCallback(async () => {
-    const [n, p] = await Promise.all([api<Page<Note>>(apiUrl, "/v1/notes?limit=100"), api<Page<Project>>(apiUrl, "/v1/projects?status=active,planned,paused&limit=200")]);
+    const [n, d, t, p, i] = await Promise.all([
+      api<Page<Note>>(apiUrl, `/v1/notes?limit=100&daily=exclude${tag ? `&tag=${encodeURIComponent(tag)}` : ""}`),
+      api<Page<Note>>(apiUrl, "/v1/notes?limit=7&daily=only"),
+      api<{ items: { tag: string; count: number }[] }>(apiUrl, "/v1/notes/tags"),
+      api<Page<Project>>(apiUrl, "/v1/projects?status=active,planned,paused&limit=200"),
+      api<{ open: number }>(apiUrl, "/v1/inbox?limit=1"),
+    ]);
     setNotes(n.items);
+    setDailies(d.items);
+    setTags(t.items);
     setProjects(p.items);
-  }, [apiUrl]);
+    setInboxOpen(i.open);
+  }, [apiUrl, tag]);
 
   useEffect(() => {
     load().catch((e) => setError(errorText(e)));
   }, [load]);
+
+  // The open note is read by id, so a note that is not in the list (a daily note, a link target) opens as well.
+  const loadOpen = useCallback(async () => {
+    if (!openId) return setOpenNote(null);
+    setOpenNote(await api<Note>(apiUrl, `/v1/notes/${openId}`));
+  }, [apiUrl, openId]);
+  useEffect(() => {
+    loadOpen().catch((e) => {
+      setOpenNote(null);
+      if (e instanceof ApiError && e.status === 404) setOpenId(null);
+      else setError(errorText(e));
+    });
+  }, [loadOpen]);
 
   // Search as you type; the last request wins.
   useEffect(() => {
@@ -41,9 +89,56 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
   }, [q, apiUrl]);
 
   const open = (id: string | null) => {
+    setTab("notes");
     setOpenId(id);
-    history.replaceState(null, "", id ? `/knowledge?note=${id}` : "/knowledge");
+    sync({ note: id, tag });
   };
+  const pickTab = (t: Tab) => {
+    setTab(t);
+    sync({ tab: t, note: t === "notes" ? openId : null, tag: t === "notes" ? tag : null });
+  };
+  const filterTag = (t: string | null) => {
+    setTab("notes");
+    setTag(t);
+    setOpenId(null);
+    sync({ tag: t });
+  };
+
+  /** Follows a [[link]]: opens the note with that title, or makes it when there is none yet. */
+  const followTitle = useCallback(async (t: string) => {
+    setError(null);
+    try {
+      let n: Note;
+      try {
+        n = await api<Note>(apiUrl, `/v1/notes/by-title?title=${encodeURIComponent(t)}`);
+      } catch (e) {
+        if (!(e instanceof ApiError && e.status === 404)) throw e;
+        n = await api<Note>(apiUrl, "/v1/notes", { method: "POST", json: { title: t } });
+        await load();
+      }
+      open(n.id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiUrl, load]);
+
+  // A [[link]] opened from outside (/knowledge?title=...).
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get("title");
+    if (t) void followTitle(t);
+  }, [followTitle]);
+
+  async function today() {
+    setError(null);
+    try {
+      const n = await api<Note>(apiUrl, `/v1/notes/daily/${localDate()}`);
+      await load();
+      open(n.id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -58,29 +153,26 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
     }
   }
 
-  const current = notes.find((n) => n.id === openId) ?? null;
+  const goHit = (e: { preventDefault(): void }, h: SearchHit) => {
+    e.preventDefault();
+    setQ("");
+    if (h.kind === "note") open(h.id);
+    else if (h.kind === "bookmark") pickTab("bookmarks");
+    else if (h.kind === "inbox") pickTab("inbox");
+    else location.assign(h.kind === "project" ? "/projects" : "/");
+  };
 
   return (
     <div className="stack">
       <h1>Wissen</h1>
-      <input type="search" aria-label="Alles durchsuchen" placeholder="Projekte, Aufgaben und Notizen durchsuchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input type="search" aria-label="Alles durchsuchen" placeholder="Alles durchsuchen …" value={q} onChange={(e) => setQ(e.target.value)} />
       {error && <div className="error" role="alert">{error}</div>}
 
       {hits && (
         <div className="card" role="region" aria-label="Suchergebnisse">
           {hits.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>Nichts gefunden.</p>}
           {hits.map((h) => (
-            <a
-              key={`${h.kind}-${h.id}`}
-              className="hit"
-              href={h.kind === "note" ? `/knowledge?note=${h.id}` : h.kind === "project" ? "/projects" : "/"}
-              onClick={(e) => {
-                if (h.kind !== "note") return;
-                e.preventDefault();
-                setQ("");
-                open(h.id);
-              }}
-            >
+            <a key={`${h.kind}-${h.id}`} className="hit" href={h.kind === "note" ? `/knowledge?note=${h.id}` : "/knowledge"} onClick={(e) => goHit(e, h)}>
               <span className="row"><span className="chip">{KIND[h.kind]}</span><span>{h.title}</span></span>
               {h.snippet && <span className="small muted">{h.snippet}</span>}
             </a>
@@ -88,45 +180,94 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         </div>
       )}
 
-      <div className="split">
-        <div className={`stack${current ? " hide-narrow" : ""}`}>
-          <form className="row" onSubmit={create}>
-            <input aria-label="Neue Notiz" placeholder="Neue Notiz …" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
-            <button className="btn pri" type="submit" disabled={!title.trim()}>Anlegen</button>
-          </form>
-          <div className="card">
-            {notes.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>Noch keine Notizen.</p>}
-            {notes.map((n) => (
-              <button key={n.id} type="button" className="note-item" aria-current={n.id === openId ? "true" : undefined} onClick={() => open(n.id)}>
-                <span>{n.title}</span>
-                <span className="small muted">{projects.find((p) => p.id === n.projectId)?.name ?? "ohne Projekt"} · {new Date(n.updatedAt).toLocaleDateString("de-DE")}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {current && (
-          <NoteEditor
-            key={current.id}
-            apiUrl={apiUrl}
-            note={current}
-            projects={projects}
-            onClose={() => open(null)}
-            onChanged={load}
-            onDeleted={async () => {
-              open(null);
-              await load();
-            }}
-          />
-        )}
+      <div className="tabs" role="tablist" aria-label="Bereich">
+        {TABS.map(([t, label]) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pickTab(t)}>
+            {label}
+            {t === "inbox" && inboxOpen > 0 && <span className="badge" aria-label={`${inboxOpen} offen`}>{inboxOpen}</span>}
+          </button>
+        ))}
       </div>
+
+      {tab === "inbox" && <Inbox apiUrl={apiUrl} projects={projects} onChanged={load} onOpenNote={open} />}
+      {tab === "bookmarks" && <Bookmarks apiUrl={apiUrl} onChanged={load} />}
+
+      {tab === "notes" && (
+        <div className="split">
+          <div className={`stack${openNote ? " hide-narrow" : ""}`}>
+            <div className="row">
+              <button type="button" className="btn" onClick={today}>Heute</button>
+              <form className="row" onSubmit={create} style={{ flex: 1, flexWrap: "nowrap" }}>
+                <input aria-label="Neue Notiz" placeholder="Neue Notiz …" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+                <button className="btn pri" type="submit" disabled={!title.trim()}>Anlegen</button>
+              </form>
+            </div>
+            {tags.length > 0 && (
+              <div className="chips" role="group" aria-label="Tags">
+                {tags.map((t) => (
+                  <button key={t.tag} type="button" className="chip" aria-pressed={tag === t.tag} onClick={() => filterTag(tag === t.tag ? null : t.tag)}>#{t.tag} · {t.count}</button>
+                ))}
+              </div>
+            )}
+            <div className="card">
+              {notes.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{tag ? `Keine Notizen mit #${tag}.` : "Noch keine Notizen."}</p>}
+              {notes.map((n) => <NoteItem key={n.id} note={n} current={n.id === openId} projects={projects} onOpen={open} />)}
+            </div>
+            {!tag && dailies.length > 0 && (
+              <>
+                <h2>Tagesnotizen</h2>
+                <div className="card">{dailies.map((n) => <NoteItem key={n.id} note={n} current={n.id === openId} projects={projects} onOpen={open} />)}</div>
+              </>
+            )}
+          </div>
+
+          {openNote && (
+            <NoteEditor
+              key={openNote.id}
+              apiUrl={apiUrl}
+              note={openNote}
+              projects={projects}
+              onClose={() => open(null)}
+              onChanged={async () => { await Promise.all([load(), loadOpen()]); }}
+              onDeleted={async () => {
+                open(null);
+                await load();
+              }}
+              onFollow={followTitle}
+              onTag={filterTag}
+              onOpen={open}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted }: {
+function NoteItem({ note, current, projects, onOpen }: { note: Note; current: boolean; projects: Project[]; onOpen: (id: string) => void }) {
+  return (
+    <button type="button" className="note-item" aria-current={current ? "true" : undefined} onClick={() => onOpen(note.id)}>
+      <span>{note.title}</span>
+      <span className="small muted">
+        {note.dailyDate ? "Tagesnotiz" : projects.find((p) => p.id === note.projectId)?.name ?? "ohne Projekt"} · {new Date(note.updatedAt).toLocaleDateString("de-DE")}
+        {note.tags.length > 0 && ` · ${note.tags.map((t) => `#${t}`).join(" ")}`}
+      </span>
+    </button>
+  );
+}
+
+function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onFollow, onTag, onOpen }: {
   apiUrl: string; note: Note; projects: Project[]; onClose: () => void; onChanged: () => Promise<void>; onDeleted: () => Promise<void>;
+  onFollow: (title: string) => void; onTag: (tag: string | null) => void; onOpen: (id: string) => void;
 }) {
+  const [links, setLinks] = useState<NoteLinks | null>(null);
+  // Links and backlinks follow what was saved, so they are read again after every save.
+  useEffect(() => {
+    let current = true;
+    api<NoteLinks>(apiUrl, `/v1/notes/${note.id}/links`).then((l) => current && setLinks(l)).catch(() => current && setLinks(null));
+    return () => { current = false; };
+  }, [apiUrl, note.id, note.updatedAt]);
+
   const [draft, setDraft] = useState({ title: note.title, body: note.body, projectId: note.projectId ?? "" });
   const [preview, setPreview] = useState(false);
   const [state, setState] = useState<"saved" | "saving" | "error">("saved");
@@ -180,8 +321,33 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted }: {
         <button type="button" className={preview ? "btn" : "btn pri"} onClick={() => setPreview(false)}>Schreiben</button>
         <button type="button" className={preview ? "btn pri" : "btn"} onClick={() => setPreview(true)}>Vorschau</button>
       </div>
-      {preview ? <Markdown source={draft.body} /> : <textarea className="mono body" aria-label="Inhalt (Markdown)" rows={14} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="Markdown: # Überschrift, **fett**, - Liste, `code`" />}
+      {preview ? <Markdown source={draft.body} onWikilink={onFollow} onTag={onTag} /> : <textarea className="mono body" aria-label="Inhalt (Markdown)" rows={14} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="Markdown: # Überschrift, **fett**, - Liste, `code`" />}
       {error && <div className="error" role="alert">{error}</div>}
+      {note.tags.length > 0 && (
+        <div className="chips" aria-label="Tags dieser Notiz">
+          {note.tags.map((t) => <button key={t} type="button" className="chip" onClick={() => onTag(t)}>#{t}</button>)}
+        </div>
+      )}
+      {links && links.outgoing.length > 0 && (
+        <div>
+          <h2>Verweise</h2>
+          <div className="linklist">
+            {links.outgoing.map((l) => (
+              <button key={l.title} type="button" onClick={() => (l.noteId ? onOpen(l.noteId) : onFollow(l.title))}>
+                {l.title}{l.noteId ? "" : " (noch nicht angelegt)"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {links && links.backlinks.length > 0 && (
+        <div>
+          <h2>Verweise auf diese Notiz</h2>
+          <div className="linklist">
+            {links.backlinks.map((l) => <button key={l.id} type="button" onClick={() => onOpen(l.id)}>{l.title}</button>)}
+          </div>
+        </div>
+      )}
       <div className="row">
         <button className="btn pri" type="submit" disabled={!dirty || !draft.title.trim() || state === "saving"}>Speichern</button>
         <button className="btn" type="button" onClick={remove}>Löschen</button>

@@ -12,7 +12,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Sign-in: e-mail and password, OpenID Connect, GitHub; sessions; CSRF protection | works |
 | Projects and areas (API and web app) | works |
 | Tasks, Markdown notes, search over projects, tasks and notes | works |
-| Inbox, daily notes, `[[links]]`, tags, bookmarks (second brain) | planned |
+| Inbox, daily notes, `[[links]]` with backlinks, tags, bookmarks, share from the phone (second brain); the graph view is a list of links, not a drawing | works |
 | GitHub: connect accounts (several, also organizations), choose repositories, link them to projects | works |
 | GitHub data: pull requests and issues of selected repositories, refresh on demand, issue → task | works |
 | GitHub webhooks: live updates of pull requests and issues, repository renames | works |

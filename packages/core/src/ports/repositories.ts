@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { GitHubConnectionId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
+import type { BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
+import type { Bookmark } from "../domain/bookmark";
+import type { InboxItem, InboxOutcome } from "../domain/inbox";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
 import type { LinkedIdentity } from "../domain/identity";
@@ -80,13 +82,51 @@ export interface TaskRepository {
 
 export interface NoteFilter {
   projectId?: ProjectId;
+  /** Lower-case tag without the #. */
+  tag?: string;
+  /** "only": daily notes. "exclude": everything else. Not set: both. */
+  daily?: "only" | "exclude";
 }
 
 export interface NoteRepository {
   findById(owner: UserId, id: NoteId): Promise<Note | null>;
   list(owner: UserId, filter: NoteFilter, page: PageRequest): Promise<Page<Note>>;
+  /** Saves the note itself; links and tags are saved with `setDerived`. */
   save(note: Note): Promise<void>;
   delete(owner: UserId, id: NoteId): Promise<void>;
+  /** The oldest note with this title (compared by title key), if any. */
+  findByTitleKey(owner: UserId, key: string): Promise<Note | null>;
+  countByTitleKey(owner: UserId, key: string): Promise<number>;
+  findDaily(owner: UserId, date: string): Promise<Note | null>;
+  /** Replaces what is known about the note's links and tags. */
+  setDerived(owner: UserId, id: NoteId, derived: { links: { title: string; key: string }[]; tags: string[] }): Promise<void>;
+  /** The links written in a note, as written. */
+  linksFrom(owner: UserId, id: NoteId): Promise<{ title: string; key: string }[]>;
+  /** Notes that link to a title key, newest first. */
+  linksTo(owner: UserId, key: string, limit: number): Promise<Note[]>;
+  tags(owner: UserId): Promise<{ tag: string; count: number }[]>;
+}
+
+export interface InboxFilter {
+  /** True: only entries still to sort. False: only handled ones. */
+  open: boolean;
+}
+
+export interface InboxRepository {
+  insert(item: InboxItem): Promise<void>;
+  findById(owner: UserId, id: InboxItemId): Promise<InboxItem | null>;
+  list(owner: UserId, filter: InboxFilter, limit: number): Promise<InboxItem[]>;
+  countOpen(owner: UserId): Promise<number>;
+  markHandled(owner: UserId, id: InboxItemId, outcome: InboxOutcome, targetId: string | null, at: Date): Promise<void>;
+  delete(owner: UserId, id: InboxItemId): Promise<void>;
+}
+
+export interface BookmarkRepository {
+  findById(owner: UserId, id: BookmarkId): Promise<Bookmark | null>;
+  findByUrl(owner: UserId, url: string): Promise<Bookmark | null>;
+  list(owner: UserId, page: PageRequest): Promise<Page<Bookmark>>;
+  save(bookmark: Bookmark): Promise<void>;
+  delete(owner: UserId, id: BookmarkId): Promise<void>;
 }
 
 export interface GitHubConnectionRepository {

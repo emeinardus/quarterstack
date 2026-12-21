@@ -9,6 +9,10 @@ export interface Note {
   title: string;
   /** Markdown source. */
   body: string;
+  /** Lower-case tags found as #tag in the body. Derived, never set directly. */
+  tags: string[];
+  /** "YYYY-MM-DD" when this is the daily note of that day, else null. */
+  dailyDate: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

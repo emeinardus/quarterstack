@@ -43,3 +43,33 @@ describe("markdown subset", () => {
     expect(parseMarkdown("")).toEqual([]);
   });
 });
+
+describe("note links and tags", () => {
+  it("parses [[links]] with and without shown text", () => {
+    expect(parseInline("see [[Roadmap]] and [[ Plan  B |the plan]]")).toEqual([
+      { t: "text", v: "see " },
+      { t: "wikilink", title: "Roadmap", label: "Roadmap" },
+      { t: "text", v: " and " },
+      { t: "wikilink", title: "Plan B", label: "the plan" },
+    ]);
+  });
+
+  it("parses #tags at word starts only", () => {
+    expect(parseInline("work on #Backend (#ux) page#anchor #123")).toEqual([
+      { t: "text", v: "work on " },
+      { t: "tag", tag: "backend" },
+      { t: "text", v: " (" },
+      { t: "tag", tag: "ux" },
+      { t: "text", v: ") page#anchor #123" },
+    ]);
+  });
+
+  it("leaves code alone and does not break ordinary links", () => {
+    expect(parseInline("`[[x]] #y` and [text](https://example.org)")).toEqual([
+      { t: "code", v: "[[x]] #y" },
+      { t: "text", v: " and " },
+      { t: "link", href: "https://example.org", c: [{ t: "text", v: "text" }] },
+    ]);
+    expect(parseInline("[[ ]] [[]]")).toEqual([{ t: "text", v: "[[ ]] [[]]" }]);
+  });
+});

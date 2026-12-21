@@ -52,6 +52,8 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `LOG_LEVEL` | active | fatal, error, warn, info (default), debug or trace. |
 | `LOG_FORMAT` | *planned* | json (default) or pretty. |
 | `LOG_DESTINATION` | active | Where logs go: stdout (default; collected by Docker or the platform) or file:/path. There is no telemetry. Example: `file:/data/quarterdeck.log` |
+| `BOOKMARK_FETCH` | active | true (default): when saving a bookmark the server reads the page's title and description. false: nothing is fetched, you give the title yourself. Example: `true` |
+| `BOOKMARK_ALLOW_PRIVATE_HOSTS` | active | false (default): bookmarks cannot fetch addresses on the local network, on this machine or the cloud metadata address (SSRF protection). true allows them and any port; only for development or a trusted intranet. Example: `false` |
 | `SCHEDULER` | active | internal (default): the server checks every minute whether a daily digest is due. Use off on serverless platforms, where a cron calls the endpoint instead (see CRON_SECRET). Example: `internal` |
 | `CRON_SECRET` | active | Switches on POST /api/v1/internal/digest/run, which an external cron calls every minute (header Authorization: Bearer <value>). At least 24 characters. Without a value the endpoint answers 404. **Secret.** |
 | `LOG_REQUESTS` | active | true: one line per request (method, path, status, duration), never bodies or headers. |
