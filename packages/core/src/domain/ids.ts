@@ -35,3 +35,4 @@ export type CloudAccountId = Brand<string, "CloudAccountId">;
 export type PushSubscriptionId = Brand<string, "PushSubscriptionId">;
 export type ReviewRuleId = Brand<string, "ReviewRuleId">;
 export type ReviewRunId = Brand<string, "ReviewRunId">;
+export type SnippetId = Brand<string, "SnippetId">;

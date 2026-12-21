@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { timingSafeEqual } from "node:crypto";
 import { Body, Controller, Get, HttpCode, HttpException, Inject, Post, Put, Req } from "@nestjs/common";
-import { DIGEST_CATCH_UP_MINUTES, DomainError, type DigestService } from "@quarterdeck/core";
+import { DIGEST_CATCH_UP_MINUTES, DomainError, type DigestService, type NotificationService } from "@quarterdeck/core";
 import type { Request } from "express";
 import { z } from "zod";
 import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
-import { CRON_SECRET, DIGEST, DIGEST_INFO } from "../tokens";
+import { CRON_SECRET, DIGEST, DIGEST_INFO, NOTIFICATIONS } from "../tokens";
 
 export interface DigestInfo {
   /** "internal": the server checks every minute. "external": a cron calls the endpoint. "off": nothing triggers it. */
@@ -37,6 +37,7 @@ export class DigestController {
     @Inject(DIGEST) private readonly digest: DigestService,
     @Inject(DIGEST_INFO) private readonly info: DigestInfo,
     @Inject(CRON_SECRET) private readonly cronSecret: string | null,
+    @Inject(NOTIFICATIONS) private readonly notifications: NotificationService,
   ) {}
 
   @Get("digest")
@@ -76,6 +77,7 @@ export class DigestController {
     const a = Buffer.from(given);
     const b = Buffer.from(this.cronSecret);
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpException({ error: "Unauthorized", message: "the cron secret does not match" }, 401);
+    await this.notifications.releaseHeld();
     return this.digest.runDue();
   }
 }

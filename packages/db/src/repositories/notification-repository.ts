@@ -15,7 +15,7 @@ import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { NotificationsTable } from "../schema";
 
-const toNotification = (r: Selectable<NotificationsTable>): Notification => ({
+export const toNotification = (r: Selectable<NotificationsTable>): Notification => ({
   id: r.id as NotificationId,
   userId: r.user_id as UserId,
   category: r.category as NotificationCategory,

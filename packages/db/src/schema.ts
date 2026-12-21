@@ -16,6 +16,26 @@ export interface UsersTable {
   updated_at: Timestamp;
 }
 
+export interface SnippetsTable {
+  id: string;
+  owner_id: string;
+  title: string;
+  command: string;
+  project_id: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface FocusBlocksTable {
+  user_id: string;
+  until_at: Timestamp;
+}
+
+export interface HeldMailsTable {
+  notification_id: string;
+  user_id: string;
+}
+
 export interface PasswordResetsTable {
   token_hash: string;
   user_id: string;
@@ -435,6 +455,9 @@ export interface Database {
   note_tags: NoteTagsTable;
   inbox_items: InboxItemsTable;
   bookmarks: BookmarksTable;
+  snippets: SnippetsTable;
+  focus_blocks: FocusBlocksTable;
+  held_mails: HeldMailsTable;
   search_index: SearchIndexTable;
   github_connections: GitHubConnectionsTable;
   github_repositories: GitHubRepositoriesTable;

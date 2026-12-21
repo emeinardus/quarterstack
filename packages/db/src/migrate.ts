@@ -20,6 +20,7 @@ import { pushSubscriptions } from "./migrations/0016_push_subscriptions";
 import { account } from "./migrations/0017_account";
 import { reviewRequests } from "./migrations/0018_review_requests";
 import { githubRefresh } from "./migrations/0019_github_refresh";
+import { dailyWork } from "./migrations/0020_daily_work";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -45,6 +46,7 @@ function provider(db: Db): MigrationProvider {
         "0017_account": account(db.dialect),
         "0018_review_requests": reviewRequests(),
         "0019_github_refresh": githubRefresh(),
+        "0020_daily_work": dailyWork(db.dialect),
       };
     },
   };

@@ -26,3 +26,5 @@ export * from "./repositories/review-repository";
 export * from "./repositories/push-repository";
 export * from "./transfer";
 export * from "./rotate-keys";
+export * from "./repositories/snippet-repository";
+export * from "./repositories/focus-repository";

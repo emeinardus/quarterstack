@@ -6,7 +6,7 @@ import { invalid, notFound, upstream } from "../errors";
 import type { Clock, Mailer } from "../ports/infrastructure";
 import type { PushDelivery } from "../ports/push";
 import { pushPayload } from "./push-service";
-import type { NotificationRepository, PreferenceRepository, UserRepository } from "../ports/repositories";
+import type { FocusRepository, NotificationRepository, PreferenceRepository, UserRepository } from "../ports/repositories";
 import { renderNotificationMail, texts, type Language } from "./mail-templates";
 
 
@@ -35,6 +35,8 @@ export class NotificationService implements Notifier {
     private readonly settings: NotificationSettings,
     /** Null when WEB_PUSH is off. */
     private readonly push: PushDelivery | null = null,
+    /** Null: no focus blocks. */
+    private readonly focusStore: FocusRepository | null = null,
   ) {}
 
   /** Same key twice creates nothing the second time, so a repeated webhook delivery is harmless. */
@@ -54,8 +56,44 @@ export class NotificationService implements Notifier {
       readAt: null,
     };
     if (!(await this.notifications.insert(n))) return;
+    // During a focus block nothing interrupts: the mail waits, no push is sent, the inbox still fills.
+    if (await this.focusedUntil(userId)) {
+      if (channels.email) await this.focusStore!.holdMail(userId, n.id);
+      return;
+    }
     if (channels.email) await this.email(n);
     if (channels.push && this.push) await this.push.deliver(userId, pushPayload(n));
+  }
+
+  async focus(owner: UserId): Promise<{ until: Date | null; held: number }> {
+    const until = await this.focusedUntil(owner);
+    if (!until) await this.release(owner);
+    return { until, held: until && this.focusStore ? (await this.focusStore.held(owner)).length : 0 };
+  }
+
+  /** `minutes` null ends the block now. */
+  async setFocus(owner: UserId, minutes: number | null): Promise<{ until: Date | null; held: number }> {
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 5 || minutes > 480)) throw invalid("minutes", "between 5 and 480 minutes, or null to stop");
+    await this.focusStore?.set(owner, minutes === null ? null : new Date(this.clock.now().getTime() + minutes * 60_000));
+    return this.focus(owner);
+  }
+
+  /** For the scheduler: sends what was held for everybody whose block is over. */
+  async releaseHeld(): Promise<void> {
+    for (const owner of (await this.focusStore?.ownersWithHeldMail()) ?? []) {
+      if (!(await this.focusedUntil(owner))) await this.release(owner);
+    }
+  }
+
+  private async focusedUntil(owner: UserId): Promise<Date | null> {
+    const until = (await this.focusStore?.until(owner)) ?? null;
+    return until && until > this.clock.now() ? until : null;
+  }
+
+  private async release(owner: UserId): Promise<void> {
+    for (const n of (await this.focusStore?.held(owner)) ?? []) {
+      if (await this.focusStore!.takeHeld(n.id)) await this.email(n);
+    }
   }
 
   async list(owner: UserId, opts: { unreadOnly?: boolean; limit?: number } = {}) {

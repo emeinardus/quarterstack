@@ -2957,6 +2957,108 @@
     }
    }
   },
+  "/api/v1/focus": {
+   "get": {
+    "operationId": "DailyWork_focus",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "held": {
+           "type": "number"
+          },
+          "until": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "held",
+          "until"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "put": {
+    "operationId": "DailyWork_setFocus",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "minutes": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "number"
+           }
+          ]
+         }
+        },
+        "required": [
+         "minutes"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "held": {
+           "type": "number"
+          },
+          "until": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "held",
+          "until"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
   "/api/v1/github": {
    "get": {
     "operationId": "GitHub_status",
@@ -8789,6 +8891,127 @@
     }
    }
   },
+  "/api/v1/reports/standup": {
+   "get": {
+    "operationId": "DailyWork_standup",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "since",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "done": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "inProgress": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "notes": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "pullRequests": {
+           "items": {
+            "properties": {
+             "ref": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "title": {
+              "type": "string"
+             },
+             "url": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "ref",
+             "state",
+             "title",
+             "url"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "reviews": {
+           "items": {
+            "properties": {
+             "ref": {
+              "type": "string"
+             },
+             "title": {
+              "type": "string"
+             },
+             "url": {
+              "anyOf": [
+               {
+                "type": "null"
+               },
+               {
+                "type": "string"
+               }
+              ]
+             }
+            },
+            "required": [
+             "ref",
+             "title",
+             "url"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "since": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "text": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "done",
+          "inProgress",
+          "notes",
+          "pullRequests",
+          "reviews",
+          "since",
+          "text"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
   "/api/v1/reviews/candidates": {
    "get": {
     "operationId": "Reviews_candidates",
@@ -13378,6 +13601,291 @@
          },
          "required": [
           "items"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/api/v1/snippets": {
+   "get": {
+    "operationId": "DailyWork_list",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "items": {
+           "items": {
+            "properties": {
+             "command": {
+              "type": "string"
+             },
+             "createdAt": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "id": {
+              "type": "string"
+             },
+             "ownerId": {
+              "type": "string"
+             },
+             "projectId": {
+              "anyOf": [
+               {
+                "type": "null"
+               },
+               {
+                "type": "string"
+               }
+              ]
+             },
+             "title": {
+              "type": "string"
+             },
+             "updatedAt": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "required": [
+             "command",
+             "createdAt",
+             "id",
+             "ownerId",
+             "projectId",
+             "title",
+             "updatedAt"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "items"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "post": {
+    "operationId": "DailyWork_create",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "command": {
+          "type": "string"
+         },
+         "projectId": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "string"
+           }
+          ]
+         },
+         "title": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "command",
+         "title"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "command": {
+           "type": "string"
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "string"
+          },
+          "ownerId": {
+           "type": "string"
+          },
+          "projectId": {
+           "anyOf": [
+            {
+             "type": "null"
+            },
+            {
+             "type": "string"
+            }
+           ]
+          },
+          "title": {
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          }
+         },
+         "required": [
+          "command",
+          "createdAt",
+          "id",
+          "ownerId",
+          "projectId",
+          "title",
+          "updatedAt"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/api/v1/snippets/{id}": {
+   "delete": {
+    "operationId": "DailyWork_remove",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No content."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "DailyWork_update",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "command": {
+          "type": "string"
+         },
+         "projectId": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "string"
+           }
+          ]
+         },
+         "title": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "command",
+         "title"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "command": {
+           "type": "string"
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "string"
+          },
+          "ownerId": {
+           "type": "string"
+          },
+          "projectId": {
+           "anyOf": [
+            {
+             "type": "null"
+            },
+            {
+             "type": "string"
+            }
+           ]
+          },
+          "title": {
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          }
+         },
+         "required": [
+          "command",
+          "createdAt",
+          "id",
+          "ownerId",
+          "projectId",
+          "title",
+          "updatedAt"
          ],
          "type": "object"
         }

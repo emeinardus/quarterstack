@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { NotificationService } from "@quarterdeck/core";
+import { NOTIFICATIONS } from "./tokens";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@quarterdeck/config";
@@ -78,8 +80,11 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
           const timer = setInterval(() => {
             if (running) return; // a slow run is never overlapped by the next minute
             running = true;
-            digest
-              .runDue()
+            app
+              .get<NotificationService>(NOTIFICATIONS, { strict: false })
+              .releaseHeld()
+              .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "sending held mails failed"))
+              .then(() => digest.runDue())
               .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "digest check failed"))
               .then(() => cloud.syncDue())
               .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "usage sync failed"))

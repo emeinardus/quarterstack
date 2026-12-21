@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Snippet } from "../domain/snippet";
+import type { SnippetId } from "../domain/ids";
 import type { ApiToken } from "../domain/api-token";
 import type { CloudAccount, CloudSnapshot } from "../domain/cloud";
 import type { ReviewRuleId, ReviewRunId } from "../domain/ids";
@@ -343,3 +345,21 @@ export interface ReviewRunRepository {
 }
 
 export type ReviewRunPatch = Partial<Pick<ReviewRun, "status" | "step" | "error" | "report" | "commentable" | "postedEvent" | "postedUrl" | "postedComments" | "postedAt" | "startedAt" | "finishedAt" | "skillName" | "skillVersion">>;
+
+export interface SnippetRepository {
+  findById(owner: UserId, id: SnippetId): Promise<Snippet | null>;
+  /** By title. */
+  list(owner: UserId, limit: number): Promise<Snippet[]>;
+  save(snippet: Snippet): Promise<void>;
+  delete(owner: UserId, id: SnippetId): Promise<void>;
+}
+
+export interface FocusRepository {
+  until(owner: UserId): Promise<Date | null>;
+  set(owner: UserId, until: Date | null): Promise<void>;
+  holdMail(owner: UserId, notificationId: NotificationId): Promise<void>;
+  held(owner: UserId): Promise<Notification[]>;
+  /** False when somebody else already took it, so a mail goes out once. */
+  takeHeld(notificationId: NotificationId): Promise<boolean>;
+  ownersWithHeldMail(): Promise<UserId[]>;
+}
