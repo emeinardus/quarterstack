@@ -4,6 +4,8 @@ export interface RuntimeConfig {
   apiUrl: string;
   version: string;
   setupMode: boolean;
+  configureVia?: "wizard" | "environment";
+  missing?: string[];
   features: Record<string, boolean>;
 }
 
@@ -13,11 +15,18 @@ export class ApiError extends Error {
   }
 }
 
-/** The web bundle carries no build-time environment; it asks the server where the API is. */
+/**
+ * The web bundle carries no build-time environment. /config.json on its own origin says where the API is
+ * (written by the web container from QD_API_URL, or served by the all-in-one server); the API's /v1/meta
+ * then describes the instance.
+ */
 export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   const res = await fetch("/config.json", { cache: "no-store" });
   if (!res.ok) throw new Error(`config.json: ${res.status}`);
-  return res.json();
+  const { apiUrl } = (await res.json()) as { apiUrl?: string };
+  const base = (apiUrl || "/api").replace(/\/+$/, "");
+  const meta = await api<Omit<RuntimeConfig, "apiUrl">>(base, "/v1/meta");
+  return { apiUrl: base, ...meta };
 }
 
 export async function api<T>(base: string, path: string, init: RequestInit & { json?: unknown; headers?: Record<string, string> } = {}): Promise<T> {

@@ -5,7 +5,14 @@ import { VERSION, type Runtime } from "../runtime";
 
 export function publicMeta(runtime: Runtime) {
   if (runtime.mode === "setup") {
-    return { version: VERSION, apiVersion: "1", setupMode: true, features: {} };
+    return {
+      version: VERSION,
+      apiVersion: "1",
+      setupMode: true,
+      configureVia: runtime.configureVia ?? "wizard",
+      ...(runtime.configureVia === "environment" && { missing: runtime.missing ?? [] }),
+      features: {},
+    };
   }
   const c = runtime.config;
   return {
@@ -13,6 +20,7 @@ export function publicMeta(runtime: Runtime) {
     apiVersion: "1",
     setupMode: false,
     features: {
+      github: !!c.GITHUB_CLIENT_ID,
       digest: true,
       reviews: c.REVIEW_RUNNER !== "off",
       cloudUsage: true,

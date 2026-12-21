@@ -31,7 +31,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     { provide: LOGGER, useValue: deps.logger },
   ];
 
-  if (deps.runtime.mode === "setup") {
+  // On platforms that own the environment (Vercel), nothing can be written: the wizard is not mounted.
+  if (deps.runtime.mode === "setup" && deps.runtime.configureVia !== "environment") {
     if (!deps.setup) throw new Error("setup mode needs a SetupService");
     controllers.push(SetupController);
     providers.push({ provide: SETUP, useValue: deps.setup }, { provide: "ON_SETUP_COMPLETE", useValue: deps.onSetupComplete ?? (() => process.exit(0)) });
@@ -40,12 +41,13 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   const module: DynamicModule = { module: RootModule, controllers, providers };
   const app = await NestFactory.create(module, { logger: false, bodyParser: true });
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
-  if (deps.runtime.mode === "ready") {
-    const c = deps.runtime.config;
-    if (c.TRUST_PROXY) (app.getHttpAdapter().getInstance() as Express).set("trust proxy", true);
-    const origins = c.CORS_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
-    if (origins.length) app.enableCors({ origin: origins, credentials: true });
+  if (deps.runtime.mode === "ready" && deps.runtime.config.TRUST_PROXY) {
+    (app.getHttpAdapter().getInstance() as Express).set("trust proxy", true);
   }
+  // A separately hosted frontend needs CORS, also in setup mode so it can show what is missing.
+  const corsList = deps.runtime.mode === "ready" ? deps.runtime.config.CORS_ORIGINS : (process.env.CORS_ORIGINS ?? "");
+  const origins = corsList.split(",").map((s) => s.trim()).filter(Boolean);
+  if (origins.length) app.enableCors({ origin: origins, credentials: true });
   mountFrontend(app.getHttpAdapter().getInstance() as Express, deps.runtime);
   return app;
 }

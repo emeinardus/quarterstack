@@ -14,6 +14,15 @@ export function App() {
 
   if (error) return <div className="wizard"><h1>Server nicht erreichbar</h1><p className="muted">{error}</p></div>;
   if (!config) return null;
+  if (config.setupMode && config.configureVia === "environment") {
+    return (
+      <div className="wizard">
+        <h1>Backend noch nicht konfiguriert</h1>
+        <p className="muted">Dieses Backend bekommt seine Werte von der Plattform (z. B. Vercel). Es fehlen:</p>
+        <div className="code">{(config.missing ?? []).join("\n")}</div>
+      </div>
+    );
+  }
   if (config.setupMode) return <Setup apiUrl={config.apiUrl} />;
 
   return (

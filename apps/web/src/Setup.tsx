@@ -53,7 +53,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       await api(apiUrl, "/v1/setup/complete", {
         method: "POST",
         headers,
-        json: { publicUrl, databaseUrl, github: { mode: "oauth", clientId, clientSecret } },
+        json: { publicUrl, databaseUrl, ...(clientId && { github: { mode: "oauth", clientId, clientSecret } }) },
       });
       setDone(true);
       // The server restarts in normal mode; reload once it answers again.
@@ -70,7 +70,8 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       }, 1500);
     });
 
-  const canNext = [code.length >= 12, db === "sqlite" || !!dbStatus, clientId && clientSecret, true][step];
+  // GitHub is optional here; it can be connected later in the settings.
+  const canNext = [code.length >= 12, db === "sqlite" || !!dbStatus, !!clientId === !!clientSecret, true][step];
 
   return (
     <div className="wizard">
@@ -112,7 +113,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       {step === 2 && (
         <section className="stack">
           <h1>GitHub verbinden</h1>
-          <p className="muted" style={{ margin: 0 }}>Lege eine OAuth-App an und kopiere Client-ID und Secret hierher. Die Anlage per Klick als GitHub App folgt.</p>
+          <p className="muted" style={{ margin: 0 }}>Optional: Lege eine OAuth-App an und kopiere Client-ID und Secret hierher. Du kannst GitHub auch später in den Einstellungen verbinden.</p>
           <div className="small">Unter <a href="https://github.com/settings/applications/new" target="_blank" rel="noreferrer">github.com/settings/applications/new</a> eintragen:</div>
           <div className="code">{`Homepage URL   ${publicUrl}\nCallback URL   ${publicUrl}/api/v1/github/callback`}</div>
           <div className="field"><label htmlFor="cid">Client-ID</label><input id="cid" className="mono" value={clientId} onChange={(e) => setClientId(e.target.value)} /></div>
@@ -124,7 +125,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         <section className="stack">
           <h1>{done ? "Gespeichert" : "Alles bereit"}</h1>
           <div className="card">
-            {[["Adresse", publicUrl], ["Datenbank", db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", `OAuth-App ${clientId}`]].map(([k, v]) => (
+            {[["Adresse", publicUrl], ["Datenbank", db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? `OAuth-App ${clientId}` : "später in den Einstellungen"]].map(([k, v]) => (
               <div key={k} className="row" style={{ padding: "12px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}><span>{k}</span><span className="small muted mono">{v}</span></div>
             ))}
           </div>

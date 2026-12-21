@@ -15,16 +15,17 @@ export interface Db {
 }
 
 /** Chooses the dialect from the URL scheme: postgres://, postgresql:// or sqlite://. */
-export function createDb(url: string): Db {
+export function createDb(url: string, options: { serverless?: boolean } = {}): Db {
   const scheme = url.slice(0, url.indexOf(":"));
   if (scheme === "postgres" || scheme === "postgresql") {
     // Loaded lazily so SQLite-only installs never need the pg driver at runtime.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Pool } = require("pg") as typeof import("pg");
-    const kysely = new Kysely<Database>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: url, max: 10 }) }) });
+    const kysely = new Kysely<Database>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: url, max: options.serverless ? 2 : 10, idleTimeoutMillis: options.serverless ? 5_000 : 30_000 }) }) });
     return { kysely, dialect: "postgres", ts: (d) => d, close: () => kysely.destroy() };
   }
   if (scheme === "sqlite") {
+    if (options.serverless) throw new Error("SQLite needs a persistent disk; use PostgreSQL (e.g. Neon) on serverless platforms");
     const file = sqlitePath(url);
     if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
     // eslint-disable-next-line @typescript-eslint/no-require-imports

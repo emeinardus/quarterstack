@@ -7,4 +7,12 @@ export const VERSION = "0.1.0";
 /** What the running process knows about itself. In setup mode there is no config and no database yet. */
 export type Runtime =
   | { mode: "ready"; config: QuarterdeckConfig; db: Db; envFile: string; webDir: string | null }
-  | { mode: "setup"; envFile: string; webDir: string | null; publicUrlHint?: string };
+  | {
+      mode: "setup";
+      envFile: string;
+      webDir: string | null;
+      /** Names (never values) of the required keys that are still missing. */
+      missing?: string[];
+      /** "wizard" writes quarterdeck.env; "environment" means the platform owns the variables (e.g. Vercel). */
+      configureVia?: "wizard" | "environment";
+    };

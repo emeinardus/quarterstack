@@ -78,6 +78,12 @@ describe("loadConfig", () => {
     expect(r.status).toBe("invalid");
   });
 
+  it("starts without GitHub and rejects half-configured GitHub", () => {
+    const noGithub = complete.split("\n").filter((l) => !l.startsWith("GITHUB_")).join("\n");
+    expect(load({ "quarterdeck.env": noGithub }).status).toBe("ok");
+    expect(load({ "quarterdeck.env": noGithub + "\nGITHUB_CLIENT_ID=x" }).status).toBe("invalid");
+  });
+
   it("warns about unknown QD_ keys", () => {
     const r = load({ "quarterdeck.env": complete }, { QD_PUBLC_URL: "typo" });
     expect(r.warnings[0]?.key).toBe("QD_PUBLC_URL");

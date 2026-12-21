@@ -23,16 +23,11 @@ const base64Key32 = z.string().refine((v) => Buffer.from(v, "base64").length ===
 
 const positiveInt = z.coerce.number().int().positive();
 
-/** Keys the instance needs before it can leave setup mode. */
-export const REQUIRED_KEYS = [
-  "QD_PUBLIC_URL",
-  "DATABASE_URL",
-  "SESSION_SECRET",
-  "ENCRYPTION_KEY",
-  "GITHUB_CLIENT_ID",
-  "GITHUB_CLIENT_SECRET",
-  "GITHUB_WEBHOOK_SECRET",
-] as const;
+/**
+ * Keys the instance needs before it can leave setup mode.
+ * GitHub is optional at start: it can be connected later in the settings, and GitHub features stay off until then.
+ */
+export const REQUIRED_KEYS = ["QD_PUBLIC_URL", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY"] as const;
 
 /** Keys whose values are secrets: never logged, never returned by the API. */
 export const SECRET_KEYS = new Set([
@@ -58,11 +53,11 @@ export const configSchema = z
     DATABASE_URL: url(["postgres", "postgresql", "sqlite"]),
     SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
     ENCRYPTION_KEY: base64Key32,
-    GITHUB_CLIENT_ID: z.string().min(1),
-    GITHUB_CLIENT_SECRET: z.string().min(1),
-    GITHUB_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters"),
 
-    // GitHub
+    // GitHub (optional until connected)
+    GITHUB_CLIENT_ID: z.string().optional(),
+    GITHUB_CLIENT_SECRET: z.string().optional(),
+    GITHUB_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
     GITHUB_AUTH_MODE: z.enum(["app", "oauth"]).default("app"),
     GITHUB_APP_ID: z.string().optional(),
     GITHUB_APP_PRIVATE_KEY: z.string().optional(),
@@ -110,8 +105,10 @@ export const configSchema = z
     const need = (cond: boolean, key: string, message: string) => {
       if (cond) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message });
     };
-    need(c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_ID, "GITHUB_APP_ID", "required when GITHUB_AUTH_MODE=app");
-    need(c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_PRIVATE_KEY, "GITHUB_APP_PRIVATE_KEY", "required when GITHUB_AUTH_MODE=app");
+    const github = !!c.GITHUB_CLIENT_ID;
+    need(!!c.GITHUB_CLIENT_ID !== !!c.GITHUB_CLIENT_SECRET, "GITHUB_CLIENT_SECRET", "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set together");
+    need(github && c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_ID, "GITHUB_APP_ID", "required when GITHUB_AUTH_MODE=app");
+    need(github && c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_PRIVATE_KEY, "GITHUB_APP_PRIVATE_KEY", "required when GITHUB_AUTH_MODE=app");
     need(c.QUEUE_DRIVER === "redis" && !c.REDIS_URL, "REDIS_URL", "required when QUEUE_DRIVER=redis");
     need(c.MAIL_DRIVER === "smtp" && !c.SMTP_URL, "SMTP_URL", "required when MAIL_DRIVER=smtp");
     need(["postmark", "resend"].includes(c.MAIL_DRIVER) && !c.MAIL_API_KEY, "MAIL_API_KEY", `required when MAIL_DRIVER=${c.MAIL_DRIVER}`);
