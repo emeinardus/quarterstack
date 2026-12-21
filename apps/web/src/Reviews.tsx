@@ -298,9 +298,9 @@ function Rules({ apiUrl }: { apiUrl: string }) {
               {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
-          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> Aktiv</label>
-          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={editing.autoPost} onChange={(e) => setEditing({ ...editing, autoPost: e.target.checked })} /> Fertige Review sofort in den Pull Request posten</label>
-          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={editing.requestChanges} onChange={(e) => setEditing({ ...editing, requestChanges: e.target.checked })} /> Bei Blockern „Änderungen anfordern“ statt nur zu kommentieren</label>
+          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> Aktiv</label>
+          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.autoPost} onChange={(e) => setEditing({ ...editing, autoPost: e.target.checked })} /> Fertige Review sofort in den Pull Request posten</label>
+          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.requestChanges} onChange={(e) => setEditing({ ...editing, requestChanges: e.target.checked })} /> Bei Blockern „Änderungen anfordern“ statt nur zu kommentieren</label>
           <div className="row">
             <button type="submit" className="btn pri">Speichern</button>
             <button type="button" className="btn" onClick={() => setEditing(null)}>Abbrechen</button>

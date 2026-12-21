@@ -33,7 +33,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - name: No secrets in the web bundle
-        run: "! grep -rEl 'SESSION_SECRET|ENCRYPTION_KEY|GITHUB_CLIENT_SECRET' apps/web/dist"
+        run: "! grep -rEl 'SESSION_SECRET|ENCRYPTION_KEY|VAPID_PRIVATE_KEY' apps/web/dist"
 
   docker:
     runs-on: ubuntu-latest

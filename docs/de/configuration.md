@@ -49,6 +49,7 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | `QD_API_URL` | aktiv | Adresse der API, wenn sie nicht unter QD_PUBLIC_URL/api läuft (z. B. Backend auf einer Serverless-Plattform). Daraus entstehen die Callback-URLs der Anmeldung. Beispiel: `https://api.example.org/api` |
 | `CORS_ORIGINS` | aktiv | Kommagetrennte Adressen eines getrennt gehosteten Frontends. Setzt CORS und Cookies mit SameSite=None; Secure. Empfehlung: Frontend und API auf derselben Domain (z. B. app. und api.), weil manche Browser Cookies fremder Websites blockieren. Beispiel: `https://app.example.org` |
 | `TRUST_PROXY` | aktiv | true hinter einem Reverse Proxy (Traefik, Caddy, nginx), damit Client-IPs stimmen. |
+| `LOGIN_MAX_FAILURES` | aktiv | Wie oft eine Anmeldung je Konto in 15 Minuten scheitern darf, bevor weitere Versuche mit 429 abgelehnt werden (je Adresse das Fünffache). 0 schaltet die Sperre aus. Gezählt wird im Speicher je Serverprozess. Beispiel: `10` |
 | `LOG_LEVEL` | aktiv | fatal, error, warn, info (Standard), debug oder trace. |
 | `LOG_FORMAT` | *geplant* | json (Standard) oder pretty. |
 | `LOG_DESTINATION` | aktiv | Wohin Logs gehen: stdout (Standard; Docker oder die Plattform sammeln sie) oder file:/pfad. Es gibt keine Telemetrie. Beispiel: `file:/data/quarterdeck.log` |

@@ -24,7 +24,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
+import { REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -33,6 +33,8 @@ import { BookmarksController } from "./modules/bookmarks.controller";
 import { CloudController, UsageCronController } from "./modules/cloud.controller";
 import { ReviewsController } from "./modules/reviews.controller";
 import { SettingsController } from "./modules/settings.controller";
+import { securityHeaders } from "./http/security-headers";
+import { FailureLimiter } from "./http/rate-limit";
 import { SettingsService } from "./settings/settings.service";
 import { FetchReviewClient } from "./github/review-client";
 import { GitReviewWorkspaces } from "./review/workspace";
@@ -224,6 +226,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: APP_GUARD, useClass: AuthGuard },
       { provide: LOGIN_PROVIDERS, useValue: loginProviders },
       { provide: LOCAL_ENABLED, useValue: localEnabled },
+      { provide: LOGIN_LIMITER, useValue: new FailureLimiter(config.LOGIN_MAX_FAILURES) },
       { provide: SIGNIN_SETTINGS, useValue: signin },
     );
   }
@@ -236,6 +239,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   app.use("/api/v1/skills", requireCredentials, express.json({ limit: "12mb" }), express.raw({ type: ["application/zip", "application/octet-stream"], limit: "13mb" }));
   app.useBodyParser("json", { limit: "1mb" });
   app.useBodyParser("urlencoded", { extended: true, limit: "100kb" });
+  const publicUrl = deps.runtime.mode === "ready" ? deps.runtime.config.QD_PUBLIC_URL : "";
+  app.use(securityHeaders(publicUrl.startsWith("https://")));
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
   if (deps.runtime.mode === "ready" && deps.runtime.config.TRUST_PROXY) {
     (app.getHttpAdapter().getInstance() as Express).set("trust proxy", true);

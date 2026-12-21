@@ -49,6 +49,7 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `QD_API_URL` | active | API address when it does not run at QD_PUBLIC_URL/api (e.g. backend on a serverless platform). Sign-in callback URLs are derived from it. Example: `https://api.example.org/api` |
 | `CORS_ORIGINS` | active | Comma-separated addresses of a separately hosted frontend. Enables CORS and cookies with SameSite=None; Secure. Recommendation: keep frontend and API on the same domain (e.g. app. and api.) because some browsers block third-party cookies. Example: `https://app.example.org` |
 | `TRUST_PROXY` | active | true behind a reverse proxy (Traefik, Caddy, nginx) so client IPs are correct. |
+| `LOGIN_MAX_FAILURES` | active | How often a sign-in may fail per account within 15 minutes before further attempts are refused with 429 (five times as many per address). 0 turns it off. Counted in memory, per server process. Example: `10` |
 | `LOG_LEVEL` | active | fatal, error, warn, info (default), debug or trace. |
 | `LOG_FORMAT` | *planned* | json (default) or pretty. |
 | `LOG_DESTINATION` | active | Where logs go: stdout (default; collected by Docker or the platform) or file:/path. There is no telemetry. Example: `file:/data/quarterdeck.log` |

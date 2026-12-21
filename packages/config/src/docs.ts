@@ -125,6 +125,7 @@ export const CONFIG_DOCS: Record<string, KeyDoc> = {
     en: "Comma-separated addresses of a separately hosted frontend. Enables CORS and cookies with SameSite=None; Secure. Recommendation: keep frontend and API on the same domain (e.g. app. and api.) because some browsers block third-party cookies.",
   },
   TRUST_PROXY: { group: "operations", status: "active", de: "true hinter einem Reverse Proxy (Traefik, Caddy, nginx), damit Client-IPs stimmen.", en: "true behind a reverse proxy (Traefik, Caddy, nginx) so client IPs are correct." },
+  LOGIN_MAX_FAILURES: { group: "operations", status: "active", example: "10", de: "Wie oft eine Anmeldung je Konto in 15 Minuten scheitern darf, bevor weitere Versuche mit 429 abgelehnt werden (je Adresse das Fünffache). 0 schaltet die Sperre aus. Gezählt wird im Speicher je Serverprozess.", en: "How often a sign-in may fail per account within 15 minutes before further attempts are refused with 429 (five times as many per address). 0 turns it off. Counted in memory, per server process." },
   LOG_LEVEL: { group: "operations", status: "active", de: "fatal, error, warn, info (Standard), debug oder trace.", en: "fatal, error, warn, info (default), debug or trace." },
   LOG_FORMAT: { group: "operations", status: "planned", de: "json (Standard) oder pretty.", en: "json (default) or pretty." },
   LOG_DESTINATION: {

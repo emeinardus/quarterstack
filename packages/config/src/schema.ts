@@ -123,6 +123,7 @@ export const configSchema = z
     CORS_ORIGINS: z.string().default(""),
     SIGNUP_MODE: z.enum(["first-user", "open", "closed"]).default("first-user"),
     TRUST_PROXY: bool.default("false"),
+    LOGIN_MAX_FAILURES: z.coerce.number().int().min(0).default(10),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     LOG_FORMAT: z.enum(["json", "pretty"]).default("json"),
     /** stdout (default, collected by Docker, Kubernetes or any platform) or file:/path/to/quarterdeck.log */

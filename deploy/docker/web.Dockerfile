@@ -13,6 +13,7 @@ RUN pnpm --filter @quarterdeck/web build
 FROM nginx:1.27-alpine
 COPY --from=build /src/apps/web/dist /usr/share/nginx/html
 COPY deploy/docker/web.nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/docker/web.security-headers.conf /etc/nginx/qd-security-headers.conf
 COPY deploy/docker/web-entrypoint.sh /docker-entrypoint.d/40-quarterdeck-config.sh
 RUN chmod +x /docker-entrypoint.d/40-quarterdeck-config.sh
 EXPOSE 80

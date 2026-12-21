@@ -7,8 +7,8 @@ import type { SettingsService } from "../settings/settings.service";
 import { SETTINGS } from "../tokens";
 
 const Change = z.object({
-  set: z.record(z.string()).optional(),
-  clear: z.array(z.string()).optional(),
+  set: z.record(z.string().max(8192)).optional(),
+  clear: z.array(z.string().max(100)).max(50).optional(),
 });
 
 /** The instance configuration for admins, in a browser session only (access tokens are refused). */

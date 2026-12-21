@@ -7,8 +7,9 @@ import { z } from "zod";
 import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";
 import { clearSessionCookies, CSRF_COOKIE, readCookie, SESSION_COOKIE, setSessionCookies, type CookiePolicy } from "../http/cookies";
 import { parse } from "../http/validate";
+import type { FailureLimiter } from "../http/rate-limit";
 import type { LoginProvider } from "../auth/login-providers";
-import { AUTH, COOKIE_POLICY, LOGIN_PROVIDERS, LOCAL_ENABLED } from "../tokens";
+import { AUTH, COOKIE_POLICY, LOGIN_LIMITER, LOGIN_PROVIDERS, LOCAL_ENABLED } from "../tokens";
 
 const Register = z.object({ email: z.string(), name: z.string(), password: z.string(), timezone: z.string().max(64).optional() });
 const Login = z.object({ email: z.string(), password: z.string() });
@@ -20,6 +21,7 @@ export class AuthController {
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
     @Inject(LOGIN_PROVIDERS) private readonly providers: Map<string, LoginProvider>,
     @Inject(LOCAL_ENABLED) private readonly localEnabled: boolean,
+    @Inject(LOGIN_LIMITER) private readonly limiter: FailureLimiter,
   ) {}
 
   @Public()
@@ -49,9 +51,27 @@ export class AuthController {
   @Public()
   @Post("auth/login")
   @HttpCode(200)
-  login(@Body() body: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
+  async login(@Body() body: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     const input = parse(Login, body);
-    return this.startSession(input.email, input.password, req, res);
+    // Failures count per account and per address; an address may fail five times as often, so one office network is not locked out by a single typo-prone person.
+    const account = `account:${input.email.trim().toLowerCase()}`;
+    const address = `address:${req.ip ?? "unknown"}`;
+    try {
+      this.limiter.assertAllowed(account);
+      this.limiter.assertAllowed(address, 5);
+    } catch (e) {
+      res.setHeader("retry-after", "900");
+      throw e;
+    }
+    try {
+      const result = await this.startSession(input.email, input.password, req, res);
+      this.limiter.reset(account);
+      return result;
+    } catch (e) {
+      this.limiter.fail(account);
+      this.limiter.fail(address);
+      throw e;
+    }
   }
 
   @Public()
