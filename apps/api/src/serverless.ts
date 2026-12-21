@@ -5,7 +5,7 @@ import { bootstrap } from "./bootstrap";
 
 /**
  * Generic serverless entry: a plain Node (req, res) handler. Platforms that run Node HTTP handlers
- * (Vercel today; others through their Node adapters) wrap this. The Nest application is built once
+ * (through a thin platform template, see deploy/) wrap this. The Nest application is built once
  * per instance and reused. Configuration comes from the platform's environment variables; there is
  * no writable quarterdeck.env on serverless platforms.
  */

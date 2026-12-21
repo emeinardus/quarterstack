@@ -6,7 +6,8 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | --- | --- |
 | Zentrale Konfiguration mit Prüfung, `_FILE`-Secrets, maskierten Secrets | funktioniert |
 | Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal | funktioniert (Schritte für E-Mail, Claude und GitHub App folgen) |
-| Server (Docker, Node) und Serverless-Einstieg (z. B. Vercel) | funktioniert |
+| Server (Docker, Node), Container-Plattformen, Serverless-Einstieg mit Vercel-Vorlage | funktioniert |
+| `qd setup`-Ziele: eigener Server, andere Plattform, Vercel; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert (weitere Plattform-Plugins willkommen) |
 | SQLite und PostgreSQL | funktioniert |
 | Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
 | Projekte und Bereiche (API und Web-App) | funktioniert |

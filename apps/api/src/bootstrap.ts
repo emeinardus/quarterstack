@@ -17,7 +17,7 @@ export interface Booted {
 
 /**
  * Builds the application from the configuration. Shared by the long-running server (main.ts)
- * and serverless platforms (vercel.ts), so both behave the same.
+ * and serverless platforms (serverless.ts), so both behave the same.
  */
 export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Promise<Booted> {
   const loaded = loadConfig();

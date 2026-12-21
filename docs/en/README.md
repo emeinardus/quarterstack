@@ -10,7 +10,7 @@
 | [Configuration](configuration.md) | Every configuration key (generated) |
 | [Sign-in](sign-in.md) | E-mail and password, OpenID Connect, GitHub, sessions |
 | [Projects and areas](projects-and-areas.md) | Projects, user-defined areas |
-| [Deployment](deployment.md) | Docker, serverless (e.g. Vercel), separate frontend, databases |
+| [Deployment](deployment.md) | Docker, container and serverless platforms, separate frontend, databases |
 | [Logging and privacy](logging-and-privacy.md) | What is logged, where it goes, no telemetry |
 | [Cloud usage](cloud-usage.md) | Provider plugins for usage tracking |
 | [Command line (qd)](cli.md) | All `qd` commands |

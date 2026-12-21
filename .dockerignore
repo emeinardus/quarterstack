@@ -4,3 +4,4 @@
 .git
 data
 quarterdeck.env
+quarterdeck.platform.env

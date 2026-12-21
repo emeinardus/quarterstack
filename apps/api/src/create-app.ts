@@ -45,7 +45,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     { provide: LOGGER, useValue: deps.logger },
   ];
 
-  // On platforms that own the environment (Vercel), nothing can be written: the wizard is not mounted.
+  // On platforms that own the environment (serverless platforms), nothing can be written: the wizard is not mounted.
   if (deps.runtime.mode === "setup" && deps.runtime.configureVia !== "environment") {
     if (!deps.setup) throw new Error("setup mode needs a SetupService");
     controllers.push(SetupController);

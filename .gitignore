@@ -7,3 +7,4 @@ quarterdeck.env
 quarterdeck.env.bak
 data/
 .claude/settings.local.json
+quarterdeck.platform.env

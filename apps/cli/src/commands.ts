@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { createInterface } from "node:readline/promises";
+import { existsSync, writeFileSync } from "node:fs";
 import { generateInstanceSecrets, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
 import { createDb, migrateToLatest, migrationStatus } from "@quarterdeck/db";
+import { terminalPrompt } from "./setup/terminal";
+import { SetupAbort, type Fetch } from "./setup/types";
+import { runWizard } from "./setup/wizard";
 
 export interface Io {
   out(line: string): void;
@@ -97,32 +99,20 @@ export async function dbMigrate(io: Io): Promise<number> {
   }
 }
 
-/** qd setup: the setup wizard for terminals. Asks the same questions as the browser wizard. */
+/** qd setup: the interactive wizard (see setup/wizard.ts). */
 export async function setupInteractive(envFile: string, io: Io): Promise<number> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const ask = async (q: string, def = "") => (await rl.question(def ? `${q} [${def}]: ` : `${q}: `)).trim() || def;
+  const prompt = terminalPrompt();
   try {
-    io.out("Quarterdeck setup. Secrets are generated for you; press Enter to accept defaults.\n");
-    const values: Record<string, string> = {
-      QD_PUBLIC_URL: await ask("Public URL of this instance", "http://localhost:8080"),
-      DATABASE_URL: await ask("Database URL (sqlite:///… or postgres://…)", "sqlite:///data/quarterdeck.db"),
-    };
-    io.out(`\nCreate a GitHub OAuth app at https://github.com/settings/applications/new`);
-    io.out(`  Homepage URL: ${values.QD_PUBLIC_URL}`);
-    io.out(`  Callback URL: ${values.QD_PUBLIC_URL}/api/v1/github/callback\n`);
-    values.GITHUB_AUTH_MODE = "oauth";
-    values.GITHUB_CLIENT_ID = await ask("GitHub client ID");
-    values.GITHUB_CLIENT_SECRET = await ask("GitHub client secret");
-    const token = await ask("Claude Code token from `claude setup-token` (optional)");
-    if (token) Object.assign(values, { CLAUDE_CODE_OAUTH_TOKEN: token, REVIEW_RUNNER: "docker" });
-
-    const existing = existsSync(envFile) ? readFileSync(envFile, "utf8") : TEMPLATE;
-    const secrets = generateInstanceSecrets();
-    for (const [k, v] of Object.entries(secrets)) if (!new RegExp(`^${k}=.+`, "m").test(existing)) values[k] = v;
-    writeFileSync(envFile, updateEnvFile(existing, values), { mode: 0o600 });
-    io.out(`\nWrote ${envFile}.`);
-    return configCheck(io, true, () => loadConfig({ envFile }));
+    const result = await runWizard({ prompt, fetch: globalThis.fetch as unknown as Fetch, envFile });
+    if (result.target.id === "server") return configCheck(io, true, () => loadConfig({ envFile }));
+    return 0;
+  } catch (err) {
+    if (err instanceof SetupAbort) {
+      io.err(err.message);
+      return 1;
+    }
+    throw err;
   } finally {
-    rl.close();
+    prompt.close();
   }
 }

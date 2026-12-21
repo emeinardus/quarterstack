@@ -17,9 +17,9 @@ pnpm docs:generate    # docs/{de,en}/configuration.md neu erzeugen
 | `packages/core` | Fachlogik, Anwendungsfälle und Ports – ohne Infrastruktur, ohne Anbieter |
 | `packages/db` | Kysely-Repositories und Migrationen (PostgreSQL, SQLite) |
 | `apps/api` | NestJS-API, Anmelde-Anbieter, Setup-Modus, Server- und Serverless-Einstieg |
-| `apps/cli` | `qd` |
+| `apps/cli` | `qd`; Assistent-Plugins in `src/setup` |
 | `apps/web` | React-Web-App (PWA, mobile first) |
-| `deploy` | Dockerfiles, Compose |
+| `deploy` | Dockerfiles, Compose, optionale Plattform-Vorlagen (`deploy/vercel`) |
 | `docs/adr` | Architekturentscheidungen |
 
 ## Regeln

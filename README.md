@@ -42,9 +42,9 @@ pnpm dev:web        # web app on :5173 with API proxy
 | `packages/core` | Domain, use cases and ports (no infrastructure, no vendor) |
 | `packages/db` | Kysely repositories and migrations for PostgreSQL and SQLite |
 | `apps/api` | NestJS API, setup mode, server and serverless entries |
+| `deploy` | Docker images and optional platform templates (e.g. `deploy/vercel`) |
 | `apps/cli` | `qd` command line |
 | `apps/web` | React web app (PWA, mobile first) |
-| `deploy` | Dockerfiles and Compose file |
 
 ## License
 

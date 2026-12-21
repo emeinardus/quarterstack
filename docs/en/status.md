@@ -6,7 +6,8 @@ Quarterdeck is in early development. This page lists what works today.
 | --- | --- |
 | Central configuration with validation, `_FILE` secrets, secret masking | works |
 | Setup mode with setup code and browser wizard; `qd setup` in the terminal | works (e-mail, Claude and GitHub-App steps follow) |
-| Server (Docker, Node) and serverless entry (e.g. Vercel) | works |
+| Server (Docker, Node), container platforms, serverless entry with Vercel template | works |
+| `qd setup` targets: own server, other platform, Vercel; databases: SQLite, PostgreSQL, Neon | works (more platform plugins welcome) |
 | SQLite and PostgreSQL | works |
 | Sign-in: e-mail and password, OpenID Connect, GitHub; sessions; CSRF protection | works |
 | Projects and areas (API and web app) | works |

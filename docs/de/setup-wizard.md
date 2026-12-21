@@ -20,10 +20,27 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 4. **Anmeldung**: E-Mail und Passwort, OpenID Connect und/oder GitHub. Siehe [Anmeldung](sign-in.md).
 5. **Prüfen und speichern**: schreibt `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück.
 
-## Im Terminal
+## Im Terminal: `qd setup`
 
-`qd setup` stellt dieselben Fragen und schreibt dieselbe Datei.
+`qd setup` ist der Assistent für jede Art von Installation, auch für Plattformen, auf denen der Browser-Assistent nichts schreiben kann. Du startest ihn auf deinem eigenen Rechner aus einem Checkout des Repositorys (`pnpm install && pnpm build && pnpm qd setup`). Er fragt in dieser Reihenfolge:
+
+1. **Wo das Backend läuft.** Jedes Ziel ist ein Plugin (`apps/cli/src/setup/targets`):
+   | Ziel | Was der Assistent tut |
+   | --- | --- |
+   | Eigener Server oder Docker-Host | schreibt `quarterdeck.env` (Rechte 600) und prüft sie inklusive Datenbankverbindung |
+   | Andere Plattform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | schreibt `quarterdeck.platform.env` zum Import in die Variablen oder den Secret-Speicher der Plattform; dort läuft das Docker-Image |
+   | Vercel | mit deinem Vercel-Token: legt das Projekt an oder aktualisiert es (Root Directory `deploy/vercel`), setzt die Variablen (Secrets als *sensitive*) und startet ein Production-Deployment aus deinem Git-Repository |
+2. **Wo die Daten liegen.** Ebenfalls Plugins (`apps/cli/src/setup/databases`): SQLite-Datei (nur für Ziele mit dauerhafter Festplatte), jedes PostgreSQL per Verbindungsadresse (selbst betrieben, Supabase, Amazon RDS, Azure Database, Neon, …) oder eine neue Neon-Datenbank, angelegt mit deinem Neon-API-Key (bei Serverless-Zielen über den Connection Pooler).
+3. **Wo die Web-App liegt**: vom Backend unter einer Adresse mit ausgeliefert oder getrennt gehostet (dann werden auch API-Adresse und `CORS_ORIGINS` gesetzt).
+4. **Anmeldung**: E-Mail und Passwort, OpenID Connect, GitHub; der Assistent nennt die Callback-URLs zum Eintragen.
+5. **Zusammenfassung**: alle Werte, Secrets maskiert. Vor deiner Bestätigung wird nichts geschrieben oder gesendet.
+
+Tokens für Vercel oder Neon werden nur während des Laufs genutzt und nicht gespeichert.
+
+## Plattform oder Datenbank-Anbieter ergänzen
+
+`BackendTarget` oder `DatabaseOption` (`apps/cli/src/setup/types.ts`) in einer Datei umsetzen und in `apps/cli/src/setup/registry.ts` eintragen. Die Anwendung selbst ändert sich nicht. Vorlagen, die eine Plattform braucht (wie `deploy/vercel`), liegen unter `deploy/`.
 
 ## Auf Serverless-Plattformen
 
-Auf Plattformen, die die Umgebung verwalten (z. B. Vercel), kann nichts geschrieben werden. Der Assistent wird nicht angeboten; `/api/v1/meta` nennt die fehlenden Schlüssel, und du setzt sie als Umgebungsvariablen der Plattform.
+Plattformen, die die Umgebung verwalten, können den Browser-Assistenten nicht ausführen: Dort lässt sich nichts schreiben. Nutze `qd setup` auf deinem Rechner; bis die Variablen gesetzt sind, nennt `/api/v1/meta` die fehlenden Schlüssel.

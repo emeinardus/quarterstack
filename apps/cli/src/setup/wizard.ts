@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { generateInstanceSecrets, maskValue } from "@quarterdeck/config";
+import { DATABASES, TARGETS } from "./registry";
+import { SetupAbort, type BackendTarget, type DatabaseOption, type SetupContext } from "./types";
+
+const trimUrl = (u: string) => u.trim().replace(/\/+$/, "");
+const origin = (u: string) => new URL(u).origin;
+
+function requireUrl(value: string, what: string): string {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
+    return trimUrl(value);
+  } catch {
+    throw new SetupAbort(`${what} must be an http(s) address, got "${value}".`);
+  }
+}
+
+export interface WizardResult {
+  target: BackendTarget;
+  database: DatabaseOption;
+  values: Record<string, string>;
+  lines: string[];
+}
+
+/**
+ * qd setup: asks where the backend runs, where the data lives, where the web app is, and how people
+ * sign in. Nothing is preselected for a particular provider; every platform and database is a plugin
+ * (see registry.ts).
+ */
+export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS, databases: DATABASES }): Promise<WizardResult> {
+  const { prompt } = ctx;
+  prompt.out("Quarterdeck setup. Secrets are generated for you. Nothing is sent anywhere before you confirm.\n");
+
+  // 1. Backend
+  const targetId = await prompt.choose("Where should the backend run?", plugins.targets.map((t) => ({ value: t.id, label: t.label })));
+  const target = plugins.targets.find((t) => t.id === targetId)!;
+  const prepared = await target.prepare(ctx);
+
+  // 2. Database
+  const dbs = plugins.databases.filter((d) => !target.serverless || d.serverlessCapable);
+  const dbId = await prompt.choose("Where should the data live?", dbs.map((d) => ({ value: d.id, label: d.label })));
+  const database = dbs.find((d) => d.id === dbId)!;
+  const values: Record<string, string> = { DATABASE_URL: await database.collect(ctx, target) };
+
+  // 3. Web app address
+  const sameHost = target.servesWebApp && (await prompt.confirm("Does the backend also serve the web app (one address for both)?", !target.serverless));
+  if (sameHost) {
+    values.QD_PUBLIC_URL = requireUrl(await prompt.ask("Address of this instance", target.serverless ? undefined : "http://localhost:8080"), "The address");
+    if (prepared.apiUrl && prepared.apiUrl !== `${values.QD_PUBLIC_URL}/api`) values.QD_API_URL = prepared.apiUrl;
+  } else {
+    prompt.out("The web app is hosted separately (deploy/docker/web.Dockerfile or any static host).");
+    values.QD_PUBLIC_URL = requireUrl(await prompt.ask("Address of the web app (e.g. https://app.example.org)"), "The web app address");
+    values.QD_API_URL = requireUrl(await prompt.ask("Address of the API", prepared.apiUrl), "The API address");
+    values.CORS_ORIGINS = origin(values.QD_PUBLIC_URL);
+    if (new URL(values.QD_API_URL).hostname.split(".").slice(-2).join(".") !== new URL(values.QD_PUBLIC_URL).hostname.split(".").slice(-2).join(".")) {
+      prompt.out("Note: web app and API are on different domains. Some browsers block their cookies; a custom domain such as api.<your domain> avoids this.");
+    }
+  }
+  const apiBase = values.QD_API_URL ?? `${values.QD_PUBLIC_URL}/api`;
+
+  // 4. Sign-in
+  const methods: string[] = [];
+  if (await prompt.confirm("Sign-in with e-mail and password?", true)) methods.push("local");
+  if (await prompt.confirm("Sign-in with an OpenID Connect provider (Keycloak, Authentik, Auth0, Entra, Google, Supabase Auth, ...)?", false)) {
+    prompt.out(`Register a client there with the redirect URI ${apiBase}/v1/auth/oidc/callback`);
+    values.OIDC_ISSUER = requireUrl(await prompt.ask("Issuer URL"), "The issuer");
+    values.OIDC_CLIENT_ID = await prompt.ask("Client ID");
+    values.OIDC_CLIENT_SECRET = await prompt.secret("Client secret");
+    const name = await prompt.ask("Button label", "Single Sign-On");
+    if (name !== "Single Sign-On") values.OIDC_DISPLAY_NAME = name;
+    methods.push("oidc");
+  }
+  const github = await prompt.confirm("Connect GitHub (repositories, and optionally sign-in with GitHub)?", false);
+  if (github) {
+    prompt.out("Create an OAuth app at https://github.com/settings/applications/new");
+    prompt.out(`  Homepage URL: ${values.QD_PUBLIC_URL}`);
+    prompt.out(`  Callback URL: ${apiBase}/v1/github/callback`);
+    values.GITHUB_AUTH_MODE = "oauth";
+    values.GITHUB_CLIENT_ID = await prompt.ask("GitHub client ID");
+    values.GITHUB_CLIENT_SECRET = await prompt.secret("GitHub client secret");
+    if (await prompt.confirm("Also allow sign-in with GitHub?", false)) {
+      prompt.out(`  Add this callback URL to the GitHub app as well: ${apiBase}/v1/auth/github/callback`);
+      methods.push("github");
+    }
+  }
+  if (methods.length === 0) throw new SetupAbort("At least one sign-in method is needed.");
+  values.AUTH_METHODS = methods.join(",");
+
+  // 5. Secrets the instance creates for itself
+  Object.assign(values, generateInstanceSecrets());
+  if (!github) delete values.GITHUB_WEBHOOK_SECRET;
+
+  // 6. Confirm and apply
+  prompt.out("\nSummary (secrets masked):");
+  prompt.out(`  backend   ${target.label}`);
+  prompt.out(`  database  ${database.label}`);
+  for (const [k, v] of Object.entries(values)) prompt.out(`  ${k.padEnd(22)} ${maskValue(k, v)}`);
+  if (!(await prompt.confirm("\nApply this configuration?", true))) throw new SetupAbort("Nothing was changed.");
+  const lines = await prepared.apply(values, ctx);
+  for (const l of lines) prompt.out(l);
+  return { target, database, values, lines };
+}

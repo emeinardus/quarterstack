@@ -20,10 +20,27 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 4. **Sign-in**: e-mail and password, OpenID Connect and/or GitHub. See [Sign-in](sign-in.md).
 5. **Review and save**: writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode.
 
-## In the terminal
+## In the terminal: `qd setup`
 
-`qd setup` asks the same questions and writes the same file.
+`qd setup` is the wizard for every kind of installation, including platforms where the browser wizard cannot write anything. Run it on your own computer from a checkout of the repository (`pnpm install && pnpm build && pnpm qd setup`). It asks, in this order:
+
+1. **Where the backend runs.** Every target is a plugin (`apps/cli/src/setup/targets`):
+   | Target | What the wizard does |
+   | --- | --- |
+   | Own server or Docker host | writes `quarterdeck.env` (mode 600), then checks it including the database connection |
+   | Other platform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | writes `quarterdeck.platform.env` for you to import into the platform's variables or secret store; you run the Docker image there |
+   | Vercel | with your Vercel token: creates or updates the project (root directory `deploy/vercel`), sets the variables (secrets as *sensitive*), starts a production deployment from your Git repository |
+2. **Where the data lives.** Also plugins (`apps/cli/src/setup/databases`): SQLite file (only for targets with a persistent disk), any PostgreSQL by connection string (self-hosted, Supabase, Amazon RDS, Azure Database, Neon, …), or a new Neon database created with your Neon API key (pooled connection for serverless targets).
+3. **Where the web app is**: served by the backend under one address, or hosted separately (then API address and `CORS_ORIGINS` are set too).
+4. **Sign-in**: e-mail and password, OpenID Connect, GitHub; the wizard prints the callback URLs to register.
+5. **Summary**: all values with secrets masked. Nothing is written or sent before you confirm.
+
+Tokens for Vercel or Neon are used only during the run and are not stored.
+
+## Adding a platform or database provider
+
+Implement `BackendTarget` or `DatabaseOption` (`apps/cli/src/setup/types.ts`) in one file and list it in `apps/cli/src/setup/registry.ts`. The application itself does not change. Templates a platform needs (like `deploy/vercel`) go under `deploy/`.
 
 ## On serverless platforms
 
-On platforms that own the environment (e.g. Vercel) nothing can be written. The wizard is not offered; `/api/v1/meta` lists the missing keys, and you set them as the platform's environment variables.
+Platforms that own the environment cannot run the browser wizard: nothing can be written there. Use `qd setup` on your computer; until the variables are set, `/api/v1/meta` lists the missing keys.

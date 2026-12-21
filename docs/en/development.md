@@ -17,9 +17,9 @@ pnpm docs:generate    # regenerate docs/{de,en}/configuration.md
 | `packages/core` | domain, use cases and ports — no infrastructure, no vendor |
 | `packages/db` | Kysely repositories and migrations (PostgreSQL, SQLite) |
 | `apps/api` | NestJS API, sign-in providers, setup mode, server and serverless entries |
-| `apps/cli` | `qd` |
+| `apps/cli` | `qd`; wizard plugins in `src/setup` |
 | `apps/web` | React web app (PWA, mobile first) |
-| `deploy` | Dockerfiles, Compose |
+| `deploy` | Dockerfiles, Compose, optional platform templates (`deploy/vercel`) |
 | `docs/adr` | architecture decisions |
 
 ## Rules

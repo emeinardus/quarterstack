@@ -5,7 +5,7 @@ import { configCheck, configInit, dbMigrate, setupInteractive, type Io } from ".
 const HELP = `qd – Quarterdeck command line
 
 Usage:
-  qd setup                    Set up this instance in the terminal (same steps as the browser wizard)
+  qd setup                    Set up an instance: backend target, database, web app, sign-in
   qd config init              Create quarterdeck.env with generated secrets
   qd config check [--connect] Validate the configuration, optionally test connections
   qd db migrate               Apply database migrations

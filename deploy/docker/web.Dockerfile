@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Web app only, for running the frontend separately from the backend (e.g. backend on Vercel).
-# Set QD_API_URL to the backend's API base, e.g. https://quarterdeck-api.vercel.app/api
+# Web app only, for running the frontend separately from the backend (e.g. backend on a serverless platform).
+# Set QD_API_URL to the backend's API base, e.g. https://api.example.org/api
 
 FROM node:22-bookworm-slim AS build
 RUN corepack enable

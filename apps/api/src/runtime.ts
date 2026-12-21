@@ -13,6 +13,6 @@ export type Runtime =
       webDir: string | null;
       /** Names (never values) of the required keys that are still missing. */
       missing?: string[];
-      /** "wizard" writes quarterdeck.env; "environment" means the platform owns the variables (e.g. Vercel). */
+      /** "wizard" writes quarterdeck.env; "environment" means the platform owns the variables (serverless). */
       configureVia?: "wizard" | "environment";
     };
