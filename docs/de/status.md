@@ -11,7 +11,8 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | SQLite und PostgreSQL | funktioniert |
 | Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
 | Projekte und Bereiche (API und Web-App) | funktioniert |
-| Tasks, Notizen, Wissen (Second Brain) | geplant |
+| Aufgaben, Markdown-Notizen, Suche über Projekte, Aufgaben und Notizen | funktioniert |
+| Inbox, Tagesnotizen, `[[Links]]`, Tags, Lesezeichen (Second Brain) | geplant |
 | GitHub-Sync, Webhooks, Benachrichtigungen, Daily Digest | geplant |
 | Skills-Manager | geplant |
 | Claude-Reviews, Releases | geplant |

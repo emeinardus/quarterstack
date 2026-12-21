@@ -109,4 +109,9 @@ describe("secrets", () => {
   it("generates readable setup codes", () => {
     expect(generateSetupCode()).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   });
+
+  it("does not call documented process variables typos, but still flags real ones", () => {
+    const r = load({ "quarterdeck.env": complete }, { QD_WEB_DIR: "/app/web", QD_ENV_FILE: "quarterdeck.env", QD_PUBLICURL: "x" });
+    expect(r.warnings.map((w) => w.key)).toEqual(["QD_PUBLICURL"]);
+  });
 });

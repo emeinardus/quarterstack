@@ -7,3 +7,6 @@ export * from "./repositories/user-repository";
 export * from "./repositories/area-repository";
 export * from "./repositories/session-repository";
 export * from "./repositories/identity-repository";
+export * from "./repositories/task-repository";
+export * from "./repositories/note-repository";
+export * from "./repositories/search-index";

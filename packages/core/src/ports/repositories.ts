@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ProjectId, TaskId, UserId } from "../domain/ids";
+import type { NoteId, ProjectId, TaskId, UserId } from "../domain/ids";
+import type { Note } from "../domain/note";
 import type { Area, AreaId } from "../domain/area";
-import type { Project, ProjectStatus, Task, TaskStatus } from "../domain/project";
+import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
 import type { LinkedIdentity } from "../domain/identity";
 import type { Session, SessionId } from "../domain/session";
 import type { User } from "../domain/user";
@@ -60,6 +61,8 @@ export interface ProjectRepository {
 export interface TaskFilter {
   projectId?: ProjectId;
   status?: TaskStatus[];
+  priority?: TaskPriority[];
+  /** Tasks with a due date on or before this ISO date. Tasks without a due date never match. */
   dueBefore?: string;
 }
 
@@ -68,4 +71,15 @@ export interface TaskRepository {
   list(owner: UserId, filter: TaskFilter, page: PageRequest): Promise<Page<Task>>;
   save(task: Task): Promise<void>;
   delete(owner: UserId, id: TaskId): Promise<void>;
+}
+
+export interface NoteFilter {
+  projectId?: ProjectId;
+}
+
+export interface NoteRepository {
+  findById(owner: UserId, id: NoteId): Promise<Note | null>;
+  list(owner: UserId, filter: NoteFilter, page: PageRequest): Promise<Page<Note>>;
+  save(note: Note): Promise<void>;
+  delete(owner: UserId, id: NoteId): Promise<void>;
 }

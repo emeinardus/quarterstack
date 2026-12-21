@@ -16,6 +16,11 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /projects?status=&area=&limit=&cursor=` | angemeldet | Projekte auflisten (geblättert) |
 | `POST /projects`, `GET/PATCH/DELETE /projects/{id}` | angemeldet | anlegen, lesen, ändern, löschen |
 | `GET /areas`, `POST /areas`, `PATCH /areas/{id}` | angemeldet | Bereiche auflisten, anlegen, umbenennen |
+| `GET /tasks?project=&status=&priority=&due_before=&limit=&cursor=` | angemeldet | Aufgaben auflisten (geblättert); `status` und `priority` nehmen kommagetrennte Werte, unbekannte Werte werden ignoriert |
+| `POST /tasks`, `GET/PATCH/DELETE /tasks/{id}` | angemeldet | Aufgabe anlegen, lesen, ändern, löschen |
+| `GET /notes?project=&limit=&cursor=` | angemeldet | Notizen auflisten (geblättert) |
+| `POST /notes`, `GET/PATCH/DELETE /notes/{id}` | angemeldet | Notiz anlegen, lesen, ändern, löschen |
+| `GET /search?q=&kind=&limit=` | angemeldet | Projekte, Aufgaben und Notizen durchsuchen; `kind` ist eine kommagetrennte Liste aus `project`, `task`, `note`; Antwort `{ "items": [{kind, id, title, snippet}] }` |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | nur Setup-Modus | Assistent (Header `X-Setup-Token`) |
 
 Außerhalb von `/api/v1`: `GET /healthz` (Prozess läuft), `GET /readyz` (Datenbank erreichbar), `GET /config.json` (Laufzeit-Konfiguration der Web-App).

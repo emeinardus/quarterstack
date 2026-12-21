@@ -2,14 +2,17 @@
 import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
-import { AreaService, AuthService, ProjectService, systemClock, type PasswordHasher } from "@quarterdeck/core";
-import { SqlAreaRepository, SqlIdentityRepository, SqlProjectRepository, SqlSessionRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AreaService, AuthService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
+import { SqlAreaRepository, SqlIdentityRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
 import { AuthController } from "./modules/auth.controller";
 import { argon2Hasher } from "./modules/password-hasher";
+import { NotesController } from "./modules/notes.controller";
 import { ProjectsController } from "./modules/projects.controller";
+import { SearchController } from "./modules/search.controller";
+import { TasksController } from "./modules/tasks.controller";
 import type { Express } from "express";
 import { HealthController } from "./http/health.controller";
 import { MetaController } from "./http/meta.controller";
@@ -19,7 +22,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { AREAS, AUTH, COOKIE_POLICY, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, PROJECTS, RUNTIME, SETUP, SIGNIN_SETTINGS } from "./tokens";
+import { AREAS, AUTH, COOKIE_POLICY, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 
@@ -62,10 +65,15 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
-    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController);
+    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController);
+    const index = new SqlSearchIndex(db);
+    const projectRepo = new SqlProjectRepository(db);
     providers.push(
       { provide: AUTH, useValue: auth },
-      { provide: PROJECTS, useValue: new ProjectService(new SqlProjectRepository(db), systemClock) },
+      { provide: PROJECTS, useValue: new ProjectService(projectRepo, systemClock, index) },
+      { provide: TASKS, useValue: new TaskService(new SqlTaskRepository(db), projectRepo, systemClock, index) },
+      { provide: NOTES, useValue: new NoteService(new SqlNoteRepository(db), projectRepo, systemClock, index) },
+      { provide: SEARCH, useValue: new SearchService(index) },
       { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },
       { provide: COOKIE_POLICY, useValue: cookiePolicy(config.QD_PUBLIC_URL, config.CORS_ORIGINS) },
       { provide: APP_GUARD, useClass: AuthGuard },

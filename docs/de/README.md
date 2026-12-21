@@ -10,6 +10,7 @@
 | [Konfiguration](configuration.md) | Jeder Konfigurationsschlüssel (generiert) |
 | [Anmeldung](sign-in.md) | E-Mail und Passwort, OpenID Connect, GitHub, Sitzungen |
 | [Projekte und Bereiche](projects-and-areas.md) | Projekte, selbst angelegte Bereiche |
+| [Aufgaben, Notizen und Suche](tasks-notes-search.md) | Aufgaben, Markdown-Notizen, schnelles Erfassen, Suche |
 | [Betrieb und Hosting](deployment.md) | Docker, Container- und Serverless-Plattformen, getrenntes Frontend, Datenbanken |
 | [Logging und Datenschutz](logging-and-privacy.md) | Was geloggt wird, wohin, keine Telemetrie |
 | [Cloud-Verbrauch](cloud-usage.md) | Anbieter-Plugins für Verbrauchsübersichten |

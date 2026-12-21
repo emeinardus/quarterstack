@@ -60,6 +60,28 @@ export interface TasksTable {
   updated_at: Timestamp;
 }
 
+export interface NotesTable {
+  id: string;
+  owner_id: string;
+  project_id: string | null;
+  title: string;
+  body: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SearchIndexTable {
+  owner_id: string;
+  kind: string;
+  ref_id: string;
+  project_id: string | null;
+  title: string;
+  title_norm: string;
+  body: string;
+  norm: string;
+  updated_at: Timestamp;
+}
+
 export interface IdentitiesTable {
   id: string;
   user_id: string;
@@ -83,6 +105,8 @@ export interface Database {
   areas: AreasTable;
   projects: ProjectsTable;
   tasks: TasksTable;
+  notes: NotesTable;
+  search_index: SearchIndexTable;
   config_audit: ConfigAuditTable;
   identities: IdentitiesTable;
 }

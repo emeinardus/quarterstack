@@ -87,3 +87,42 @@ export interface Page<T> {
   items: T[];
   nextCursor: string | null;
 }
+
+export interface Task {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string | null;
+  status: "open" | "in_progress" | "done";
+  priority: "low" | "medium" | "high";
+  dueDate: string | null;
+}
+
+export interface Note {
+  id: string;
+  projectId: string | null;
+  title: string;
+  body: string;
+  updatedAt: string;
+}
+
+export interface SearchHit {
+  kind: "project" | "task" | "note";
+  id: string;
+  title: string;
+  snippet: string;
+}
+
+export const errorText = (e: unknown) => (e instanceof ApiError ? (e.detail ?? e.title) : String(e));
+
+/** Today's date in the browser's time zone as YYYY-MM-DD. */
+export function localToday(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** 2026-12-26 -> 26.12.2026 */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return y && m && d ? `${d}.${m}.${y}` : iso;
+}

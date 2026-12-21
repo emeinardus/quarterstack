@@ -1,0 +1,43 @@
+import request from "supertest";
+import type { INestApplication } from "@nestjs/common";
+import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
+import { createDb, migrateToLatest } from "@quarterdeck/db";
+import type { PasswordHasher } from "@quarterdeck/core";
+import { createApp } from "../src/create-app";
+import { createLogger } from "../src/logger";
+
+// Plain hasher keeps the tests fast; production uses Argon2id.
+const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
+
+export async function readyApp(signup: "first-user" | "open" | "closed" = "first-user") {
+  const db = createDb("sqlite::memory:");
+  await migrateToLatest(db);
+  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, ...generateInstanceSecrets() });
+  const app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher: fakeHasher });
+  await app.init();
+  return { app, db };
+}
+
+/** Minimal cookie jar so requests behave like a browser. */
+export function agent(app: INestApplication) {
+  const a = request.agent(app.getHttpServer());
+  let csrf = "";
+  return {
+    a,
+    async register(email: string, password = "correct horse battery") {
+      const r = await a.post("/api/v1/auth/register").send({ email, name: "Test", password });
+      csrf = r.body.csrfToken ?? csrf;
+      return r;
+    },
+    async login(email: string, password = "correct horse battery") {
+      const r = await a.post("/api/v1/auth/login").send({ email, password });
+      csrf = r.body.csrfToken ?? csrf;
+      return r;
+    },
+    post: (url: string, body: object, withCsrf = true) => (withCsrf ? a.post(url).set("x-csrf-token", csrf) : a.post(url)).send(body),
+    patch: (url: string, body: object) => a.patch(url).set("x-csrf-token", csrf).send(body),
+    del: (url: string) => a.delete(url).set("x-csrf-token", csrf),
+    get: (url: string) => a.get(url),
+  };
+}
+

@@ -11,7 +11,8 @@ Quarterdeck is in early development. This page lists what works today.
 | SQLite and PostgreSQL | works |
 | Sign-in: e-mail and password, OpenID Connect, GitHub; sessions; CSRF protection | works |
 | Projects and areas (API and web app) | works |
-| Tasks, notes, knowledge (second brain) | planned |
+| Tasks, Markdown notes, search over projects, tasks and notes | works |
+| Inbox, daily notes, `[[links]]`, tags, bookmarks (second brain) | planned |
 | GitHub sync, webhooks, notifications, daily digest | planned |
 | Skills manager | planned |
 | Claude reviews, releases | planned |

@@ -2,6 +2,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { configSchema, REQUIRED_KEYS, type QuarterdeckConfig } from "./schema";
 import { parseEnvFile, type EnvMap } from "./env-file";
+import { PROCESS_DOCS } from "./docs";
 
 export type ValueSource = "default" | "file" | "secret-file" | "env";
 
@@ -63,7 +64,7 @@ export function loadConfig(options: LoadOptions = {}): LoadResult {
   }
 
   for (const k of Object.keys(env)) {
-    if (k.startsWith("QD_") && !KNOWN_KEYS.has(k) && k !== "QD_ENV_FILE" && !k.endsWith("_FILE")) {
+    if (k.startsWith("QD_") && !KNOWN_KEYS.has(k) && !(k in PROCESS_DOCS) && !k.endsWith("_FILE")) {
       warnings.push({ key: k, message: "unknown key, possibly a typo" });
     }
   }

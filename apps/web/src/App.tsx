@@ -2,9 +2,12 @@
 import { useEffect, useState } from "react";
 import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
 import { Auth } from "./Auth";
+import { Capture } from "./Capture";
+import { Knowledge } from "./Knowledge";
 import { Projects } from "./Projects";
 import { Setup } from "./Setup";
 import { Shell } from "./Shell";
+import { Tasks } from "./Tasks";
 
 export function App() {
   const [config, setConfig] = useState<RuntimeConfig | null>(null);
@@ -48,7 +51,15 @@ export function App() {
 
   return (
     <Shell user={status.user} onLogout={logout}>
-      {location.pathname.startsWith("/projects") || location.pathname === "/" ? <Projects apiUrl={config.apiUrl} /> : <p className="muted">Kommt in einem der nächsten Sprints.</p>}
+      <Page path={location.pathname} apiUrl={config.apiUrl} />
     </Shell>
   );
+}
+
+function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
+  if (path === "/") return <Tasks apiUrl={apiUrl} />;
+  if (path.startsWith("/projects")) return <Projects apiUrl={apiUrl} />;
+  if (path.startsWith("/knowledge")) return <Knowledge apiUrl={apiUrl} />;
+  if (path.startsWith("/capture")) return <Capture apiUrl={apiUrl} />;
+  return <p className="muted">Kommt in einem der nächsten Sprints.</p>;
 }

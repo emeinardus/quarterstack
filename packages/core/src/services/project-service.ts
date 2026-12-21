@@ -5,6 +5,7 @@ import { PROJECT_STATUSES, type Project, type ProjectStatus } from "../domain/pr
 import { invalid, notFound } from "../errors";
 import type { Clock } from "../ports/infrastructure";
 import type { Page, ProjectFilter, ProjectRepository } from "../ports/repositories";
+import { MAX_INDEXED_BODY, type SearchIndex } from "../ports/search";
 
 export interface ProjectInput {
   name: string;
@@ -21,6 +22,7 @@ export class ProjectService {
   constructor(
     private readonly projects: ProjectRepository,
     private readonly clock: Clock,
+    private readonly index?: SearchIndex,
   ) {}
 
   async create(owner: UserId, input: ProjectInput): Promise<Project> {
@@ -39,6 +41,7 @@ export class ProjectService {
       updatedAt: now,
     };
     await this.projects.save(project);
+    await this.reindex(project);
     return project;
   }
 
@@ -56,6 +59,7 @@ export class ProjectService {
       updatedAt: this.clock.now(),
     };
     await this.projects.save(updated);
+    await this.reindex(updated);
     return updated;
   }
 
@@ -72,10 +76,16 @@ export class ProjectService {
   async delete(owner: UserId, id: ProjectId): Promise<void> {
     await this.get(owner, id);
     await this.projects.delete(owner, id);
+    await this.index?.removeTasksOfProject(owner, id);
+    await this.index?.remove(owner, "project", id);
   }
 
   archive(owner: UserId, id: ProjectId): Promise<Project> {
     return this.update(owner, id, { status: "archived" });
+  }
+
+  private reindex(p: Project) {
+    return this.index?.upsert(p.ownerId, { kind: "project", id: p.id, title: p.name, body: (p.description ?? "").slice(0, MAX_INDEXED_BODY) });
   }
 }
 
