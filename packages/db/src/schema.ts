@@ -29,10 +29,6 @@ export interface AreasTable {
   owner_id: string;
   name: string;
   slug: string;
-  display_name: string;
-  accent_color: string;
-  logo_key: string | null;
-  monogram: string;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

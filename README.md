@@ -1,8 +1,10 @@
 # Quarterdeck
 
-A self-hosted developer dashboard: projects and tasks, GitHub pull requests, reviews and releases from all your organisations, a second brain, a skills manager in Claude's skill format, optional Claude Code reviews with your own subscription, and cloud usage for Vercel and Neon. Mobile first, runs in any browser, installable as a PWA.
+A self-hosted developer dashboard: projects and tasks, GitHub pull requests, reviews and releases from all your organisations, a second brain, a skills manager in Claude's skill format, optional Claude Code reviews with your own subscription, and cloud usage tracking for the providers you use. Mobile first, runs in any browser, installable as a PWA.
 
-> Status: early development (Sprint 1, foundation). Not ready for production use.
+Nothing is tailored to one person or vendor: you choose where the backend runs, which database it uses, where logs go and which cloud accounts are tracked. See [docs/deploy](docs/deploy/README.md).
+
+> Status: early development. Not ready for production use.
 
 ## Quick start
 
@@ -12,19 +14,15 @@ docker compose up -d
 docker compose logs quarterdeck | grep "Setup-Code"
 ```
 
-Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterdeck.env` into the data volume and restarts the instance. No file editing needed.
-
-Without a browser: `docker compose run --rm quarterdeck qd setup`.
+Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterdeck.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterdeck qd setup`.
 
 ## Configuration
 
-Everything the instance needs lives in **one file**, `quarterdeck.env` (see [`quarterdeck.env.example`](quarterdeck.env.example)). Values can also come from environment variables or `KEY_FILE` secrets, which take precedence. The server validates the whole configuration at start and reports every problem at once:
+Everything the instance needs lives in **one place**: `quarterdeck.env` (see [`quarterdeck.env.example`](quarterdeck.env.example)), or the platform's environment variables on serverless hosts. `KEY_FILE` secrets are supported. The server validates everything at start and reports every problem at once:
 
 ```bash
 qd config check --connect
 ```
-
-Database, queue, mail and file storage are swappable adapters chosen by configuration only: SQLite or PostgreSQL today, MySQL later.
 
 ## Development
 
@@ -41,12 +39,12 @@ pnpm dev:web        # web app on :5173 with API proxy
 | Path | Contents |
 | --- | --- |
 | `packages/config` | Configuration schema, loading, validation, secret masking |
-| `packages/core` | Domain, use cases and ports (no infrastructure) |
+| `packages/core` | Domain, use cases and ports (no infrastructure, no vendor) |
 | `packages/db` | Kysely repositories and migrations for PostgreSQL and SQLite |
-| `apps/api` | NestJS API, setup mode, composition root |
+| `apps/api` | NestJS API, setup mode, server and serverless entries |
 | `apps/cli` | `qd` command line |
 | `apps/web` | React web app (PWA, mobile first) |
-| `deploy` | Dockerfile and Compose file |
+| `deploy` | Dockerfiles and Compose file |
 
 ## License
 

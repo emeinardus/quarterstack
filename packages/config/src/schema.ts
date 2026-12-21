@@ -96,6 +96,10 @@ export const configSchema = z
     TRUST_PROXY: bool.default("false"),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     LOG_FORMAT: z.enum(["json", "pretty"]).default("json"),
+    /** stdout (default, collected by Docker, Kubernetes or any platform) or file:/path/to/quarterdeck.log */
+    LOG_DESTINATION: z.string().regex(/^(stdout|file:.+)$/, "must be stdout or file:<path>").default("stdout"),
+    /** Log one line per HTTP request (method, path, status, duration; never bodies or headers). */
+    LOG_REQUESTS: bool.default("false"),
     ENCRYPTION_KEY_PREVIOUS: base64Key32.optional(),
     USAGE_SYNC_INTERVAL: positiveInt.default(60),
     QD_SOURCE_URL: z.string().default("https://github.com/emeinardus/quarterdeck"),

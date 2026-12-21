@@ -4,9 +4,10 @@ import type { Express } from "express";
 import { bootstrap } from "./bootstrap";
 
 /**
- * Serverless entry for Vercel Functions. The Nest application is built once per instance
- * and reused across requests. Configuration comes from the project's environment variables;
- * there is no writable quarterdeck.env on Vercel.
+ * Generic serverless entry: a plain Node (req, res) handler. Platforms that run Node HTTP handlers
+ * (Vercel today; others through their Node adapters) wrap this. The Nest application is built once
+ * per instance and reused. Configuration comes from the platform's environment variables; there is
+ * no writable quarterdeck.env on serverless platforms.
  */
 let ready: Promise<Express> | null = null;
 

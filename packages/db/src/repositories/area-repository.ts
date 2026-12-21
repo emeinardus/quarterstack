@@ -28,10 +28,6 @@ export class SqlAreaRepository implements AreaRepository {
       owner_id: a.ownerId,
       name: a.name,
       slug: a.slug,
-      display_name: a.branding.displayName,
-      accent_color: a.branding.accentColor,
-      logo_key: a.branding.logoKey,
-      monogram: a.branding.monogram,
       created_at: this.db.ts(a.createdAt),
       updated_at: this.db.ts(a.updatedAt),
     };
@@ -46,7 +42,6 @@ function toArea(r: Selectable<AreasTable>): Area {
     ownerId: r.owner_id as UserId,
     name: r.name,
     slug: r.slug,
-    branding: { displayName: r.display_name, accentColor: r.accent_color, logoKey: r.logo_key, monogram: r.monogram },
     createdAt: toDate(r.created_at),
     updatedAt: toDate(r.updated_at),
   };

@@ -4,12 +4,19 @@ import { SECRET_KEYS } from "@quarterdeck/config";
 
 export type AppLogger = pino.Logger;
 
-export function createLogger(level = "info", pretty = false): AppLogger {
+/**
+ * Structured JSON logs. Where they go is the operator's choice (LOG_DESTINATION); Quarterdeck itself
+ * sends nothing to any vendor and has no telemetry.
+ */
+export function createLogger(level = "info", destination = "stdout"): AppLogger {
   const secretPaths = [...SECRET_KEYS].flatMap((k) => [k, `*.${k}`]);
-  return pino({
+  const options: pino.LoggerOptions = {
     level,
     base: { app: "quarterdeck" },
     redact: { paths: [...secretPaths, "req.headers.authorization", "req.headers.cookie", "*.password", "*.token"], censor: "[redacted]" },
-    ...(pretty && { transport: undefined }),
-  });
+  };
+  if (destination.startsWith("file:")) {
+    return pino(options, pino.destination({ dest: destination.slice(5), mkdir: true, sync: false }));
+  }
+  return pino(options);
 }

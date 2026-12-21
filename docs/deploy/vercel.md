@@ -1,6 +1,6 @@
 # Backend on Vercel with Neon, frontend self-hosted
 
-The backend is a Vercel Function (`apps/api/api/index.js` → `dist/vercel.js`). Configuration comes only from the Vercel project's environment variables; there is no `quarterdeck.env` and no setup wizard on Vercel.
+Vercel is one possible target. The backend runs as a Vercel Function (`apps/api/api/index.js` → the generic handler in `dist/serverless.js`). Configuration comes only from the Vercel project's environment variables; there is no `quarterdeck.env` and no setup wizard on Vercel.
 
 ## Vercel project
 

@@ -2,7 +2,7 @@
 import type { Kysely } from "kysely";
 import type { DialectName } from "../connection";
 
-/** Areas ("Bereiche") with their own branding; projects can belong to one. Nothing is seeded: users create their own. */
+/** User-defined areas ("Bereiche"); projects can belong to one. Nothing is seeded. */
 export function areas(dialect: DialectName) {
   const ts = dialect === "postgres" ? "timestamptz" : "text";
   return {
@@ -13,10 +13,6 @@ export function areas(dialect: DialectName) {
         .addColumn("owner_id", "text", (c) => c.notNull().references("users.id").onDelete("cascade"))
         .addColumn("name", "text", (c) => c.notNull())
         .addColumn("slug", "text", (c) => c.notNull())
-        .addColumn("display_name", "text", (c) => c.notNull())
-        .addColumn("accent_color", "text", (c) => c.notNull())
-        .addColumn("logo_key", "text")
-        .addColumn("monogram", "text", (c) => c.notNull())
         .addColumn("created_at", ts, (c) => c.notNull())
         .addColumn("updated_at", ts, (c) => c.notNull())
         .addUniqueConstraint("areas_owner_slug", ["owner_id", "slug"])

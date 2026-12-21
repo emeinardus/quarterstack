@@ -43,7 +43,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
   }
 
   const config = loaded.config;
-  const log = createLogger(config.LOG_LEVEL);
+  const log = createLogger(config.LOG_LEVEL, config.LOG_DESTINATION);
   for (const w of loaded.warnings) log.warn({ key: w.key }, w.message);
   const db = createDb(config.DATABASE_URL, { serverless: options.platformOwnsEnv });
   if (config.DATABASE_MIGRATE_ON_START) {
@@ -52,5 +52,12 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     for (const r of result.results ?? []) log.info({ migration: r.migrationName, status: r.status }, "migration");
   }
   const app = await createApp({ runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir }, logger: log });
+  if (config.LOG_REQUESTS) {
+    (app.getHttpAdapter().getInstance() as import("express").Express).use((req, res, next) => {
+      const start = process.hrtime.bigint();
+      res.on("finish", () => log.info({ method: req.method, path: req.path, status: res.statusCode, ms: Number(process.hrtime.bigint() - start) / 1e6 }, "request"));
+      next();
+    });
+  }
   return { app, log, mode: "ready", port: config.PORT };
 }

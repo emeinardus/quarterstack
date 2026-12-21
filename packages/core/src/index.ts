@@ -9,3 +9,4 @@ export * from "./crypto";
 export * from "./errors";
 export * from "./services/project-service";
 export * from "./services/area-service";
+export * from "./ports/usage";
