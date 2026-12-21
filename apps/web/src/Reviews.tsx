@@ -59,8 +59,8 @@ export function Reviews({ apiUrl }: { apiUrl: string }) {
       {error && <div className="error" role="alert">{error}</div>}
       {runner && <RunnerNote runner={runner} />}
       <div className="row" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "pulls"} className="chip" aria-pressed={tab === "pulls"} onClick={() => setTab("pulls")}>{t("Pull requests", t("Pull requests", "Pull Requests"))}</button>
-        <button type="button" role="tab" aria-selected={tab === "rules"} className="chip" aria-pressed={tab === "rules"} onClick={() => setTab("rules")}>{t("Rules", t("Rules", "Regeln"))}</button>
+        <button type="button" role="tab" aria-selected={tab === "pulls"} className="chip" aria-pressed={tab === "pulls"} onClick={() => setTab("pulls")}>{t("Pull requests", "Pull Requests")}</button>
+        <button type="button" role="tab" aria-selected={tab === "rules"} className="chip" aria-pressed={tab === "rules"} onClick={() => setTab("rules")}>{t("Rules", "Regeln")}</button>
       </div>
       {tab === "pulls" && <Pulls apiUrl={apiUrl} candidates={candidates} runner={runner} reload={load} />}
       {tab === "rules" && <Rules apiUrl={apiUrl} />}
@@ -84,8 +84,8 @@ function RunnerNote({ runner }: { runner: RunnerOverview }) {
 
 function Pulls({ apiUrl, candidates, runner, reload }: { apiUrl: string; candidates: ReviewCandidate[] | null; runner: RunnerOverview | null; reload: () => Promise<void> }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!candidates) return <p className="muted">{t("Loading …", t("Loading …", "Lädt …"))}</p>;
-  if (candidates.length === 0) return <p className="muted">{t("No open pull requests. Choose repositories under “GitHub” and reload them.", t("No open pull requests. Choose repositories under “GitHub” and reload them.", "Keine offenen Pull Requests. Wähle Repositories unter „GitHub“ und lade sie neu."))}</p>;
+  if (!candidates) return <p className="muted">{t("Loading …", "Lädt …")}</p>;
+  if (candidates.length === 0) return <p className="muted">{t("No open pull requests. Choose repositories under “GitHub” and reload them.", "Keine offenen Pull Requests. Wähle Repositories unter „GitHub“ und lade sie neu.")}</p>;
   return (
     <div className="stack">
       {candidates.map((c) => (
@@ -270,14 +270,14 @@ function Rules({ apiUrl }: { apiUrl: string }) {
           </div>
           <div className="small muted" style={{ overflowWrap: "anywhere" }}>{r.repoPattern} → {r.basePattern} · {skillName(r.skillId)}{r.autoPost ? t(" · posts on its own", " · postet selbst") : ""}{r.requestChanges ? t(" · requests changes on blockers", " · fordert bei Blockern Änderungen an") : ""}</div>
           <div className="row">
-            <button type="button" className="btn" onClick={() => setEditing(r)}>{t("Edit", t("Edit", "Bearbeiten"))}</button>
+            <button type="button" className="btn" onClick={() => setEditing(r)}>{t("Edit", "Bearbeiten")}</button>
             <button type="button" className="btn" onClick={() => void toggle(r)}>{r.active ? t("Turn off", "Ausschalten") : t("Turn on", "Einschalten")}</button>
-            <button type="button" className="btn" onClick={() => void remove(r)}>{t("Delete", t("Delete", "Löschen"))}</button>
+            <button type="button" className="btn" onClick={() => void remove(r)}>{t("Delete", "Löschen")}</button>
           </div>
         </div>
       ))}
-      {rules && rules.length === 0 && !editing && <p className="muted">{t("No rules yet.", t("No rules yet.", "Noch keine Regeln."))}</p>}
-      {!editing && <div className="row"><button type="button" className="btn pri" onClick={() => setEditing({ ...EMPTY })}>{t("Add rule", t("Add rule", "Regel hinzufügen"))}</button></div>}
+      {rules && rules.length === 0 && !editing && <p className="muted">{t("No rules yet.", "Noch keine Regeln.")}</p>}
+      {!editing && <div className="row"><button type="button" className="btn pri" onClick={() => setEditing({ ...EMPTY })}>{t("Add rule", "Regel hinzufügen")}</button></div>}
       {editing && (
         <form className="card editor stack" onSubmit={(e) => void save(e)}>
           <div className="field">
@@ -285,17 +285,17 @@ function Rules({ apiUrl }: { apiUrl: string }) {
             <input id="rule-name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required maxLength={80} />
           </div>
           <div className="field">
-            <label htmlFor="rule-repo">{t("Repository pattern", t("Repository pattern", "Repository-Muster"))}</label>
-            <input id="rule-repo" value={editing.repoPattern} onChange={(e) => setEditing({ ...editing, repoPattern: e.target.value })} required maxLength={200} autoCapitalize="off" autoCorrect="off" placeholder={t("owner/*", t("owner/*", "besitzer/*"))} />
+            <label htmlFor="rule-repo">{t("Repository pattern", "Repository-Muster")}</label>
+            <input id="rule-repo" value={editing.repoPattern} onChange={(e) => setEditing({ ...editing, repoPattern: e.target.value })} required maxLength={200} autoCapitalize="off" autoCorrect="off" placeholder={t("owner/*", "besitzer/*")} />
           </div>
           <div className="field">
-            <label htmlFor="rule-base">{t("Target branch pattern", t("Target branch pattern", "Ziel-Branch-Muster"))}</label>
+            <label htmlFor="rule-base">{t("Target branch pattern", "Ziel-Branch-Muster")}</label>
             <input id="rule-base" value={editing.basePattern} onChange={(e) => setEditing({ ...editing, basePattern: e.target.value })} required maxLength={200} autoCapitalize="off" autoCorrect="off" placeholder="main" />
           </div>
           <div className="field">
             <label htmlFor="rule-skill">Skill</label>
             <select id="rule-skill" value={editing.skillId ?? ""} onChange={(e) => setEditing({ ...editing, skillId: e.target.value || null })}>
-              <option value="">{t("Default skill", t("Default skill", "Standard-Skill"))}</option>
+              <option value="">{t("Default skill", "Standard-Skill")}</option>
               {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
@@ -303,8 +303,8 @@ function Rules({ apiUrl }: { apiUrl: string }) {
           <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.autoPost} onChange={(e) => setEditing({ ...editing, autoPost: e.target.checked })} /> {t("Post a finished review to the pull request right away", "Fertige Review sofort in den Pull Request posten")}</label>
           <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.requestChanges} onChange={(e) => setEditing({ ...editing, requestChanges: e.target.checked })} /> {t("On blockers “request changes” instead of only commenting", "Bei Blockern „Änderungen anfordern“ statt nur zu kommentieren")}</label>
           <div className="row">
-            <button type="submit" className="btn pri">{t("Save", t("Save", "Speichern"))}</button>
-            <button type="button" className="btn" onClick={() => setEditing(null)}>{t("Cancel", t("Cancel", "Abbrechen"))}</button>
+            <button type="submit" className="btn pri">{t("Save", "Speichern")}</button>
+            <button type="button" className="btn" onClick={() => setEditing(null)}>{t("Cancel", "Abbrechen")}</button>
           </div>
         </form>
       )}

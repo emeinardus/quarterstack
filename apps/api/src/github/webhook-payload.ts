@@ -34,6 +34,7 @@ const pullSchema = z.object({
   head: z.object({ ref: z.string(), sha: z.string() }),
   base: z.object({ ref: z.string() }),
   assignees: z.array(login).max(100).optional(),
+  requested_reviewers: z.array(login).max(100).optional(),
   labels: z.array(z.object({ name: z.string() })).max(100).optional(),
   created_at: date,
   updated_at: date,

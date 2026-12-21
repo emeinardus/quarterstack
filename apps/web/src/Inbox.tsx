@@ -48,8 +48,8 @@ export function Inbox({ apiUrl, projects, onChanged, onOpenNote }: { apiUrl: str
   return (
     <div className="stack">
       <form className="stack" onSubmit={capture}>
-        <textarea aria-label={t("New entry", t("New entry", "Neuer Eintrag"))} rows={3} placeholder={t("Thought, link or snippet – you can sort it later.", t("Thought, link or snippet – you can sort it later.", "Gedanke, Link oder Schnipsel – sortieren kannst du später."))} value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn pri" type="submit" disabled={!text.trim()} style={{ alignSelf: "flex-start" }}>{t("Capture", t("Capture", "Erfassen"))}</button>
+        <textarea aria-label={t("New entry", "Neuer Eintrag")} rows={3} placeholder={t("Thought, link or snippet – you can sort it later.", "Gedanke, Link oder Schnipsel – sortieren kannst du später.")} value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn pri" type="submit" disabled={!text.trim()} style={{ alignSelf: "flex-start" }}>{t("Capture", "Erfassen")}</button>
       </form>
       {error && <div className="error" role="alert">{error}</div>}
 
@@ -71,23 +71,23 @@ export function Inbox({ apiUrl, projects, onChanged, onOpenNote }: { apiUrl: str
             {it.handledAs ? (
               <span className="small muted">
                 {DONE[it.handledAs]}
-                {it.handledAs === "note" && it.targetId && <> · <a href={`/knowledge?note=${it.targetId}`} onClick={(e) => (e.preventDefault(), onOpenNote(it.targetId!))}>{t("open", t("open", "öffnen"))}</a></>}
+                {it.handledAs === "note" && it.targetId && <> · <a href={`/knowledge?note=${it.targetId}`} onClick={(e) => (e.preventDefault(), onOpenNote(it.targetId!))}>{t("open", "öffnen")}</a></>}
               </span>
             ) : taskFor?.id === it.id ? (
               <div className="row">
-                <select aria-label={t("Project for the task", t("Project for the task", "Projekt für die Aufgabe"))} value={taskFor.projectId} onChange={(e) => setTaskFor({ id: it.id, projectId: e.target.value })} style={{ flex: 1, minWidth: 160 }}>
+                <select aria-label={t("Project for the task", "Projekt für die Aufgabe")} value={taskFor.projectId} onChange={(e) => setTaskFor({ id: it.id, projectId: e.target.value })} style={{ flex: 1, minWidth: 160 }}>
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <button className="btn pri" type="button" disabled={!taskFor.projectId} onClick={() => run(() => post(it, "task", { projectId: taskFor.projectId }))}>{t("Create task", t("Create task", "Aufgabe anlegen"))}</button>
-                <button className="btn" type="button" onClick={() => setTaskFor(null)}>{t("Cancel", t("Cancel", "Abbrechen"))}</button>
+                <button className="btn pri" type="button" disabled={!taskFor.projectId} onClick={() => run(() => post(it, "task", { projectId: taskFor.projectId }))}>{t("Create task", "Aufgabe anlegen")}</button>
+                <button className="btn" type="button" onClick={() => setTaskFor(null)}>{t("Cancel", "Abbrechen")}</button>
               </div>
             ) : (
               <div className="row">
-                <button className="btn" type="button" onClick={() => run(async () => { const n = (await post(it, "note")) as Note; onOpenNote(n.id); })}>{t("Note", t("Note", "Notiz"))}</button>
-                <button className="btn" type="button" disabled={projects.length === 0} title={projects.length === 0 ? t("Create a project first", "Lege zuerst ein Projekt an") : undefined} onClick={() => setTaskFor({ id: it.id, projectId: projects[0]!.id })}>{t("Task", t("Task", "Aufgabe"))}</button>
-                {it.url && <button className="btn" type="button" onClick={() => run(() => post(it, "bookmark"))}>{t("Bookmark", t("Bookmark", "Lesezeichen"))}</button>}
-                <button className="btn" type="button" onClick={() => run(() => post(it, "archive"))}>{t("Archive", t("Archive", "Archivieren"))}</button>
-                <button className="btn" type="button" onClick={() => window.confirm(t("Delete this entry?", "Eintrag löschen?")) && run(() => api(apiUrl, `/v1/inbox/${it.id}`, { method: "DELETE" }))}>{t("Delete", t("Delete", "Löschen"))}</button>
+                <button className="btn" type="button" onClick={() => run(async () => { const n = (await post(it, "note")) as Note; onOpenNote(n.id); })}>{t("Note", "Notiz")}</button>
+                <button className="btn" type="button" disabled={projects.length === 0} title={projects.length === 0 ? t("Create a project first", "Lege zuerst ein Projekt an") : undefined} onClick={() => setTaskFor({ id: it.id, projectId: projects[0]!.id })}>{t("Task", "Aufgabe")}</button>
+                {it.url && <button className="btn" type="button" onClick={() => run(() => post(it, "bookmark"))}>{t("Bookmark", "Lesezeichen")}</button>}
+                <button className="btn" type="button" onClick={() => run(() => post(it, "archive"))}>{t("Archive", "Archivieren")}</button>
+                <button className="btn" type="button" onClick={() => window.confirm(t("Delete this entry?", "Eintrag löschen?")) && run(() => api(apiUrl, `/v1/inbox/${it.id}`, { method: "DELETE" }))}>{t("Delete", "Löschen")}</button>
               </div>
             )}
           </div>

@@ -56,29 +56,29 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
   const ready = kind === "thought" ? Boolean(thought.trim()) : Boolean(title.trim()) && (!needsProject || Boolean(projectId));
   return (
     <form className="stack" onSubmit={submit}>
-      <h1>{t("Capture", t("Capture", "Erfassen"))}</h1>
-      <div className="row" role="group" aria-label={t("Kind", t("Kind", "Art"))}>
-        <button type="button" className={kind === "thought" ? "btn pri" : "btn"} onClick={() => setKind("thought")}>{t("Thought", t("Thought", "Gedanke"))}</button>
-        <button type="button" className={kind === "task" ? "btn pri" : "btn"} onClick={() => setKind("task")}>{t("Task", t("Task", "Aufgabe"))}</button>
-        <button type="button" className={kind === "note" ? "btn pri" : "btn"} onClick={() => setKind("note")}>{t("Note", t("Note", "Notiz"))}</button>
+      <h1>{t("Capture", "Erfassen")}</h1>
+      <div className="row" role="group" aria-label={t("Kind", "Art")}>
+        <button type="button" className={kind === "thought" ? "btn pri" : "btn"} onClick={() => setKind("thought")}>{t("Thought", "Gedanke")}</button>
+        <button type="button" className={kind === "task" ? "btn pri" : "btn"} onClick={() => setKind("task")}>{t("Task", "Aufgabe")}</button>
+        <button type="button" className={kind === "note" ? "btn pri" : "btn"} onClick={() => setKind("note")}>{t("Note", "Notiz")}</button>
       </div>
       {kind === "thought" ? (
-        <textarea aria-label={t("Thought, link or snippet", t("Thought, link or snippet", "Gedanke, Link oder Schnipsel"))} rows={5} placeholder={t("Thought, link or snippet – you can sort it later.", t("Thought, link or snippet – you can sort it later.", "Gedanke, Link oder Schnipsel – sortieren kannst du später."))} value={thought} onChange={(e) => setThought(e.target.value)} autoFocus />
+        <textarea aria-label={t("Thought, link or snippet", "Gedanke, Link oder Schnipsel")} rows={5} placeholder={t("Thought, link or snippet – you can sort it later.", "Gedanke, Link oder Schnipsel – sortieren kannst du später.")} value={thought} onChange={(e) => setThought(e.target.value)} autoFocus />
       ) : (
-        <input aria-label={t("Title", t("Title", "Titel"))} placeholder={kind === "task" ? t("What needs doing?", "Was ist zu tun?") : t("Title of the note", "Titel der Notiz")} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <input aria-label={t("Title", "Titel")} placeholder={kind === "task" ? t("What needs doing?", "Was ist zu tun?") : t("Title of the note", "Titel der Notiz")} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
       )}
-      {kind === "note" && <textarea aria-label={t("Content (Markdown)", t("Content (Markdown)", "Inhalt (Markdown)"))} className="mono body" rows={6} placeholder={t("Content (Markdown), optional", t("Content (Markdown), optional", "Inhalt (Markdown), optional"))} value={body} onChange={(e) => setBody(e.target.value)} />}
+      {kind === "note" && <textarea aria-label={t("Content (Markdown)", "Inhalt (Markdown)")} className="mono body" rows={6} placeholder={t("Content (Markdown), optional", "Inhalt (Markdown), optional")} value={body} onChange={(e) => setBody(e.target.value)} />}
       {kind !== "thought" && (
-        <select aria-label={t("Project", t("Project", "Projekt"))} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-          {!needsProject && <option value="">{t("No project", t("No project", "Ohne Projekt"))}</option>}
+        <select aria-label={t("Project", "Projekt")} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+          {!needsProject && <option value="">{t("No project", "Ohne Projekt")}</option>}
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       )}
-      {kind === "task" && <input aria-label={t("Due on", t("Due on", "Fällig am"))} type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
-      {needsProject && projects.length === 0 && <p className="muted">{t("Tasks belong to a project.", "Aufgaben gehören zu einem Projekt.")} <a href="/projects">{t("Create project", t("Create project", "Projekt anlegen"))}</a></p>}
+      {kind === "task" && <input aria-label={t("Due on", "Fällig am")} type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
+      {needsProject && projects.length === 0 && <p className="muted">{t("Tasks belong to a project.", "Aufgaben gehören zu einem Projekt.")} <a href="/projects">{t("Create project", "Projekt anlegen")}</a></p>}
       {error && <div className="error" role="alert">{error}</div>}
       {saved && <div role="status" className="chip ok" style={{ alignSelf: "flex-start" }}>{saved}</div>}
-      <button className="btn pri" type="submit" disabled={!ready}>{t("Save", t("Save", "Speichern"))}</button>
+      <button className="btn pri" type="submit" disabled={!ready}>{t("Save", "Speichern")}</button>
     </form>
   );
 }

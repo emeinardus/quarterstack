@@ -72,18 +72,18 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
     <div className="stack">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1 style={{ margin: 0 }}>Code</h1>
-        <button type="button" className="btn" onClick={() => void refresh()} disabled={!!progress || repos.length === 0}>{t("Refresh", t("Refresh", "Aktualisieren"))}</button>
+        <button type="button" className="btn" onClick={() => void refresh()} disabled={!!progress || repos.length === 0}>{t("Refresh", "Aktualisieren")}</button>
       </div>
       {progress && <div className="chip" role="status">{progress}</div>}
       {notice && <div className={notice.ok ? "chip ok" : "error"} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
 
-      <div className="row" role="tablist" aria-label={t("Kind", t("Kind", "Art"))}>
+      <div className="row" role="tablist" aria-label={t("Kind", "Art")}>
         <button type="button" role="tab" aria-selected={tab === "pulls"} className={tab === "pulls" ? "btn pri" : "btn"} onClick={() => setTab("pulls")}>Pull Requests</button>
         <button type="button" role="tab" aria-selected={tab === "issues"} className={tab === "issues" ? "btn pri" : "btn"} onClick={() => setTab("issues")}>Issues</button>
       </div>
       <div className="row">
         <select aria-label="Repository" value={repo} onChange={(e) => setRepo(e.target.value)} style={{ minHeight: 44 }}>
-          <option value="">{t("All repositories", t("All repositories", "Alle Repositories"))}</option>
+          <option value="">{t("All repositories", "Alle Repositories")}</option>
           {repos.map((r) => <option key={r.id} value={r.id}>{r.fullName}</option>)}
         </select>
         <label className="row" style={{ minHeight: 44, gap: 8 }}>
@@ -93,7 +93,7 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
       </div>
 
       <div className="card">
-        {repos.length === 0 && items !== null && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("No repositories chosen yet.", "Noch keine Repositories ausgewählt.")} <a href="/github" style={{ textDecoration: "underline" }}>{t("Set up GitHub", t("Set up GitHub", "GitHub einrichten"))}</a></p>}
+        {repos.length === 0 && items !== null && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("No repositories chosen yet.", "Noch keine Repositories ausgewählt.")} <a href="/github" style={{ textDecoration: "underline" }}>{t("Set up GitHub", "GitHub einrichten")}</a></p>}
         {repos.length > 0 && items?.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{onlyOpen ? t("Nothing open.", "Nichts Offenes.") : t("Nothing found.", "Nichts gefunden.")} {t("“Refresh” fetches the latest state from GitHub.", "Mit „Aktualisieren“ holst du den neuesten Stand von GitHub.")}</p>}
         {tab === "pulls" && pulls?.map((p) => (
           <div key={p.id} style={{ padding: "12px 16px", borderTop: "1px solid var(--line)" }} className="stack">
@@ -104,9 +104,9 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
               <span>{p.repoFullName}</span>
               {p.author && <span>· {p.author}</span>}
               <span>· {formatTimestamp(p.updatedAt)}</span>
-              {p.draft && <span className="chip">{t("Draft", t("Draft", "Entwurf"))}</span>}
-              {p.state === "merged" && <span className="chip ok">{t("merged", t("merged", "gemergt"))}</span>}
-              {p.state === "closed" && <span className="chip warn">{t("closed", t("closed", "geschlossen"))}</span>}
+              {p.draft && <span className="chip">{t("Draft", "Entwurf")}</span>}
+              {p.state === "merged" && <span className="chip ok">{t("merged", "gemergt")}</span>}
+              {p.state === "closed" && <span className="chip warn">{t("closed", "geschlossen")}</span>}
               {p.labels.map((l) => <span key={l} className="chip">{l}</span>)}
             </div>
           </div>
@@ -117,13 +117,13 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
               <div style={{ overflowWrap: "anywhere", minWidth: 0, flex: 1 }}>
                 <Title url={i.url} text={`#${i.number} ${i.title}`} />
               </div>
-              <button type="button" className="btn" onClick={() => void toTask(i)} title={i.projectId ? undefined : t("Link the repository to a project first.", "Ordne das Repository zuerst einem Projekt zu.")}>{t("As task", t("As task", "Als Aufgabe"))}</button>
+              <button type="button" className="btn" onClick={() => void toTask(i)} title={i.projectId ? undefined : t("Link the repository to a project first.", "Ordne das Repository zuerst einem Projekt zu.")}>{t("As task", "Als Aufgabe")}</button>
             </div>
             <div className="row small muted" style={{ gap: 6 }}>
               <span>{i.repoFullName}</span>
               {i.author && <span>· {i.author}</span>}
               <span>· {formatTimestamp(i.updatedAt)}</span>
-              {i.state === "closed" && <span className="chip warn">{t("closed", t("closed", "geschlossen"))}</span>}
+              {i.state === "closed" && <span className="chip warn">{t("closed", "geschlossen")}</span>}
               {i.assignees.length > 0 && <span>· {t("assigned:", "zugewiesen:")} {i.assignees.join(", ")}</span>}
               {i.labels.map((l) => <span key={l} className="chip">{l}</span>)}
             </div>

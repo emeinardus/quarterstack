@@ -40,6 +40,7 @@ export class SqlGitHubDataRepository implements GitHubDataRepository {
         head_sha: p.headSha,
         url: p.url,
         assignees: JSON.stringify(p.assignees),
+        requested_reviewers: JSON.stringify(p.requestedReviewers ?? []),
         labels: JSON.stringify(p.labels),
         created_at: this.db.ts(p.createdAt),
         updated_at: this.db.ts(p.updatedAt),
@@ -53,7 +54,7 @@ export class SqlGitHubDataRepository implements GitHubDataRepository {
           oc.columns(["repository_id", "number"]).doUpdateSet((eb) => ({
             title: eb.ref("excluded.title"), author: eb.ref("excluded.author"), state: eb.ref("excluded.state"), draft: eb.ref("excluded.draft"),
             head_ref: eb.ref("excluded.head_ref"), base_ref: eb.ref("excluded.base_ref"), head_sha: eb.ref("excluded.head_sha"), url: eb.ref("excluded.url"),
-            assignees: eb.ref("excluded.assignees"), labels: eb.ref("excluded.labels"), updated_at: eb.ref("excluded.updated_at"),
+            assignees: eb.ref("excluded.assignees"), requested_reviewers: eb.ref("excluded.requested_reviewers"), labels: eb.ref("excluded.labels"), updated_at: eb.ref("excluded.updated_at"),
             closed_at: eb.ref("excluded.closed_at"), merged_at: eb.ref("excluded.merged_at"),
           })).where((eb) => eb("github_pull_requests.updated_at", "<=", eb.ref("excluded.updated_at"))),
         )
@@ -166,6 +167,7 @@ function toPull(r: Selectable<GitHubPullRequestsTable> & Joined): PullRequest {
     headSha: r.head_sha,
     url: r.url,
     assignees: list(r.assignees),
+    requestedReviewers: list(r.requested_reviewers),
     labels: list(r.labels),
     createdAt: toDate(r.created_at),
     updatedAt: toDate(r.updated_at),

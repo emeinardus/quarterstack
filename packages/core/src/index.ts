@@ -13,6 +13,7 @@ export * from "./ports/usage";
 export * from "./domain/session";
 export * from "./services/auth-service";
 export * from "./services/account-service";
+export * from "./services/dashboard-service";
 export * from "./domain/identity";
 export * from "./domain/note";
 export * from "./ports/search";

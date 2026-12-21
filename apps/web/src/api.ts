@@ -160,6 +160,16 @@ export interface SearchHit {
   snippet: string;
 }
 
+export interface Dashboard {
+  today: string;
+  counts: { open: number; dueToday: number; overdue: number; reviews: number; openPulls: number };
+  reviews: { repo: string; number: number; title: string; author: string | null; url: string; projectName: string | null; updatedAt: string }[];
+  tasks: { id: string; title: string; priority: Task["priority"]; dueDate: string | null; projectId: string; status: Task["status"]; projectName: string | null }[];
+  activity: { source: "github" | "task" | "note"; kind: "pull request" | "issue" | "task" | "note"; action: "created" | "updated" | "done" | "closed" | "merged"; title: string; ref: string | null; url: string | null; projectId: string | null; projectName: string | null; at: string }[];
+  quotas: { account: string; metric: string; percent: number }[];
+  sync: { lastAt: string | null; failed: number; repositories: number } | null;
+}
+
 export const errorText = (e: unknown) => (e instanceof ApiError ? (e.detail ?? e.title) : String(e));
 
 /** Today's date in the browser's time zone as YYYY-MM-DD. */

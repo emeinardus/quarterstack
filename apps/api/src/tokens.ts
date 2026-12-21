@@ -3,6 +3,7 @@ export const RUNTIME = Symbol("RUNTIME");
 export const LOGGER = Symbol("LOGGER");
 export const SETUP = Symbol("SETUP");
 export const AUTH = Symbol("AUTH");
+export const DASHBOARD = Symbol("DASHBOARD");
 export const ACCOUNT = Symbol("ACCOUNT");
 export const ACCOUNT_MAIL = Symbol("ACCOUNT_MAIL");
 export const PROJECTS = Symbol("PROJECTS");

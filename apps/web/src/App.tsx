@@ -6,6 +6,7 @@ import { Account } from "./Account";
 import { Activity } from "./Activity";
 import { ResetPassword } from "./ResetPassword";
 import { Capture } from "./Capture";
+import { Dashboard } from "./Dashboard";
 import { GitHub } from "./GitHub";
 import { Knowledge } from "./Knowledge";
 import { Cloud } from "./Cloud";
@@ -87,14 +88,15 @@ export function App() {
   };
 
   return (
-    <Shell user={status.user} onLogout={logout} unread={unread}>
+    <Shell apiUrl={config.apiUrl} user={status.user} onLogout={logout} unread={unread}>
       <Page path={location.pathname} apiUrl={config.apiUrl} />
     </Shell>
   );
 }
 
 function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
-  if (path === "/") return <Tasks apiUrl={apiUrl} />;
+  if (path === "/") return <Dashboard apiUrl={apiUrl} />;
+  if (path.startsWith("/tasks")) return <Tasks apiUrl={apiUrl} />;
   if (path.startsWith("/projects")) return <Projects apiUrl={apiUrl} />;
   if (path.startsWith("/knowledge")) return <Knowledge apiUrl={apiUrl} />;
   if (path.startsWith("/capture")) return <Capture apiUrl={apiUrl} />;

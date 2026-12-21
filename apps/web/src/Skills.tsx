@@ -105,7 +105,7 @@ export function Skills({ apiUrl }: { apiUrl: string }) {
       {notice && <div className="small muted" role="status">{notice}</div>}
       <div className="split">
         <div className={`stack${selected ? " hide-narrow" : ""}`}>
-          <input type="search" aria-label={t("Filter skills", t("Filter skills", "Skills filtern"))} placeholder={t("Filter skills …", t("Filter skills …", "Skills filtern …"))} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <input type="search" aria-label={t("Filter skills", "Skills filtern")} placeholder={t("Filter skills …", "Skills filtern …")} value={filter} onChange={(e) => setFilter(e.target.value)} />
           <div className="card">
             {shown.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{items.length === 0 ? t("No skills yet.", "Noch keine Skills.") : t("Nothing found.", "Nichts gefunden.")}</p>}
             {shown.map((s) => (
@@ -117,15 +117,15 @@ export function Skills({ apiUrl }: { apiUrl: string }) {
             ))}
           </div>
           <form className="card editor stack" onSubmit={create}>
-            <strong>{t("New skill", t("New skill", "Neuer Skill"))}</strong>
-            <input aria-label="Name" placeholder={t("name-in-lower-case", t("name-in-lower-case", "name-in-kleinbuchstaben"))} autoCapitalize="none" value={creating.name} onChange={(e) => setCreating({ ...creating, name: e.target.value })} />
-            <textarea aria-label={t("Description", t("Description", "Beschreibung"))} rows={2} placeholder={t("When should the skill be used?", t("When should the skill be used?", "Wann soll der Skill verwendet werden?"))} value={creating.description} onChange={(e) => setCreating({ ...creating, description: e.target.value })} />
-            <button className="btn pri" type="submit" disabled={busy || !creating.name.trim() || !creating.description.trim()}>{t("Create", t("Create", "Anlegen"))}</button>
+            <strong>{t("New skill", "Neuer Skill")}</strong>
+            <input aria-label="Name" placeholder={t("name-in-lower-case", "name-in-kleinbuchstaben")} autoCapitalize="none" value={creating.name} onChange={(e) => setCreating({ ...creating, name: e.target.value })} />
+            <textarea aria-label={t("Description", "Beschreibung")} rows={2} placeholder={t("When should the skill be used?", "Wann soll der Skill verwendet werden?")} value={creating.description} onChange={(e) => setCreating({ ...creating, description: e.target.value })} />
+            <button className="btn pri" type="submit" disabled={busy || !creating.name.trim() || !creating.description.trim()}>{t("Create", "Anlegen")}</button>
           </form>
           <div className="card editor stack">
-            <strong>{t("Import ZIP", t("Import ZIP", "ZIP importieren"))}</strong>
+            <strong>{t("Import ZIP", "ZIP importieren")}</strong>
             <label className="row small" style={{ flexWrap: "nowrap", alignItems: "center" }}><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> {t("Replace a skill of the same name (new version)", "Gleichnamigen Skill ersetzen (neue Version)")}</label>
-            <input type="file" aria-label={t("ZIP file", t("ZIP file", "ZIP-Datei"))} accept=".zip,application/zip" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importZip(f); }} />
+            <input type="file" aria-label={t("ZIP file", "ZIP-Datei")} accept=".zip,application/zip" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importZip(f); }} />
             <Issues issues={selected ? [] : issues} />
           </div>
         </div>
@@ -288,13 +288,13 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
       await Promise.all([reload(), onChanged()]);
     });
 
-  if (!detail) return <div className="stack">{error ? <div className="error" role="alert">{error}</div> : <p className="muted">{t("Loading …", t("Loading …", "Lädt …"))}</p>}</div>;
+  if (!detail) return <div className="stack">{error ? <div className="error" role="alert">{error}</div> : <p className="muted">{t("Loading …", "Lädt …")}</p>}</div>;
   const s = detail.skill;
 
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <button type="button" className="btn show-narrow" onClick={onClose}>{t("← All skills", t("← All skills", "← Alle Skills"))}</button>
+        <button type="button" className="btn show-narrow" onClick={onClose}>{t("← All skills", "← Alle Skills")}</button>
         <h2 style={{ margin: 0 }}>{s.name}</h2>
         <span className="small muted">Version {s.version}</span>
       </div>
@@ -304,14 +304,14 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
       <Issues issues={[...issues, ...detail.issues.filter((i) => !issues.some((x) => x.code === i.code && x.path === i.path))]} />
 
       <div className="card editor stack">
-        <div className="chips" role="tablist" aria-label={t("Files", t("Files", "Dateien"))}>
+        <div className="chips" role="tablist" aria-label={t("Files", "Dateien")}>
           {paths.map((p) => (
             <button key={p} type="button" className="chip" aria-pressed={p === path} onClick={() => setPath(p)}>{p}{p in drafts ? " •" : ""}</button>
           ))}
         </div>
         <form className="row" onSubmit={addFile} style={{ flexWrap: "nowrap" }}>
-          <input aria-label={t("New file", t("New file", "Neue Datei"))} placeholder="scripts/helper.py" autoCapitalize="none" value={newPath} onChange={(e) => setNewPath(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
-          <button className="btn" type="submit" disabled={!newPath.trim()}>{t("Add file", t("Add file", "Datei hinzufügen"))}</button>
+          <input aria-label={t("New file", "Neue Datei")} placeholder="scripts/helper.py" autoCapitalize="none" value={newPath} onChange={(e) => setNewPath(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+          <button className="btn" type="submit" disabled={!newPath.trim()}>{t("Add file", "Datei hinzufügen")}</button>
         </form>
         {isBinary ? (
           <p className="muted">{t("Binary file", "Binärdatei")} · {formatBytes(file!.size)} · {t("not shown. It is kept unchanged when saving.", "wird nicht angezeigt. Sie bleibt beim Speichern unverändert erhalten.")}</p>
@@ -319,25 +319,25 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
           <textarea className="body" aria-label={t(`Content of ${path}`, `Inhalt von ${path}`)} spellCheck={false} value={text} onChange={(e) => setDrafts({ ...drafts, [path]: e.target.value })} />
         )}
         <div className="row">
-          <input aria-label={t("Version note", t("Version note", "Notiz zur Version"))} placeholder={t("Version note (optional)", t("Version note (optional)", "Notiz zur Version (optional)"))} value={label} onChange={(e) => setLabel(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-          <button className="btn pri" type="button" disabled={busy || !dirty} onClick={save}>{t("Save", t("Save", "Speichern"))}</button>
-          {path !== "SKILL.md" && <button className="btn" type="button" onClick={removeFile}>{t("Remove file", t("Remove file", "Datei entfernen"))}</button>}
+          <input aria-label={t("Version note", "Notiz zur Version")} placeholder={t("Version note (optional)", "Notiz zur Version (optional)")} value={label} onChange={(e) => setLabel(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
+          <button className="btn pri" type="button" disabled={busy || !dirty} onClick={save}>{t("Save", "Speichern")}</button>
+          {path !== "SKILL.md" && <button className="btn" type="button" onClick={removeFile}>{t("Remove file", "Datei entfernen")}</button>}
         </div>
-        {dirty && <div className="small muted">{t("Unsaved changes.", t("Unsaved changes.", "Ungespeicherte Änderungen."))}</div>}
+        {dirty && <div className="small muted">{t("Unsaved changes.", "Ungespeicherte Änderungen.")}</div>}
       </div>
 
       <div className="row">
-        <a className="btn" href={`${apiUrl}/v1/skills/${id}/export`} download>{t("Export ZIP", t("Export ZIP", "ZIP exportieren"))}</a>
-        <button className="btn" type="button" onClick={duplicate} disabled={busy}>{t("Duplicate", t("Duplicate", "Duplizieren"))}</button>
+        <a className="btn" href={`${apiUrl}/v1/skills/${id}/export`} download>{t("Export ZIP", "ZIP exportieren")}</a>
+        <button className="btn" type="button" onClick={duplicate} disabled={busy}>{t("Duplicate", "Duplizieren")}</button>
         <button className="btn" type="button" onClick={() => void (versions ? setVersions(null) : loadVersions())}>{versions ? t("Hide versions", "Versionen ausblenden") : t("Versions", "Versionen")}</button>
-        <button className="btn" type="button" onClick={() => void (projects ? setProjects(null) : openProjects())}>{t("Projects", t("Projects", "Projekte"))}</button>
-        <button className="btn" type="button" onClick={remove} disabled={busy}>{t("Delete", t("Delete", "Löschen"))}</button>
+        <button className="btn" type="button" onClick={() => void (projects ? setProjects(null) : openProjects())}>{t("Projects", "Projekte")}</button>
+        <button className="btn" type="button" onClick={remove} disabled={busy}>{t("Delete", "Löschen")}</button>
       </div>
 
       {projects && (
         <div className="card editor stack">
-          <strong>{t("Linked projects", t("Linked projects", "Zugeordnete Projekte"))}</strong>
-          {projects.length === 0 && <p className="muted">{t("No projects yet.", t("No projects yet.", "Noch keine Projekte."))}</p>}
+          <strong>{t("Linked projects", "Zugeordnete Projekte")}</strong>
+          {projects.length === 0 && <p className="muted">{t("No projects yet.", "Noch keine Projekte.")}</p>}
           {projects.map((p) => (
             <label key={p.id} className="row"><input type="checkbox" checked={s.projectIds.includes(p.id)} disabled={busy} onChange={() => void toggleProject(p.id)} /> {p.name}</label>
           ))}
@@ -355,13 +355,13 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
               <div className="small muted">{v.label ?? "—"} · {v.fileCount} {v.fileCount === 1 ? t("file", "Datei") : t("files", "Dateien")} · {formatBytes(v.totalSize)}</div>
               {v.number !== s.version && (
                 <div className="row">
-                  <button type="button" className="btn" onClick={() => void compareWith(v.number)} disabled={busy}>{t("Compare with current", t("Compare with current", "Mit aktueller vergleichen"))}</button>
-                  <button type="button" className="btn" onClick={() => void restore(v.number)} disabled={busy || dirty}>{t("Restore", t("Restore", "Wiederherstellen"))}</button>
+                  <button type="button" className="btn" onClick={() => void compareWith(v.number)} disabled={busy}>{t("Compare with current", "Mit aktueller vergleichen")}</button>
+                  <button type="button" className="btn" onClick={() => void restore(v.number)} disabled={busy || dirty}>{t("Restore", "Wiederherstellen")}</button>
                 </div>
               )}
               {changes?.from === v.number && (
                 <div className="stack">
-                  {changes.items.filter((c) => c.status !== "same").length === 0 && <span className="small muted">{t("No differences.", t("No differences.", "Keine Unterschiede."))}</span>}
+                  {changes.items.filter((c) => c.status !== "same").length === 0 && <span className="small muted">{t("No differences.", "Keine Unterschiede.")}</span>}
                   {changes.items.filter((c) => c.status !== "same").map((c) => (
                     <button key={c.path} type="button" className="chip" onClick={() => void showDiff(c.path, v.number)}>{c.path} · {STATUS[c.status]}</button>
                   ))}

@@ -8,6 +8,7 @@
 | [Schnellstart](getting-started.md) | Quarterdeck mit Docker in wenigen Minuten starten |
 | [Einrichtungsassistent](setup-wizard.md) | Erster Start, Setup-Code, was der Assistent schreibt |
 | [Konfiguration](configuration.md) | Jeder Konfigurationsschlüssel (generiert) |
+| [Übersicht und Navigation](overview.md) | Startseite, Seitenleiste, ⌘K-Suche und -Befehle |
 | [Dein Konto](account.md) | Profil, Passwort, Passwort vergessen, Geräte, Löschen |
 | [Anmeldung](sign-in.md) | E-Mail und Passwort, OpenID Connect, GitHub, Sitzungen |
 | [Projekte und Bereiche](projects-and-areas.md) | Projekte, selbst angelegte Bereiche |

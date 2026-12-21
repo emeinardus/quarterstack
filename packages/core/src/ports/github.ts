@@ -30,6 +30,8 @@ export interface RemotePullRequest {
   headSha: string;
   url: string;
   assignees: string[];
+  /** Logins asked to review; absent is the same as nobody. */
+  requestedReviewers?: string[];
   labels: string[];
   createdAt: Date;
   updatedAt: Date;

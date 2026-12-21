@@ -8,6 +8,7 @@
 | [Getting started](getting-started.md) | Run Quarterdeck with Docker in a few minutes |
 | [Setup wizard](setup-wizard.md) | First start, setup code, what the wizard writes |
 | [Configuration](configuration.md) | Every configuration key (generated) |
+| [Overview and navigation](overview.md) | Start page, sidebar, ⌘K search and commands |
 | [Your account](account.md) | Profile, password, forgotten password, devices, deletion |
 | [Sign-in](sign-in.md) | E-mail and password, OpenID Connect, GitHub, sessions |
 | [Projects and areas](projects-and-areas.md) | Projects, user-defined areas |

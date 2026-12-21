@@ -161,18 +161,18 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
     else if (h.kind === "bookmark") pickTab("bookmarks");
     else if (h.kind === "inbox") pickTab("inbox");
     else if (h.kind === "skill") location.assign(`/skills?skill=${h.id}`);
-    else location.assign(h.kind === "project" ? "/projects" : "/");
+    else location.assign(h.kind === "project" ? "/projects" : "/tasks");
   };
 
   return (
     <div className="stack">
-      <h1>{t("Knowledge", t("Knowledge", "Wissen"))}</h1>
-      <input type="search" aria-label={t("Search everything", t("Search everything", "Alles durchsuchen"))} placeholder={t("Search everything …", t("Search everything …", "Alles durchsuchen …"))} value={q} onChange={(e) => setQ(e.target.value)} />
+      <h1>{t("Knowledge", "Wissen")}</h1>
+      <input type="search" aria-label={t("Search everything", "Alles durchsuchen")} placeholder={t("Search everything …", "Alles durchsuchen …")} value={q} onChange={(e) => setQ(e.target.value)} />
       {error && <div className="error" role="alert">{error}</div>}
 
       {hits && (
-        <div className="card" role="region" aria-label={t("Search results", t("Search results", "Suchergebnisse"))}>
-          {hits.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("Nothing found.", t("Nothing found.", "Nichts gefunden."))}</p>}
+        <div className="card" role="region" aria-label={t("Search results", "Suchergebnisse")}>
+          {hits.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("Nothing found.", "Nichts gefunden.")}</p>}
           {hits.map((h) => (
             <a key={`${h.kind}-${h.id}`} className="hit" href={h.kind === "note" ? `/knowledge?note=${h.id}` : "/knowledge"} onClick={(e) => goHit(e, h)}>
               <span className="row"><span className="chip">{KIND[h.kind]}</span><span>{h.title}</span></span>
@@ -182,7 +182,7 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         </div>
       )}
 
-      <div className="tabs" role="tablist" aria-label={t("Section", t("Section", "Bereich"))}>
+      <div className="tabs" role="tablist" aria-label={t("Section", "Bereich")}>
         {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => pickTab(id)}>
             {label}
@@ -198,10 +198,10 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         <div className="split">
           <div className={`stack${openNote ? " hide-narrow" : ""}`}>
             <div className="row">
-              <button type="button" className="btn" onClick={today}>{t("Today", t("Today", "Heute"))}</button>
+              <button type="button" className="btn" onClick={today}>{t("Today", "Heute")}</button>
               <form className="row" onSubmit={create} style={{ flex: 1, flexWrap: "nowrap" }}>
-                <input aria-label={t("New note", t("New note", "Neue Notiz"))} placeholder={t("New note …", t("New note …", "Neue Notiz …"))} value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
-                <button className="btn pri" type="submit" disabled={!title.trim()}>{t("Create", t("Create", "Anlegen"))}</button>
+                <input aria-label={t("New note", "Neue Notiz")} placeholder={t("New note …", "Neue Notiz …")} value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+                <button className="btn pri" type="submit" disabled={!title.trim()}>{t("Create", "Anlegen")}</button>
               </form>
             </div>
             {tags.length > 0 && (
@@ -217,7 +217,7 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
             </div>
             {!tag && dailies.length > 0 && (
               <>
-                <h2>{t("Daily notes", t("Daily notes", "Tagesnotizen"))}</h2>
+                <h2>{t("Daily notes", "Tagesnotizen")}</h2>
                 <div className="card">{dailies.map((n) => <NoteItem key={n.id} note={n} current={n.id === openId} projects={projects} onOpen={open} />)}</div>
               </>
             )}
@@ -311,28 +311,28 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onF
   return (
     <form className="stack card editor" onSubmit={save} onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "s" && (e.preventDefault(), save())}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <button type="button" className="btn show-narrow" onClick={onClose}>{t("← Back", t("← Back", "← Zurück"))}</button>
+        <button type="button" className="btn show-narrow" onClick={onClose}>{t("← Back", "← Zurück")}</button>
         <span className="small muted" role="status">{state === "saving" ? t("Saving …", "Speichert …") : dirty ? t("Not saved", "Nicht gespeichert") : t("Saved", "Gespeichert")}</span>
       </div>
-      <input aria-label={t("Title", t("Title", "Titel"))} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-      <select aria-label={t("Project", t("Project", "Projekt"))} value={draft.projectId} onChange={(e) => setDraft({ ...draft, projectId: e.target.value })}>
-        <option value="">{t("No project", t("No project", "Ohne Projekt"))}</option>
+      <input aria-label={t("Title", "Titel")} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+      <select aria-label={t("Project", "Projekt")} value={draft.projectId} onChange={(e) => setDraft({ ...draft, projectId: e.target.value })}>
+        <option value="">{t("No project", "Ohne Projekt")}</option>
         {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-      <div className="row" role="group" aria-label={t("View", t("View", "Ansicht"))}>
-        <button type="button" className={preview ? "btn" : "btn pri"} onClick={() => setPreview(false)}>{t("Write", t("Write", "Schreiben"))}</button>
-        <button type="button" className={preview ? "btn pri" : "btn"} onClick={() => setPreview(true)}>{t("Preview", t("Preview", "Vorschau"))}</button>
+      <div className="row" role="group" aria-label={t("View", "Ansicht")}>
+        <button type="button" className={preview ? "btn" : "btn pri"} onClick={() => setPreview(false)}>{t("Write", "Schreiben")}</button>
+        <button type="button" className={preview ? "btn pri" : "btn"} onClick={() => setPreview(true)}>{t("Preview", "Vorschau")}</button>
       </div>
-      {preview ? <Markdown source={draft.body} onWikilink={onFollow} onTag={onTag} /> : <textarea className="mono body" aria-label={t("Content (Markdown)", t("Content (Markdown)", "Inhalt (Markdown)"))} rows={14} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder={t("Markdown: # heading, **bold**, - list, `code`", t("Markdown: # heading, **bold**, - list, `code`", "Markdown: # Überschrift, **fett**, - Liste, `code`"))} />}
+      {preview ? <Markdown source={draft.body} onWikilink={onFollow} onTag={onTag} /> : <textarea className="mono body" aria-label={t("Content (Markdown)", "Inhalt (Markdown)")} rows={14} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder={t("Markdown: # heading, **bold**, - list, `code`", "Markdown: # Überschrift, **fett**, - Liste, `code`")} />}
       {error && <div className="error" role="alert">{error}</div>}
       {note.tags.length > 0 && (
-        <div className="chips" aria-label={t("Tags of this note", t("Tags of this note", "Tags dieser Notiz"))}>
+        <div className="chips" aria-label={t("Tags of this note", "Tags dieser Notiz")}>
           {note.tags.map((x) => <button key={x} type="button" className="chip" onClick={() => onTag(x)}>#{x}</button>)}
         </div>
       )}
       {links && links.outgoing.length > 0 && (
         <div>
-          <h2>{t("Links", t("Links", "Verweise"))}</h2>
+          <h2>{t("Links", "Verweise")}</h2>
           <div className="linklist">
             {links.outgoing.map((l) => (
               <button key={l.title} type="button" onClick={() => (l.noteId ? onOpen(l.noteId) : onFollow(l.title))}>
@@ -344,15 +344,15 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onF
       )}
       {links && links.backlinks.length > 0 && (
         <div>
-          <h2>{t("Links to this note", t("Links to this note", "Verweise auf diese Notiz"))}</h2>
+          <h2>{t("Links to this note", "Verweise auf diese Notiz")}</h2>
           <div className="linklist">
             {links.backlinks.map((l) => <button key={l.id} type="button" onClick={() => onOpen(l.id)}>{l.title}</button>)}
           </div>
         </div>
       )}
       <div className="row">
-        <button className="btn pri" type="submit" disabled={!dirty || !draft.title.trim() || state === "saving"}>{t("Save", t("Save", "Speichern"))}</button>
-        <button className="btn" type="button" onClick={remove}>{t("Delete", t("Delete", "Löschen"))}</button>
+        <button className="btn pri" type="submit" disabled={!dirty || !draft.title.trim() || state === "saving"}>{t("Save", "Speichern")}</button>
+        <button className="btn" type="button" onClick={remove}>{t("Delete", "Löschen")}</button>
       </div>
     </form>
   );

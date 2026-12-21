@@ -11,6 +11,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | SQLite und PostgreSQL | funktioniert |
 | Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
 | Konto: Profil, Sprache, Passwort ändern und zurücksetzen, angemeldete Geräte, Konto löschen | funktioniert |
+| Übersichtsseite, Seitenleiste, Befehlspalette (⌘K) | funktioniert |
 | Projekte und Bereiche (API und Web-App) | funktioniert |
 | Aufgaben, Markdown-Notizen, Suche über Projekte, Aufgaben und Notizen | funktioniert |
 | Inbox, Tagesnotizen, `[[Links]]` mit Rückverweisen, Tags, Lesezeichen, Teilen vom Handy (Second Brain); die Graph-Ansicht ist eine Liste von Links, keine Zeichnung | funktioniert |
@@ -36,7 +37,6 @@ Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden 
 Das gehört zum Plan für 1.0 und fehlt heute.
 
 - Benachrichtigungen und Digest in der Sprache des jeweiligen Kontos (sie nutzen `NOTIFICATION_LANGUAGE`).
-- Übersicht/Dashboard (Startseite ist die Aufgabenliste), Command Palette, vollständige Seitenleiste.
 - Anlegen einer GitHub App (nur die klassische OAuth-App, die Zugriff auf alle privaten Repositories gibt).
 - Schritte für E-Mail und Claude im Assistenten, Verbindungstests und Secret-Rotation in den Einstellungen.
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.

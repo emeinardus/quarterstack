@@ -37,6 +37,7 @@ interface ApiPull {
   head: { ref: string; sha: string };
   base: { ref: string };
   assignees?: { login: string }[];
+  requested_reviewers?: { login: string }[] | null;
   labels?: { name: string }[];
   created_at: string;
   updated_at: string;
@@ -173,6 +174,7 @@ export function toPull(p: ApiPull): RemotePullRequest {
     headSha: p.head.sha,
     url: p.html_url,
     assignees: (p.assignees ?? []).map((a) => a.login),
+    requestedReviewers: (p.requested_reviewers ?? []).map((a) => a.login),
     labels: (p.labels ?? []).map((l) => l.name),
     createdAt: new Date(p.created_at),
     updatedAt: new Date(p.updated_at),

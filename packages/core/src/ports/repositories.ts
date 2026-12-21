@@ -98,6 +98,21 @@ export interface TaskRepository {
   findByGitHubIssue(owner: UserId, ref: string): Promise<Task | null>;
 }
 
+export interface TaskCounts {
+  open: number;
+  dueToday: number;
+  overdue: number;
+}
+
+/** Targeted reads for the overview page. Everything comes from the local database. */
+export interface DashboardRepository {
+  taskCounts(owner: UserId, today: string, projectId?: ProjectId): Promise<TaskCounts>;
+  /** Open tasks due today or earlier, most overdue first. */
+  dueTasks(owner: UserId, today: string, limit: number, projectId?: ProjectId): Promise<Task[]>;
+  recentTasks(owner: UserId, limit: number, projectId?: ProjectId): Promise<Task[]>;
+  recentNotes(owner: UserId, limit: number, projectId?: ProjectId): Promise<{ id: string; title: string; projectId: ProjectId | null; createdAt: Date; updatedAt: Date }[]>;
+}
+
 export interface NoteFilter {
   projectId?: ProjectId;
   /** Lower-case tag without the #. */

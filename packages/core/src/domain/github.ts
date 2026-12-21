@@ -66,6 +66,7 @@ export interface PullRequest {
   headSha: string;
   url: string;
   assignees: string[];
+  requestedReviewers?: string[];
   labels: string[];
   createdAt: Date;
   updatedAt: Date;

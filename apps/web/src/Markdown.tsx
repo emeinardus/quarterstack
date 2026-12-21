@@ -27,7 +27,7 @@ function inline(nodes: Inline[], a: MarkdownActions): ReactNode {
 /** Renders note Markdown without ever inserting HTML. */
 export function Markdown({ source, ...actions }: { source: string } & MarkdownActions) {
   const blocks = parseMarkdown(source);
-  if (blocks.length === 0) return <p className="muted">{t("Nothing written yet.", t("Nothing written yet.", "Noch nichts geschrieben."))}</p>;
+  if (blocks.length === 0) return <p className="muted">{t("Nothing written yet.", "Noch nichts geschrieben.")}</p>;
   return (
     <div className="md">
       {blocks.map((b, i) => {

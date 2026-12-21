@@ -182,6 +182,7 @@ export interface GitHubPullRequestsTable {
   head_sha: string;
   url: string;
   assignees: string;
+  requested_reviewers: string;
   labels: string;
   created_at: Timestamp;
   updated_at: Timestamp;

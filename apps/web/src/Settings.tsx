@@ -115,14 +115,14 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
     }
   }
 
-  if (!data) return <div className="stack"><h1>{t("Settings", t("Settings", "Einstellungen"))}</h1>{error ? <div className="error" role="alert">{error}</div> : <p className="muted">{t("Loading …", t("Loading …", "Lädt …"))}</p>}</div>;
+  if (!data) return <div className="stack"><h1>{t("Settings", "Einstellungen")}</h1>{error ? <div className="error" role="alert">{error}</div> : <p className="muted">{t("Loading …", "Lädt …")}</p>}</div>;
 
   const q = filter.trim().toLowerCase();
   const visible = data.items.filter((i) => i.state !== "planned" && (q === "" || i.key.toLowerCase().includes(q) || i.description[lang].toLowerCase().includes(q)));
 
   return (
     <div className="stack">
-      <h1>{t("Settings", t("Settings", "Einstellungen"))}</h1>
+      <h1>{t("Settings", "Einstellungen")}</h1>
       <p className="muted" style={{ margin: 0 }}>
         {t("Credentials and switches of this instance. You can replace or remove secret values, but never see them. Changes are written to the configuration file and apply after a restart.", "Zugänge und Schalter dieser Instanz. Geheime Werte kannst du ersetzen oder entfernen, aber nie ansehen. Änderungen stehen in der Konfigurationsdatei und gelten nach einem Neustart.")}
       </p>
@@ -130,8 +130,8 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
       {!data.writable && <div className="card editor" role="status">{WHY[data.reason ?? "file"]}</div>}
       {(data.restartPending || saved) && (
         <div className="card editor stack" role="status">
-          <strong>{t("Restart needed", t("Restart needed", "Neustart nötig"))}</strong>
-          <span className="small muted">{t("Saved changes apply only after Quarterdeck is restarted.", t("Saved changes apply only after Quarterdeck is restarted.", "Gespeicherte Änderungen gelten erst, wenn Quarterdeck neu gestartet wurde."))}</span>
+          <strong>{t("Restart needed", "Neustart nötig")}</strong>
+          <span className="small muted">{t("Saved changes apply only after Quarterdeck is restarted.", "Gespeicherte Änderungen gelten erst, wenn Quarterdeck neu gestartet wurde.")}</span>
           {data.canRestart ? (
             <div><button className="btn pri" type="button" disabled={restarting} onClick={() => void restart()}>{restarting ? t("Restarting …", "Startet neu …") : t("Restart now", "Jetzt neu starten")}</button></div>
           ) : (
@@ -139,7 +139,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
           )}
         </div>
       )}
-      <input aria-label={t("Filter settings", t("Filter settings", "Einstellungen filtern"))} placeholder={t("Search key or description", t("Search key or description", "Schlüssel oder Beschreibung suchen"))} value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <input aria-label={t("Filter settings", "Einstellungen filtern")} placeholder={t("Search key or description", "Schlüssel oder Beschreibung suchen")} value={filter} onChange={(e) => setFilter(e.target.value)} />
       {data.groups.map((g) => {
         const items = visible.filter((i) => i.group === g.id);
         if (items.length === 0) return null;
@@ -151,10 +151,10 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
                 <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
                   <span className="mono" style={{ wordBreak: "break-all" }}>{i.key}</span>
                   <span className="row" style={{ gap: 6 }}>
-                    {i.secret && <span className="chip">{t("secret", t("secret", "geheim"))}</span>}
-                    {i.state === "locked" && <span className="chip">{t("locked", t("locked", "gesperrt"))}</span>}
-                    {i.state === "platform" && <span className="chip">{t("from the platform", t("from the platform", "von der Plattform"))}</span>}
-                    {i.pendingRestart && <span className="chip">{t("Restart needed", t("Restart needed", "Neustart nötig"))}</span>}
+                    {i.secret && <span className="chip">{t("secret", "geheim")}</span>}
+                    {i.state === "locked" && <span className="chip">{t("locked", "gesperrt")}</span>}
+                    {i.state === "platform" && <span className="chip">{t("from the platform", "von der Plattform")}</span>}
+                    {i.pendingRestart && <span className="chip">{t("Restart needed", "Neustart nötig")}</span>}
                   </span>
                 </div>
                 <div className="small muted">{i.description[lang]}</div>
@@ -197,7 +197,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
                 {(i.state !== "editable" || !data.writable) && (
                   <div className="small">{i.secret ? (i.isSet ? t("set", "gesetzt") : t("not set", "nicht gesetzt")) : i.value ?? t("not set", "nicht gesetzt")}</div>
                 )}
-                {i.state === "locked" && <div className="small muted">{t("Not changed here: a wrong value locks you out or makes stored tokens unreadable. See the configuration documentation.", t("Not changed here: a wrong value locks you out or makes stored tokens unreadable. See the configuration documentation.", "Wird hier nicht geändert: Ein falscher Wert sperrt dich aus oder macht gespeicherte Tokens unlesbar. Siehe Dokumentation zur Konfiguration."))}</div>}
+                {i.state === "locked" && <div className="small muted">{t("Not changed here: a wrong value locks you out or makes stored tokens unreadable. See the configuration documentation.", "Wird hier nicht geändert: Ein falscher Wert sperrt dich aus oder macht gespeicherte Tokens unlesbar. Siehe Dokumentation zur Konfiguration.")}</div>}
               </div>
             ))}
           </details>
@@ -207,14 +207,14 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
         <div className="card editor row savebar" style={{ justifyContent: "space-between" }}>
           <span className="small">{count === 0 ? t("No changes", "Keine Änderungen") : t(`${count} change${count === 1 ? "" : "s"}`, `${count} Änderung${count === 1 ? "" : "en"}`)}</span>
           <span className="row" style={{ gap: 8 }}>
-            {count > 0 && <button className="btn" type="button" onClick={() => { setDrafts({}); setCleared(new Set()); }}>{t("Discard", t("Discard", "Verwerfen"))}</button>}
-            <button className="btn pri" type="button" disabled={busy || count === 0} onClick={() => void save()}>{t("Save", t("Save", "Speichern"))}</button>
+            {count > 0 && <button className="btn" type="button" onClick={() => { setDrafts({}); setCleared(new Set()); }}>{t("Discard", "Verwerfen")}</button>}
+            <button className="btn pri" type="button" disabled={busy || count === 0} onClick={() => void save()}>{t("Save", "Speichern")}</button>
           </span>
         </div>
       )}
       <div className="card">
-        <div style={{ padding: "14px 16px" }}><strong>{t("History", t("History", "Verlauf"))}</strong> <span className="small muted">{t("(keys only, never values)", "(nur Schlüssel, nie Werte)")}</span></div>
-        {data.history.length === 0 && <p className="muted" style={{ padding: "0 16px 16px", margin: 0 }}>{t("No changes through this page yet.", t("No changes through this page yet.", "Noch keine Änderungen über diese Seite."))}</p>}
+        <div style={{ padding: "14px 16px" }}><strong>{t("History", "Verlauf")}</strong> <span className="small muted">{t("(keys only, never values)", "(nur Schlüssel, nie Werte)")}</span></div>
+        {data.history.length === 0 && <p className="muted" style={{ padding: "0 16px 16px", margin: 0 }}>{t("No changes through this page yet.", "Noch keine Änderungen über diese Seite.")}</p>}
         {data.history.map((h, n) => (
           <div key={n} className="item small">
             <span className="mono">{h.key}</span> · {h.action === "set" ? t("set", "gesetzt") : t("removed", "entfernt")} · {formatTimestamp(h.at)}{h.by ? ` · ${h.by}` : ""}

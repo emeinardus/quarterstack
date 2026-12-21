@@ -43,21 +43,21 @@ export function Bookmarks({ apiUrl, onChanged }: { apiUrl: string; onChanged: ()
   return (
     <div className="stack">
       <form className="row" onSubmit={add} style={{ flexWrap: "nowrap" }}>
-        <input type="url" inputMode="url" aria-label={t("Address", t("Address", "Adresse"))} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+        <input type="url" inputMode="url" aria-label={t("Address", "Adresse")} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
         <button className="btn pri" type="submit" disabled={!url.trim() || busy === "new"}>{busy === "new" ? t("Reading …", "Liest …") : t("Save", "Speichern")}</button>
       </form>
       {error && <div className="error" role="alert">{error}</div>}
 
       <div className="card">
-        {items.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("No bookmarks yet.", t("No bookmarks yet.", "Noch keine Lesezeichen."))}</p>}
+        {items.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("No bookmarks yet.", "Noch keine Lesezeichen.")}</p>}
         {items.map((b) =>
           editing?.id === b.id ? (
             <form key={b.id} className="item" onSubmit={(e) => { e.preventDefault(); void run(b.id, async () => { await api(apiUrl, `/v1/bookmarks/${b.id}`, { method: "PATCH", json: { title: editing.title, description: editing.description || null } }); setEditing(null); }); }}>
-              <input aria-label={t("Title", t("Title", "Titel"))} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-              <textarea aria-label={t("Description", t("Description", "Beschreibung"))} rows={3} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+              <input aria-label={t("Title", "Titel")} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+              <textarea aria-label={t("Description", "Beschreibung")} rows={3} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
               <div className="row">
-                <button className="btn pri" type="submit" disabled={!editing.title.trim()}>{t("Save", t("Save", "Speichern"))}</button>
-                <button className="btn" type="button" onClick={() => setEditing(null)}>{t("Cancel", t("Cancel", "Abbrechen"))}</button>
+                <button className="btn pri" type="submit" disabled={!editing.title.trim()}>{t("Save", "Speichern")}</button>
+                <button className="btn" type="button" onClick={() => setEditing(null)}>{t("Cancel", "Abbrechen")}</button>
               </div>
             </form>
           ) : (
@@ -67,9 +67,9 @@ export function Bookmarks({ apiUrl, onChanged }: { apiUrl: string; onChanged: ()
               <span className="small muted" style={{ overflowWrap: "anywhere" }}>{b.url}</span>
               {b.fetchError && <span className="small error">{t("Page not read:", "Seite nicht gelesen:")} {b.fetchError}</span>}
               <div className="row">
-                <button className="btn" type="button" onClick={() => setEditing({ id: b.id, title: b.title, description: b.description ?? "" })}>{t("Edit", t("Edit", "Bearbeiten"))}</button>
+                <button className="btn" type="button" onClick={() => setEditing({ id: b.id, title: b.title, description: b.description ?? "" })}>{t("Edit", "Bearbeiten")}</button>
                 <button className="btn" type="button" disabled={busy === b.id} onClick={() => run(b.id, () => api(apiUrl, `/v1/bookmarks/${b.id}/refresh`, { method: "POST" }))}>{busy === b.id ? t("Reading …", "Liest …") : t("Read again", "Neu lesen")}</button>
-                <button className="btn" type="button" onClick={() => window.confirm(t("Delete this bookmark?", "Lesezeichen löschen?")) && run(b.id, () => api(apiUrl, `/v1/bookmarks/${b.id}`, { method: "DELETE" }))}>{t("Delete", t("Delete", "Löschen"))}</button>
+                <button className="btn" type="button" onClick={() => window.confirm(t("Delete this bookmark?", "Lesezeichen löschen?")) && run(b.id, () => api(apiUrl, `/v1/bookmarks/${b.id}`, { method: "DELETE" }))}>{t("Delete", "Löschen")}</button>
               </div>
             </div>
           ),

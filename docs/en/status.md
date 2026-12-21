@@ -11,6 +11,7 @@ Quarterdeck is in early development. This page lists what works today.
 | SQLite and PostgreSQL | works |
 | Sign-in: e-mail and password, OpenID Connect, GitHub; sessions; CSRF protection | works |
 | Account: profile, language, password change and reset, signed-in devices, delete account | works |
+| Overview page, sidebar, command palette (⌘K) | works |
 | Projects and areas (API and web app) | works |
 | Tasks, Markdown notes, search over projects, tasks and notes | works |
 | Inbox, daily notes, `[[links]]` with backlinks, tags, bookmarks, share from the phone (second brain); the graph view is a list of links, not a drawing | works |
@@ -36,7 +37,6 @@ Keys marked *planned* in the [configuration](configuration.md) are validated alr
 These are part of the plan for 1.0 and are missing today.
 
 - Notifications and the daily digest in each account's language (they use `NOTIFICATION_LANGUAGE`).
-- Dashboard (the start page is the task list), command palette, full sidebar.
 - GitHub App sign-up (only a classic OAuth app, which grants access to all private repositories).
 - E-mail and Claude steps in the wizard, connection tests and secret rotation in the settings.
 - A stable release: images and the setup wizard are published as `edge` builds only.

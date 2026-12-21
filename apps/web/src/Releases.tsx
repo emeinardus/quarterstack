@@ -75,16 +75,16 @@ export function Releases({ apiUrl }: { apiUrl: string }) {
     <div className="stack">
       <h1 style={{ margin: 0 }}>Releases</h1>
       {error && <div className="error" role="alert">{error}</div>}
-      {repos && repos.filter((r) => !r.archived).length === 0 && <p className="muted">{t("No repositories chosen yet. Connect GitHub and choose repositories under “GitHub”.", t("No repositories chosen yet. Connect GitHub and choose repositories under “GitHub”.", "Noch keine Repositories ausgewählt. Verbinde GitHub und wähle Repositories unter „GitHub“."))}</p>}
+      {repos && repos.filter((r) => !r.archived).length === 0 && <p className="muted">{t("No repositories chosen yet. Connect GitHub and choose repositories under “GitHub”.", "Noch keine Repositories ausgewählt. Verbinde GitHub und wähle Repositories unter „GitHub“.")}</p>}
       {repos && repos.length > 0 && (
         <div className="row">
           {orgs.length > 1 && (
             <select aria-label={t("Organisation", "Organisation")} value={org} onChange={(e) => setOrg(e.target.value)}>
-              <option value="">{t("All accounts", t("All accounts", "Alle Konten"))}</option>
+              <option value="">{t("All accounts", "Alle Konten")}</option>
               {orgs.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
           )}
-          <button type="button" className="chip" aria-pressed={onlyNew} onClick={() => setOnlyNew(!onlyNew)}>{t("Only with new commits", t("Only with new commits", "Nur mit neuen Commits"))}</button>
+          <button type="button" className="chip" aria-pressed={onlyNew} onClick={() => setOnlyNew(!onlyNew)}>{t("Only with new commits", "Nur mit neuen Commits")}</button>
         </div>
       )}
       {shown.map((r) => (
@@ -120,7 +120,7 @@ function RepoCard({ apiUrl, repo, status, open, onToggle, reload }: { apiUrl: st
       <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
         <div style={{ minWidth: 0 }}>
           <strong style={{ overflowWrap: "anywhere" }}>{repo.fullName}</strong>
-          {repo.private && <span className="chip" style={{ marginLeft: 8 }}>{t("private", t("private", "privat"))}</span>}
+          {repo.private && <span className="chip" style={{ marginLeft: 8 }}>{t("private", "privat")}</span>}
           <div className="small muted">
             {!status && t("Loading …", "Lädt …")}
             {failed && !s && t("not readable", "nicht lesbar")}
@@ -140,10 +140,10 @@ function RepoCard({ apiUrl, repo, status, open, onToggle, reload }: { apiUrl: st
           {t("Suggestion:", "Vorschlag:")} <strong>{s.suggestion.version}</strong> <span className="muted">({BUMP[s.suggestion.bump]}{s.suggestion.counts.minor + s.suggestion.counts.major + s.suggestion.counts.patch > 0 ? `: ${s.suggestion.counts.major} breaking, ${s.suggestion.counts.minor} feat, ${s.suggestion.counts.patch} ${t("other", "sonstige")}` : ""})</span>
         </div>
       )}
-      {s && s.suggestion.reason === "tag_not_a_version" && <div className="small muted">{t("The last tag is not a version number, enter the new version yourself.", t("The last tag is not a version number, enter the new version yourself.", "Der letzte Tag ist keine Versionsnummer, trage die neue Version selbst ein."))}</div>}
+      {s && s.suggestion.reason === "tag_not_a_version" && <div className="small muted">{t("The last tag is not a version number, enter the new version yourself.", "Der letzte Tag ist keine Versionsnummer, trage die neue Version selbst ein.")}</div>}
       {s && s.drafts.length > 0 && (
         <div className="stack" style={{ gap: 6 }}>
-          <div className="small muted">{t("Drafts", t("Drafts", "Entwürfe"))}</div>
+          <div className="small muted">{t("Drafts", "Entwürfe")}</div>
           {s.drafts.map((d) => (
             <div key={d.id} className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
               <a href={d.url} target="_blank" rel="noreferrer" style={{ overflowWrap: "anywhere" }}>{d.name ?? d.tagName} <span className="muted">({d.tagName})</span></a>
@@ -160,7 +160,7 @@ function RepoCard({ apiUrl, repo, status, open, onToggle, reload }: { apiUrl: st
       {s && open && <ReleaseForm apiUrl={apiUrl} repo={repo} status={s} onDone={async (msg) => { setMessage(msg); onToggle(); await reload(); }} />}
       {s && s.commits.length > 0 && !open && (
         <details>
-          <summary className="small muted">{t("Commits since the last release", t("Commits since the last release", "Commits seit dem letzten Release"))}</summary>
+          <summary className="small muted">{t("Commits since the last release", "Commits seit dem letzten Release")}</summary>
           <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
             {s.commits.slice(0, 15).map((c) => <li key={c.sha}><code>{c.sha}</code> {c.subject}</li>)}
           </ul>
@@ -168,7 +168,7 @@ function RepoCard({ apiUrl, repo, status, open, onToggle, reload }: { apiUrl: st
       )}
       {s && s.recent.length > 0 && !open && (
         <details>
-          <summary className="small muted">{t("Recent releases", t("Recent releases", "Letzte Releases"))}</summary>
+          <summary className="small muted">{t("Recent releases", "Letzte Releases")}</summary>
           <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
             {s.recent.map((r) => <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer">{r.tagName}</a> <span className="muted">{day(r.publishedAt)}{r.prerelease ? t(" · pre-release", " · Vorabversion") : ""}</span></li>)}
           </ul>
@@ -221,19 +221,19 @@ function ReleaseForm({ apiUrl, repo, status, onDone }: { apiUrl: string; repo: T
     <form className="stack" onSubmit={(e) => void submit(e, true)}>
       {error && <div className="error" role="alert">{error}</div>}
       <div className="field">
-        <label htmlFor={`tag-${repo.id}`}>{t("Tag / version", t("Tag / version", "Tag / Version"))}</label>
+        <label htmlFor={`tag-${repo.id}`}>{t("Tag / version", "Tag / Version")}</label>
         <input id={`tag-${repo.id}`} value={tag} onChange={(e) => setTag(e.target.value)} placeholder="v1.2.0" required maxLength={100} autoCapitalize="off" autoCorrect="off" />
       </div>
       <div className="field">
-        <label htmlFor={`target-${repo.id}`}>{t("Target branch", t("Target branch", "Ziel-Branch"))}</label>
+        <label htmlFor={`target-${repo.id}`}>{t("Target branch", "Ziel-Branch")}</label>
         <input id={`target-${repo.id}`} value={target} onChange={(e) => setTarget(e.target.value)} required maxLength={200} autoCapitalize="off" autoCorrect="off" />
       </div>
       <div className="field">
-        <label htmlFor={`title-${repo.id}`}>{t("Title (empty = tag)", t("Title (empty = tag)", "Titel (leer = Tag)"))}</label>
+        <label htmlFor={`title-${repo.id}`}>{t("Title (empty = tag)", "Titel (leer = Tag)")}</label>
         <input id={`title-${repo.id}`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
       </div>
       <div className="field">
-        <label htmlFor={`body-${repo.id}`}>{t("Release notes", t("Release notes", "Release Notes"))}</label>
+        <label htmlFor={`body-${repo.id}`}>{t("Release notes", "Release Notes")}</label>
         <textarea id={`body-${repo.id}`} className="body" style={{ minHeight: 160 }} value={body} onChange={(e) => setBody(e.target.value)} />
         <div className="row">
           <button type="button" className="btn" disabled={!tag || busy !== null} onClick={() => void notes()}>{busy === "notes" ? t("Generating …", "Erzeugt …") : t("Generate notes from GitHub", "Notes von GitHub erzeugen")}</button>
@@ -245,7 +245,7 @@ function ReleaseForm({ apiUrl, repo, status, onDone }: { apiUrl: string; repo: T
         <button type="submit" className="btn" disabled={!tag || busy !== null}>{busy === "draft" ? t("Saving …", "Speichert …") : t("Save as draft", "Als Entwurf speichern")}</button>
         <button type="button" className="btn pri" disabled={!tag || busy !== null} onClick={(e) => void submit(e, false)}>{busy === "publish" ? t("Publishing …", "Veröffentlicht …") : t("Publish", "Veröffentlichen")}</button>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{t("Nothing happens on GitHub until you press one of the two buttons.", t("Nothing happens on GitHub until you press one of the two buttons.", "Es passiert nichts auf GitHub, bevor du einen der beiden Knöpfe drückst."))}</p>
+      <p className="small muted" style={{ margin: 0 }}>{t("Nothing happens on GitHub until you press one of the two buttons.", "Es passiert nichts auf GitHub, bevor du einen der beiden Knöpfe drückst.")}</p>
     </form>
   );
 }
