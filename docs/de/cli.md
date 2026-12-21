@@ -21,3 +21,5 @@
 | `qd --version` | Gibt die Version aus. |
 
 In Docker: `docker compose run --rm quarterdeck qd config check --connect`.
+
+Die Einzeldatei `qd.cjs` enthält den SQLite-Treiber nicht. Für Datenbankbefehle auf einer SQLite-Datei führe im Ordner von `qd.cjs` `npm install better-sqlite3` aus oder nutze `qd` im Docker-Image. PostgreSQL funktioniert direkt.
