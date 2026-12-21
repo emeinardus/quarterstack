@@ -3,7 +3,7 @@ import { formatTimestamp, safeHref } from "../src/api";
 
 describe("formatTimestamp and safeHref", () => {
   it("formats in the given time zone", () => {
-    expect(formatTimestamp("2026-12-21T09:30:00Z", "Europe/Berlin")).toBe("21.12.2026, 10:30");
+    expect(formatTimestamp("2026-12-21T09:30:00Z", "Europe/Berlin")).toBe("21 Dec 2026, 10:30");
     expect(formatTimestamp("nonsense")).toBe("nonsense");
   });
   it("only follows web addresses", () => {

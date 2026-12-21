@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type ReviewCandidate, type ReviewFinding, type ReviewRule, type ReviewRunView, type RunnerOverview, type SkillSummary } from "./api";
+import { t } from "./i18n";
 
 const STEPS: Record<string, string> = {
-  queued: "wartet",
-  reading: "liest die Änderungen",
-  fetching: "holt den Code",
-  reviewing: "Claude prüft",
-  waiting_limit: "wartet auf das Claude-Limit",
+  queued: t("waiting", "wartet"),
+  reading: t("reading the changes", "liest die Änderungen"),
+  fetching: t("fetching the code", "holt den Code"),
+  reviewing: t("Claude is reviewing", "Claude prüft"),
+  waiting_limit: t("waiting for the Claude limit", "wartet auf das Claude-Limit"),
 };
-const STATUS: Record<string, string> = { queued: "wartet", running: "läuft", done: "fertig", failed: "fehlgeschlagen", posting: "wird gepostet", posted: "gepostet" };
-const SEVERITY: Record<ReviewFinding["severity"], string> = { blocker: "Blocker", hint: "Hinweis", nit: "Kleinigkeit" };
+const STATUS: Record<string, string> = { queued: t("waiting", "wartet"), running: t("running", "läuft"), done: t("done", "fertig"), failed: t("failed", "fehlgeschlagen"), posting: t("posting", "wird gepostet"), posted: t("posted", "gepostet") };
+const SEVERITY: Record<ReviewFinding["severity"], string> = { blocker: "Blocker", hint: t("Hint", "Hinweis"), nit: t("Nit", "Kleinigkeit") };
 const ACTIVE = (r: ReviewRunView | null) => !!r && (r.status === "queued" || r.status === "running" || r.status === "posting");
 const short = (sha: string) => sha.slice(0, 7);
 
 function markdown(run: ReviewRunView): string {
   const r = run.report;
   if (!r) return "";
-  const lines = [`# Review von ${run.repoFullName}#${run.pullNumber} (${short(run.headSha)})`, "", r.summary];
+  const lines = [t(`# Review of ${run.repoFullName}#${run.pullNumber} (${short(run.headSha)})`, `# Review von ${run.repoFullName}#${run.pullNumber} (${short(run.headSha)})`), "", r.summary];
   for (const f of r.findings) lines.push("", `## ${SEVERITY[f.severity]}${f.title ? `: ${f.title}` : ""}${f.path ? ` (${f.path}${f.line ? `:${f.line}` : ""})` : ""}`, "", f.text);
   return lines.join("\n") + "\n";
 }
@@ -48,8 +49,8 @@ export function Reviews({ apiUrl }: { apiUrl: string }) {
   const busy = (candidates ?? []).some((c) => ACTIVE(c.lastRun));
   useEffect(() => {
     if (!busy) return;
-    const t = setInterval(() => void load(), 3000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => void load(), 3000);
+    return () => clearInterval(timer);
   }, [busy, load]);
 
   return (
@@ -58,8 +59,8 @@ export function Reviews({ apiUrl }: { apiUrl: string }) {
       {error && <div className="error" role="alert">{error}</div>}
       {runner && <RunnerNote runner={runner} />}
       <div className="row" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "pulls"} className="chip" aria-pressed={tab === "pulls"} onClick={() => setTab("pulls")}>Pull Requests</button>
-        <button type="button" role="tab" aria-selected={tab === "rules"} className="chip" aria-pressed={tab === "rules"} onClick={() => setTab("rules")}>Regeln</button>
+        <button type="button" role="tab" aria-selected={tab === "pulls"} className="chip" aria-pressed={tab === "pulls"} onClick={() => setTab("pulls")}>{t("Pull requests", t("Pull requests", "Pull Requests"))}</button>
+        <button type="button" role="tab" aria-selected={tab === "rules"} className="chip" aria-pressed={tab === "rules"} onClick={() => setTab("rules")}>{t("Rules", t("Rules", "Regeln"))}</button>
       </div>
       {tab === "pulls" && <Pulls apiUrl={apiUrl} candidates={candidates} runner={runner} reload={load} />}
       {tab === "rules" && <Rules apiUrl={apiUrl} />}
@@ -68,23 +69,23 @@ export function Reviews({ apiUrl }: { apiUrl: string }) {
 }
 
 function RunnerNote({ runner }: { runner: RunnerOverview }) {
-  if (runner.kind === "off") return <div className="card editor small">Reviews sind ausgeschaltet. Setze <code>REVIEW_RUNNER</code> auf <code>docker</code> (empfohlen) oder <code>local</code> und trage dein <code>CLAUDE_CODE_OAUTH_TOKEN</code> ein, siehe Dokumentation „Claude-Reviews“.</div>;
+  if (runner.kind === "off") return <div className="card editor small">{t("Reviews are turned off. Set", "Reviews sind ausgeschaltet. Setze")} <code>REVIEW_RUNNER</code> {t("to", "auf")} <code>docker</code> {t("(recommended) or", "(empfohlen) oder")} <code>local</code> {t("and enter your", "und trage dein")} <code>CLAUDE_CODE_OAUTH_TOKEN</code>{t(", see the documentation “Claude reviews”.", " ein, siehe Dokumentation „Claude-Reviews“.")}</div>;
   return (
     <div className="card editor small stack" style={{ gap: 4 }}>
       <div>
-        <span className={`chip ${runner.ready ? "ok" : ""}`}>{runner.ready ? "Runner bereit" : "Runner nicht bereit"}</span> <span className="muted">{runner.kind === "docker" ? "Docker" : "lokal"}{runner.version ? ` ${runner.version}` : ""}</span>
+        <span className={`chip ${runner.ready ? "ok" : ""}`}>{runner.ready ? t("Runner ready", "Runner bereit") : t("Runner not ready", "Runner nicht bereit")}</span> <span className="muted">{runner.kind === "docker" ? "Docker" : t("local", "lokal")}{runner.version ? ` ${runner.version}` : ""}</span>
       </div>
       {!runner.ready && <div className="error" role="alert">{runner.detail}</div>}
-      {runner.pausedUntil && <div role="status">Das Claude-Limit ist erreicht. Wartende Reviews laufen ab {formatTimestamp(runner.pausedUntil)} von selbst weiter.</div>}
-      {(runner.running > 0 || runner.queued > 0) && <div className="muted">{runner.running} läuft, {runner.queued} wartet</div>}
+      {runner.pausedUntil && <div role="status">{t(`The Claude limit is reached. Waiting reviews continue on their own from ${formatTimestamp(runner.pausedUntil)}.`, `Das Claude-Limit ist erreicht. Wartende Reviews laufen ab ${formatTimestamp(runner.pausedUntil)} von selbst weiter.`)}</div>}
+      {(runner.running > 0 || runner.queued > 0) && <div className="muted">{runner.running} {t("running", "läuft")}, {runner.queued} {t("waiting", "wartet")}</div>}
     </div>
   );
 }
 
 function Pulls({ apiUrl, candidates, runner, reload }: { apiUrl: string; candidates: ReviewCandidate[] | null; runner: RunnerOverview | null; reload: () => Promise<void> }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!candidates) return <p className="muted">Lädt …</p>;
-  if (candidates.length === 0) return <p className="muted">Keine offenen Pull Requests. Wähle Repositories unter „GitHub“ und lade sie neu.</p>;
+  if (!candidates) return <p className="muted">{t("Loading …", t("Loading …", "Lädt …"))}</p>;
+  if (candidates.length === 0) return <p className="muted">{t("No open pull requests. Choose repositories under “GitHub” and reload them.", t("No open pull requests. Choose repositories under “GitHub” and reload them.", "Keine offenen Pull Requests. Wähle Repositories unter „GitHub“ und lade sie neu."))}</p>;
   return (
     <div className="stack">
       {candidates.map((c) => (
@@ -116,26 +117,26 @@ function PullCard({ apiUrl, c, canStart, open, onToggle, reload }: { apiUrl: str
     }
   }
 
-  const label = ACTIVE(run) && current ? "läuft …" : run?.status === "failed" && current ? "Noch einmal" : current && run ? "Erneut prüfen" : c.outdated ? "Neuen Stand prüfen" : "Review starten";
+  const label = ACTIVE(run) && current ? t("running …", "läuft …") : run?.status === "failed" && current ? t("Try again", "Noch einmal") : current && run ? t("Review again", "Erneut prüfen") : c.outdated ? t("Review new state", "Neuen Stand prüfen") : t("Start review", "Review starten");
   return (
     <div className="card editor stack">
       <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
         <div style={{ minWidth: 0 }}>
           <a href={c.url} target="_blank" rel="noreferrer" style={{ overflowWrap: "anywhere" }}><strong>{c.repoFullName}#{c.number}</strong> {c.title}</a>
           <div className="small muted">
-            {c.author ?? "unbekannt"} · {c.headRef} → {c.baseRef}{c.draft ? " · Entwurf" : ""}
+            {c.author ?? t("unknown", "unbekannt")} · {c.headRef} → {c.baseRef}{c.draft ? t(" · draft", " · Entwurf") : ""}
           </div>
         </div>
         {run && <span className={`chip ${run.status === "failed" ? "" : "ok"}`} style={{ flexShrink: 0 }}>{STATUS[run.status]}</span>}
       </div>
-      <div className="small muted">{c.rule ? `Regel: ${c.rule.name}${c.rule.autoPost ? " (postet selbst)" : ""}` : "Keine Regel passt, Standard-Skill, nichts wird automatisch gepostet"}</div>
+      <div className="small muted">{c.rule ? `${t("Rule", "Regel")}: ${c.rule.name}${c.rule.autoPost ? t(" (posts on its own)", " (postet selbst)") : ""}` : t("No rule matches: default skill, nothing is posted automatically", "Keine Regel passt, Standard-Skill, nichts wird automatisch gepostet")}</div>
       {run && ACTIVE(run) && <div className="small" role="status">{STEPS[run.step ?? "queued"] ?? run.step}</div>}
       {run?.status === "failed" && run.error && <div className="error" role="alert">{run.error}</div>}
-      {c.outdated && run && <div className="small muted">Es gibt neue Commits: die letzte Review betrifft {short(run.headSha)}, der Pull Request steht bei {short(c.headSha)}.</div>}
+      {c.outdated && run && <div className="small muted">{t(`There are new commits: the last review is about ${short(run.headSha)}, the pull request is at ${short(c.headSha)}.`, `Es gibt neue Commits: die letzte Review betrifft ${short(run.headSha)}, der Pull Request steht bei ${short(c.headSha)}.`)}</div>}
       {error && <div className="error" role="alert">{error}</div>}
       <div className="row">
-        <button type="button" className="btn pri" disabled={!canStart || busy || (ACTIVE(run) && current)} onClick={() => void start()}>{busy ? "Startet …" : label}</button>
-        {run?.report && <button type="button" className="btn" onClick={onToggle}>{open ? "Review schließen" : "Review ansehen"}</button>}
+        <button type="button" className="btn pri" disabled={!canStart || busy || (ACTIVE(run) && current)} onClick={() => void start()}>{busy ? t("Starting …", "Startet …") : label}</button>
+        {run?.report && <button type="button" className="btn" onClick={onToggle}>{open ? t("Close review", "Review schließen") : t("View review", "Review ansehen")}</button>}
       </div>
       {open && run?.report && <Report apiUrl={apiUrl} run={run} reload={reload} />}
     </div>
@@ -150,8 +151,8 @@ function Report({ apiUrl, run, reload }: { apiUrl: string; run: ReviewRunView; r
   const blockers = r.findings.filter((f) => f.severity === "blocker").length;
 
   async function post() {
-    const what = run.requestChanges && blockers > 0 ? "als „Änderungen anfordern“" : "als Kommentar";
-    if (!confirm(`Die Review ${what} in den Pull Request #${run.pullNumber} von ${run.repoFullName} posten? Es wird nichts genehmigt oder gemergt.`)) return;
+    const what = run.requestChanges && blockers > 0 ? t("as “request changes”", "als „Änderungen anfordern“") : t("as a comment", "als Kommentar");
+    if (!confirm(t(`Post the review ${what} to pull request #${run.pullNumber} of ${run.repoFullName}? Nothing is approved or merged.`, `Die Review ${what} in den Pull Request #${run.pullNumber} von ${run.repoFullName} posten? Es wird nichts genehmigt oder gemergt.`))) return;
     setBusy(true);
     setError(null);
     try {
@@ -170,13 +171,13 @@ function Report({ apiUrl, run, reload }: { apiUrl: string; run: ReviewRunView; r
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Kopieren wurde vom Browser verweigert.");
+      setError(t("The browser refused to copy.", "Kopieren wurde vom Browser verweigert."));
     }
   }
 
   return (
     <div className="stack" style={{ borderTop: "1px solid var(--border, #ddd)", paddingTop: 12 }}>
-      <div className="small muted">Stand {short(run.headSha)} · Skill {run.skillName ?? "Standard"}{run.skillVersion ? ` v${run.skillVersion}` : ""} · {r.findings.length} Befunde, davon {blockers} Blocker</div>
+      <div className="small muted">{t("State", "Stand")} {short(run.headSha)} · Skill {run.skillName ?? "Standard"}{run.skillVersion ? ` v${run.skillVersion}` : ""} · {r.findings.length} {t("findings, blockers among them:", "Befunde, davon Blocker:")} {blockers}</div>
       <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.summary}</p>
       {r.findings.map((f, i) => (
         <div key={i} className="stack" style={{ gap: 2 }}>
@@ -188,14 +189,14 @@ function Report({ apiUrl, run, reload }: { apiUrl: string; run: ReviewRunView; r
       {run.error && <div className="error" role="alert">{run.error}</div>}
       {error && <div className="error" role="alert">{error}</div>}
       {run.status === "posted" ? (
-        <div className="small" role="status">Gepostet {run.postedAt ? formatTimestamp(run.postedAt) : ""} ({run.postedEvent === "REQUEST_CHANGES" ? "Änderungen angefordert" : "Kommentar"}, {run.postedComments ?? 0} Zeilenkommentare). {run.postedUrl && <a href={run.postedUrl} target="_blank" rel="noreferrer">Auf GitHub ansehen</a>}</div>
+        <div className="small" role="status">{t("Posted", "Gepostet")} {run.postedAt ? formatTimestamp(run.postedAt) : ""} ({run.postedEvent === "REQUEST_CHANGES" ? t("changes requested", "Änderungen angefordert") : t("comment", "Kommentar")}, {t("line comments:", "Zeilenkommentare:")} {run.postedComments ?? 0}). {run.postedUrl && <a href={run.postedUrl} target="_blank" rel="noreferrer">{t("View on GitHub", "Auf GitHub ansehen")}</a>}</div>
       ) : (
         <div className="row">
-          <button type="button" className="btn pri" disabled={busy || run.status !== "done"} onClick={() => void post()}>{busy ? "Postet …" : "In den Pull Request posten"}</button>
-          <button type="button" className="btn" onClick={() => void copy()}>{copied ? "Kopiert" : "Als Markdown kopieren"}</button>
+          <button type="button" className="btn pri" disabled={busy || run.status !== "done"} onClick={() => void post()}>{busy ? t("Posting …", "Postet …") : t("Post to the pull request", "In den Pull Request posten")}</button>
+          <button type="button" className="btn" onClick={() => void copy()}>{copied ? t("Copied", "Kopiert") : t("Copy as Markdown", "Als Markdown kopieren")}</button>
         </div>
       )}
-      {run.status !== "posted" && <p className="small muted" style={{ margin: 0 }}>Es passiert nichts auf GitHub, bevor du postest{run.autoPost ? " (diese Regel postet allerdings selbst, sobald eine Review fertig ist)" : ""}.</p>}
+      {run.status !== "posted" && <p className="small muted" style={{ margin: 0 }}>{t("Nothing happens on GitHub before you post", "Es passiert nichts auf GitHub, bevor du postest")}{run.autoPost ? t(" (this rule however posts on its own as soon as a review is done)", " (diese Regel postet allerdings selbst, sobald eine Review fertig ist)") : ""}.</p>}
     </div>
   );
 }
@@ -237,7 +238,7 @@ function Rules({ apiUrl }: { apiUrl: string }) {
   }
 
   async function remove(r: ReviewRule) {
-    if (!confirm(`Regel „${r.name}“ löschen? Bereits gelaufene Reviews bleiben erhalten.`)) return;
+    if (!confirm(t(`Delete rule “${r.name}”? Reviews that already ran are kept.`, `Regel „${r.name}“ löschen? Bereits gelaufene Reviews bleiben erhalten.`))) return;
     try {
       await api(apiUrl, `/v1/reviews/rules/${r.id}`, { method: "DELETE" });
       await load();
@@ -255,55 +256,55 @@ function Rules({ apiUrl }: { apiUrl: string }) {
     }
   }
 
-  const skillName = (id: string | null) => (id ? skills.find((s) => s.id === id)?.name ?? "unbekannter Skill" : "Standard-Skill");
+  const skillName = (id: string | null) => (id ? skills.find((s) => s.id === id)?.name ?? t("unknown skill", "unbekannter Skill") : t("Default skill", "Standard-Skill"));
 
   return (
     <div className="stack">
-      <p className="small muted" style={{ margin: 0 }}>Eine Regel legt fest, für welche Repositories (<code>besitzer/name</code>, <code>*</code> als Platzhalter) und Ziel-Branches ein Skill gilt. Die erste passende aktive Regel zählt. Ohne passende Regel kannst du trotzdem per Klick prüfen, mit dem Standard-Skill.</p>
+      <p className="small muted" style={{ margin: 0 }}>{t("A rule says for which repositories", "Eine Regel legt fest, für welche Repositories")} (<code>{t("owner/name", "besitzer/name")}</code>, <code>*</code> {t("as wildcard) and target branches a skill applies. The first matching active rule counts. Without a matching rule you can still review with one click, using the default skill.", "als Platzhalter) und Ziel-Branches ein Skill gilt. Die erste passende aktive Regel zählt. Ohne passende Regel kannst du trotzdem per Klick prüfen, mit dem Standard-Skill.")}</p>
       {error && <div className="error" role="alert">{error}</div>}
       {rules?.map((r) => (
         <div key={r.id} className="card editor stack" style={{ gap: 6 }}>
           <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
             <strong style={{ overflowWrap: "anywhere" }}>{r.name}</strong>
-            <span className={`chip ${r.active ? "ok" : ""}`}>{r.active ? "aktiv" : "aus"}</span>
+            <span className={`chip ${r.active ? "ok" : ""}`}>{r.active ? t("active", "aktiv") : t("off", "aus")}</span>
           </div>
-          <div className="small muted" style={{ overflowWrap: "anywhere" }}>{r.repoPattern} → {r.basePattern} · {skillName(r.skillId)}{r.autoPost ? " · postet selbst" : ""}{r.requestChanges ? " · fordert bei Blockern Änderungen an" : ""}</div>
+          <div className="small muted" style={{ overflowWrap: "anywhere" }}>{r.repoPattern} → {r.basePattern} · {skillName(r.skillId)}{r.autoPost ? t(" · posts on its own", " · postet selbst") : ""}{r.requestChanges ? t(" · requests changes on blockers", " · fordert bei Blockern Änderungen an") : ""}</div>
           <div className="row">
-            <button type="button" className="btn" onClick={() => setEditing(r)}>Bearbeiten</button>
-            <button type="button" className="btn" onClick={() => void toggle(r)}>{r.active ? "Ausschalten" : "Einschalten"}</button>
-            <button type="button" className="btn" onClick={() => void remove(r)}>Löschen</button>
+            <button type="button" className="btn" onClick={() => setEditing(r)}>{t("Edit", t("Edit", "Bearbeiten"))}</button>
+            <button type="button" className="btn" onClick={() => void toggle(r)}>{r.active ? t("Turn off", "Ausschalten") : t("Turn on", "Einschalten")}</button>
+            <button type="button" className="btn" onClick={() => void remove(r)}>{t("Delete", t("Delete", "Löschen"))}</button>
           </div>
         </div>
       ))}
-      {rules && rules.length === 0 && !editing && <p className="muted">Noch keine Regeln.</p>}
-      {!editing && <div className="row"><button type="button" className="btn pri" onClick={() => setEditing({ ...EMPTY })}>Regel hinzufügen</button></div>}
+      {rules && rules.length === 0 && !editing && <p className="muted">{t("No rules yet.", t("No rules yet.", "Noch keine Regeln."))}</p>}
+      {!editing && <div className="row"><button type="button" className="btn pri" onClick={() => setEditing({ ...EMPTY })}>{t("Add rule", t("Add rule", "Regel hinzufügen"))}</button></div>}
       {editing && (
         <form className="card editor stack" onSubmit={(e) => void save(e)}>
           <div className="field">
-            <label htmlFor="rule-name">Name</label>
+            <label htmlFor="rule-name">{t("Name", "Name")}</label>
             <input id="rule-name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required maxLength={80} />
           </div>
           <div className="field">
-            <label htmlFor="rule-repo">Repository-Muster</label>
-            <input id="rule-repo" value={editing.repoPattern} onChange={(e) => setEditing({ ...editing, repoPattern: e.target.value })} required maxLength={200} autoCapitalize="off" autoCorrect="off" placeholder="besitzer/*" />
+            <label htmlFor="rule-repo">{t("Repository pattern", t("Repository pattern", "Repository-Muster"))}</label>
+            <input id="rule-repo" value={editing.repoPattern} onChange={(e) => setEditing({ ...editing, repoPattern: e.target.value })} required maxLength={200} autoCapitalize="off" autoCorrect="off" placeholder={t("owner/*", t("owner/*", "besitzer/*"))} />
           </div>
           <div className="field">
-            <label htmlFor="rule-base">Ziel-Branch-Muster</label>
+            <label htmlFor="rule-base">{t("Target branch pattern", t("Target branch pattern", "Ziel-Branch-Muster"))}</label>
             <input id="rule-base" value={editing.basePattern} onChange={(e) => setEditing({ ...editing, basePattern: e.target.value })} required maxLength={200} autoCapitalize="off" autoCorrect="off" placeholder="main" />
           </div>
           <div className="field">
             <label htmlFor="rule-skill">Skill</label>
             <select id="rule-skill" value={editing.skillId ?? ""} onChange={(e) => setEditing({ ...editing, skillId: e.target.value || null })}>
-              <option value="">Standard-Skill</option>
+              <option value="">{t("Default skill", t("Default skill", "Standard-Skill"))}</option>
               {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
-          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> Aktiv</label>
-          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.autoPost} onChange={(e) => setEditing({ ...editing, autoPost: e.target.checked })} /> Fertige Review sofort in den Pull Request posten</label>
-          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.requestChanges} onChange={(e) => setEditing({ ...editing, requestChanges: e.target.checked })} /> Bei Blockern „Änderungen anfordern“ statt nur zu kommentieren</label>
+          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> {t("Active", "Aktiv")}</label>
+          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.autoPost} onChange={(e) => setEditing({ ...editing, autoPost: e.target.checked })} /> {t("Post a finished review to the pull request right away", "Fertige Review sofort in den Pull Request posten")}</label>
+          <label className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={editing.requestChanges} onChange={(e) => setEditing({ ...editing, requestChanges: e.target.checked })} /> {t("On blockers “request changes” instead of only commenting", "Bei Blockern „Änderungen anfordern“ statt nur zu kommentieren")}</label>
           <div className="row">
-            <button type="submit" className="btn pri">Speichern</button>
-            <button type="button" className="btn" onClick={() => setEditing(null)}>Abbrechen</button>
+            <button type="submit" className="btn pri">{t("Save", t("Save", "Speichern"))}</button>
+            <button type="button" className="btn" onClick={() => setEditing(null)}>{t("Cancel", t("Cancel", "Abbrechen"))}</button>
           </div>
         </form>
       )}

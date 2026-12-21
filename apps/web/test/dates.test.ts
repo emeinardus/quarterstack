@@ -8,8 +8,8 @@ describe("dates", () => {
     expect(localToday(new Date(2027, 0, 1, 0, 0))).toBe("2027-01-01");
     expect(localToday(new Date(2026, 2, 5))).toBe("2026-03-05");
   });
-  it("shows dates the German way", () => {
-    expect(formatDate("2026-12-26")).toBe("26.12.2026");
+  it("shows dates in the English way by default", () => {
+    expect(formatDate("2026-12-26")).toBe("26 Dec 2026");
     expect(formatDate("kaputt")).toBe("kaputt");
   });
   it("sorts tasks into overdue, today, later and undated", () => {

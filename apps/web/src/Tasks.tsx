@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, formatDate, localToday, type Page, type Project, type Task } from "./api";
 import { BUCKETS, bucketOf } from "./buckets";
+import { t } from "./i18n";
 
-const PRIORITY: Record<Task["priority"], string> = { low: "Niedrig", medium: "Mittel", high: "Hoch" };
-const STATUS: Record<Task["status"], string> = { open: "Offen", in_progress: "In Arbeit", done: "Erledigt" };
+const PRIORITY: Record<Task["priority"], string> = { low: t("Low", "Niedrig"), medium: t("Medium", "Mittel"), high: t("High", "Hoch") };
+const STATUS: Record<Task["status"], string> = { open: t("Open", "Offen"), in_progress: t("In progress", "In Arbeit"), done: t("Done", "Erledigt") };
 
-/** "Heute": open tasks grouped by due date. Tasks belong to a project, so at least one project is needed. */
+/** t("Today", "Heute"): open tasks grouped by due date. Tasks belong to a project, so at least one project is needed. */
 export function Tasks({ apiUrl }: { apiUrl: string }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [done, setDone] = useState<Task[]>([]);
@@ -65,29 +66,29 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
 
   return (
     <div className="stack">
-      <h1>Heute</h1>
+      <h1>{t("Today", t("Today", "Heute"))}</h1>
 
       {loaded && projects.length === 0 ? (
         <div className="card" style={{ padding: 16 }}>
-          <p style={{ marginTop: 0 }}>Aufgaben gehören zu einem Projekt. Lege zuerst ein Projekt an.</p>
-          <a className="btn pri" href="/projects">Zu den Projekten</a>
+          <p style={{ marginTop: 0 }}>{t("Tasks belong to a project. Create a project first.", t("Tasks belong to a project. Create a project first.", "Aufgaben gehören zu einem Projekt. Lege zuerst ein Projekt an."))}</p>
+          <a className="btn pri" href="/projects">{t("Go to projects", t("Go to projects", "Zu den Projekten"))}</a>
         </div>
       ) : (
         <form className="stack" onSubmit={create} style={{ gap: 10 }}>
-          <input aria-label="Neue Aufgabe" placeholder="Neue Aufgabe …" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input aria-label={t("New task", t("New task", "Neue Aufgabe"))} placeholder={t("New task …", t("New task …", "Neue Aufgabe …"))} value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="row">
-            <select aria-label="Projekt" value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ flex: 1, minWidth: 150 }}>
+            <select aria-label={t("Project", t("Project", "Projekt"))} value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ flex: 1, minWidth: 150 }}>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <input aria-label="Fällig am" type="date" value={due} onChange={(e) => setDue(e.target.value)} style={{ flex: 1, minWidth: 150 }} />
-            <button className="btn pri" type="submit" disabled={!title.trim() || !projectId}>Hinzufügen</button>
+            <input aria-label={t("Due on", t("Due on", "Fällig am"))} type="date" value={due} onChange={(e) => setDue(e.target.value)} style={{ flex: 1, minWidth: 150 }} />
+            <button className="btn pri" type="submit" disabled={!title.trim() || !projectId}>{t("Add", t("Add", "Hinzufügen"))}</button>
           </div>
         </form>
       )}
 
       {error && <div className="error" role="alert">{error}</div>}
 
-      {loaded && tasks.length === 0 && projects.length > 0 && <p className="muted">Nichts offen. Gut so.</p>}
+      {loaded && tasks.length === 0 && projects.length > 0 && <p className="muted">{t("Nothing open. Well done.", t("Nothing open. Well done.", "Nichts offen. Gut so."))}</p>}
       {BUCKETS.map(({ id, title: heading }) => {
         const list = tasks.filter((t) => bucketOf(t, today) === id).sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || b.id.localeCompare(a.id));
         if (list.length === 0) return null;
@@ -100,9 +101,9 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
       })}
 
       <div>
-        <button type="button" className="btn" aria-pressed={showDone} onClick={() => setShowDone((v) => !v)}>{showDone ? "Erledigte ausblenden" : "Erledigte anzeigen"}</button>
+        <button type="button" className="btn" aria-pressed={showDone} onClick={() => setShowDone((v) => !v)}>{showDone ? t("Hide done", "Erledigte ausblenden") : t("Show done", "Erledigte anzeigen")}</button>
       </div>
-      {showDone && (done.length === 0 ? <p className="muted">Noch nichts erledigt.</p> : <div className="card">{done.map(row)}</div>)}
+      {showDone && (done.length === 0 ? <p className="muted">{t("Nothing done yet.", t("Nothing done yet.", "Noch nichts erledigt."))}</p> : <div className="card">{done.map(row)}</div>)}
     </div>
   );
 }
@@ -117,15 +118,15 @@ function TaskRow({ task, today, projects, projectName, onPatch, onDelete }: {
 
   return (
     <div className="task">
-      <input type="checkbox" aria-label={`${task.title} erledigt`} checked={isDone} onChange={() => onPatch({ status: isDone ? "open" : "done" })} />
+      <input type="checkbox" aria-label={t(`${task.title} done`, `${task.title} erledigt`)} checked={isDone} onChange={() => onPatch({ status: isDone ? "open" : "done" })} />
       <details>
         <summary>
           <span className={isDone ? "done" : undefined}>{task.title}</span>
           <span className="small muted">
-            {[projectName, task.dueDate && (overdue ? `fällig ${formatDate(task.dueDate)}` : formatDate(task.dueDate))].filter(Boolean).join(" · ")}
+            {[projectName, task.dueDate && (overdue ? t(`due ${formatDate(task.dueDate)}`, `fällig ${formatDate(task.dueDate)}`) : formatDate(task.dueDate))].filter(Boolean).join(" · ")}
           </span>
-          {task.priority === "high" && !isDone && <span className="chip warn">Hoch</span>}
-          {task.status === "in_progress" && <span className="chip ok">In Arbeit</span>}
+          {task.priority === "high" && !isDone && <span className="chip warn">{t("High", t("High", "Hoch"))}</span>}
+          {task.status === "in_progress" && <span className="chip ok">{t("In progress", t("In progress", "In Arbeit"))}</span>}
         </summary>
         <form
           className="stack"
@@ -135,32 +136,32 @@ function TaskRow({ task, today, projects, projectName, onPatch, onDelete }: {
             onPatch({ title: draft.title, description: draft.description || null, dueDate: draft.dueDate || null, priority: draft.priority, status: draft.status, projectId: draft.projectId });
           }}
         >
-          <div className="field"><label>Titel</label><input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
-          <div className="field"><label>Beschreibung</label><textarea rows={3} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
+          <div className="field"><label>{t("Title", t("Title", "Titel"))}</label><input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
+          <div className="field"><label>{t("Description", t("Description", "Beschreibung"))}</label><textarea rows={3} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
           <div className="row">
-            <div className="field" style={{ flex: 1, minWidth: 140 }}><label>Fällig am</label><input type="date" value={draft.dueDate ?? ""} onChange={(e) => setDraft({ ...draft, dueDate: e.target.value || null })} /></div>
+            <div className="field" style={{ flex: 1, minWidth: 140 }}><label>{t("Due on", t("Due on", "Fällig am"))}</label><input type="date" value={draft.dueDate ?? ""} onChange={(e) => setDraft({ ...draft, dueDate: e.target.value || null })} /></div>
             <div className="field" style={{ flex: 1, minWidth: 140 }}>
-              <label>Priorität</label>
+              <label>{t("Priority", t("Priority", "Priorität"))}</label>
               <select value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value as Task["priority"] })}>
                 {Object.entries(PRIORITY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
             <div className="field" style={{ flex: 1, minWidth: 140 }}>
-              <label>Status</label>
+              <label>{t("Status", "Status")}</label>
               <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Task["status"] })}>
                 {Object.entries(STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
           </div>
           <div className="field">
-            <label>Projekt</label>
+            <label>{t("Project", t("Project", "Projekt"))}</label>
             <select value={draft.projectId} onChange={(e) => setDraft({ ...draft, projectId: e.target.value })}>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
           <div className="row">
-            <button className="btn pri" type="submit" disabled={!draft.title.trim()}>Speichern</button>
-            <button className="btn" type="button" onClick={() => window.confirm("Aufgabe löschen?") && onDelete()}>Löschen</button>
+            <button className="btn pri" type="submit" disabled={!draft.title.trim()}>{t("Save", t("Save", "Speichern"))}</button>
+            <button className="btn" type="button" onClick={() => window.confirm(t("Delete this task?", "Aufgabe löschen?")) && onDelete()}>{t("Delete", t("Delete", "Löschen"))}</button>
           </div>
         </form>
       </details>

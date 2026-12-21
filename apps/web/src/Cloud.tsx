@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type Area, type CloudAccount, type CloudMetric, type CloudProvider } from "./api";
+import { locale, t } from "./i18n";
 
-const number = (n: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(n);
+const number = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
 
 function Bar({ m }: { m: CloudMetric }) {
   const pct = m.percent;
@@ -11,7 +12,7 @@ function Bar({ m }: { m: CloudMetric }) {
     <div className="stack" style={{ gap: 4 }}>
       <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
         <span>{m.label}</span>
-        <span className="small muted">{number(m.value)}{m.effectiveLimit ? ` von ${number(m.effectiveLimit)}` : ""} {m.unit}{pct !== null ? ` · ${number(pct)} %` : ""}</span>
+        <span className="small muted">{number(m.value)}{m.effectiveLimit ? t(` of ${number(m.effectiveLimit)}`, ` von ${number(m.effectiveLimit)}`) : ""} {m.unit}{pct !== null ? ` · ${number(pct)} %` : ""}</span>
       </div>
       {pct !== null && (
         <div className={`meter ${level}`} role="meter" aria-label={m.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pct)}>
@@ -49,7 +50,7 @@ export function Cloud({ apiUrl }: { apiUrl: string }) {
   const groups = useMemo(() => {
     const out: { key: string; title: string; items: CloudAccount[] }[] = [];
     for (const area of areas) out.push({ key: area.id, title: area.name, items: accounts.filter((a) => a.areaId === area.id) });
-    out.push({ key: "none", title: areas.length ? "Ohne Bereich" : "", items: accounts.filter((a) => !a.areaId || !areas.some((x) => x.id === a.areaId)) });
+    out.push({ key: "none", title: areas.length ? t("No area", "Ohne Bereich") : "", items: accounts.filter((a) => !a.areaId || !areas.some((x) => x.id === a.areaId)) });
     return out.filter((g) => g.items.length > 0);
   }, [accounts, areas]);
 
@@ -69,12 +70,12 @@ export function Cloud({ apiUrl }: { apiUrl: string }) {
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h1 style={{ margin: 0 }}>Cloud-Verbrauch</h1>
-        <button type="button" className="btn pri" onClick={() => setAdding(!adding)}>{adding ? "Schließen" : "Konto hinzufügen"}</button>
+        <h1 style={{ margin: 0 }}>{t("Cloud usage", t("Cloud usage", "Cloud-Verbrauch"))}</h1>
+        <button type="button" className="btn pri" onClick={() => setAdding(!adding)}>{adding ? t("Close", "Schließen") : t("Add account", "Konto hinzufügen")}</button>
       </div>
       {error && <div className="error" role="alert">{error}</div>}
       {adding && <AccountForm apiUrl={apiUrl} providers={providers} areas={areas} onDone={async () => { setAdding(false); await load(); }} />}
-      {accounts.length === 0 && !adding && <p className="muted">Noch keine Konten. Ein Konto liest über ein Anbieter-Plugin, wie viel von deinen Kontingenten verbraucht ist, und warnt bei 80 % und 95 %.</p>}
+      {accounts.length === 0 && !adding && <p className="muted">{t("No accounts yet. An account reads through a provider plugin how much of your quotas is used and warns at 80 % and 95 %.", t("No accounts yet. An account reads through a provider plugin how much of your quotas is used and warns at 80 % and 95 %.", "Noch keine Konten. Ein Konto liest über ein Anbieter-Plugin, wie viel von deinen Kontingenten verbraucht ist, und warnt bei 80 % und 95 %."))}</p>}
       {groups.map((g) => (
         <section key={g.key} className="stack">
           {g.title && <h2 style={{ margin: "8px 0 0" }}>{g.title}</h2>}
@@ -82,22 +83,22 @@ export function Cloud({ apiUrl }: { apiUrl: string }) {
             <div key={a.id} className="card editor stack">
               <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
                 <div>
-                  <strong>{a.name}</strong>{!a.enabled && <span className="chip" style={{ marginLeft: 8 }}>pausiert</span>}
-                  <div className="small muted">{a.providerName}{a.accountLabel ? ` · ${a.accountLabel}` : ""}{a.plan ? ` · ${a.plan}` : ""}{a.approximate ? " · Schätzwerte" : ""}</div>
+                  <strong>{a.name}</strong>{!a.enabled && <span className="chip" style={{ marginLeft: 8 }}>{t("paused", t("paused", "pausiert"))}</span>}
+                  <div className="small muted">{a.providerName}{a.accountLabel ? ` · ${a.accountLabel}` : ""}{a.plan ? ` · ${a.plan}` : ""}{a.approximate ? t(" · estimates", " · Schätzwerte") : ""}</div>
                 </div>
               </div>
-              {a.error && <div className="error" role="alert">Letzter Abruf fehlgeschlagen: {a.error}</div>}
+              {a.error && <div className="error" role="alert">{t("Last fetch failed:", "Letzter Abruf fehlgeschlagen:")} {a.error}</div>}
               {a.metrics.map((m) => <Bar key={m.key} m={m} />)}
-              {a.metrics.length === 0 && !a.error && <p className="muted" style={{ margin: 0 }}>Noch keine Werte.</p>}
+              {a.metrics.length === 0 && !a.error && <p className="muted" style={{ margin: 0 }}>{t("No values yet.", t("No values yet.", "Noch keine Werte."))}</p>}
               <div className="small muted">
-                {a.fetchedAt ? `Stand ${formatTimestamp(a.fetchedAt)}` : "Noch nie abgerufen"}
-                {a.periodFrom && a.periodTo ? ` · Zeitraum ${formatTimestamp(a.periodFrom).split(",")[0]} – ${formatTimestamp(a.periodTo).split(",")[0]}` : ""}
+                {a.fetchedAt ? t(`As of ${formatTimestamp(a.fetchedAt)}`, `Stand ${formatTimestamp(a.fetchedAt)}`) : t("Never fetched", "Noch nie abgerufen")}
+                {a.periodFrom && a.periodTo ? ` · ${t("Period", "Zeitraum")} ${formatTimestamp(a.periodFrom).split(",")[0]} – ${formatTimestamp(a.periodTo).split(",")[0]}` : ""}
               </div>
               <div className="row">
-                <button type="button" className="btn" disabled={busy === a.id} onClick={() => void run(a.id, () => api(apiUrl, `/v1/cloud/accounts/${a.id}/sync`, { method: "POST", json: {} }))}>{busy === a.id ? "Ruft ab …" : "Aktualisieren"}</button>
-                <button type="button" className="btn" onClick={() => setEditing(editing === a.id ? null : a.id)}>{editing === a.id ? "Schließen" : "Bearbeiten"}</button>
-                <button type="button" className="btn" disabled={busy === a.id} onClick={() => void run(a.id, () => api(apiUrl, `/v1/cloud/accounts/${a.id}`, { method: "PATCH", json: { enabled: !a.enabled } }))}>{a.enabled ? "Pausieren" : "Fortsetzen"}</button>
-                <button type="button" className="btn" disabled={busy === a.id} onClick={() => { if (confirm(`Konto „${a.name}“ entfernen? Die gespeicherten Zugangsdaten werden gelöscht.`)) void run(a.id, () => api(apiUrl, `/v1/cloud/accounts/${a.id}`, { method: "DELETE" })); }}>Entfernen</button>
+                <button type="button" className="btn" disabled={busy === a.id} onClick={() => void run(a.id, () => api(apiUrl, `/v1/cloud/accounts/${a.id}/sync`, { method: "POST", json: {} }))}>{busy === a.id ? t("Fetching …", "Ruft ab …") : t("Refresh", "Aktualisieren")}</button>
+                <button type="button" className="btn" onClick={() => setEditing(editing === a.id ? null : a.id)}>{editing === a.id ? t("Close", "Schließen") : t("Edit", "Bearbeiten")}</button>
+                <button type="button" className="btn" disabled={busy === a.id} onClick={() => void run(a.id, () => api(apiUrl, `/v1/cloud/accounts/${a.id}`, { method: "PATCH", json: { enabled: !a.enabled } }))}>{a.enabled ? t("Pause", "Pausieren") : t("Resume", "Fortsetzen")}</button>
+                <button type="button" className="btn" disabled={busy === a.id} onClick={() => { if (confirm(t(`Remove account “${a.name}”? The stored credentials are deleted.`, `Konto „${a.name}“ entfernen? Die gespeicherten Zugangsdaten werden gelöscht.`))) void run(a.id, () => api(apiUrl, `/v1/cloud/accounts/${a.id}`, { method: "DELETE" })); }}>{t("Remove", t("Remove", "Entfernen"))}</button>
               </div>
               {editing === a.id && <AccountForm apiUrl={apiUrl} providers={providers} areas={areas} existing={a} onDone={async () => { setEditing(null); await load(); }} />}
             </div>
@@ -162,15 +163,15 @@ function AccountForm({ apiUrl, providers, areas, existing, onDone }: { apiUrl: s
     <form className="stack" onSubmit={submit} style={{ borderTop: existing ? "1px solid var(--line)" : undefined, paddingTop: existing ? 12 : 0 }}>
       {!existing && (
         <label className="stack" style={{ gap: 4 }}>
-          <span className="small muted">Anbieter-Plugin</span>
-          <select aria-label="Anbieter-Plugin" value={providerId} onChange={(e) => { setProviderId(e.target.value); setValues({}); }}>
+          <span className="small muted">{t("Provider plugin", t("Provider plugin", "Anbieter-Plugin"))}</span>
+          <select aria-label={t("Provider plugin", t("Provider plugin", "Anbieter-Plugin"))} value={providerId} onChange={(e) => { setProviderId(e.target.value); setValues({}); }}>
             {providers.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
           </select>
         </label>
       )}
-      <input aria-label="Name des Kontos" placeholder="Name, z. B. Hosting Kunde A" value={name} onChange={(e) => setName(e.target.value)} />
-      <select aria-label="Bereich" value={areaId} onChange={(e) => setAreaId(e.target.value)}>
-        <option value="">Ohne Bereich</option>
+      <input aria-label={t("Account name", t("Account name", "Name des Kontos"))} placeholder={t("Name, for example hosting client A", t("Name, for example hosting client A", "Name, z. B. Hosting Kunde A"))} value={name} onChange={(e) => setName(e.target.value)} />
+      <select aria-label={t("Area", t("Area", "Bereich"))} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+        <option value="">{t("No area", t("No area", "Ohne Bereich"))}</option>
         {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
       {provider?.fields.map((f) => (
@@ -179,28 +180,28 @@ function AccountForm({ apiUrl, providers, areas, existing, onDone }: { apiUrl: s
           {f.multiline ? (
             <textarea aria-label={f.label} rows={4} spellCheck={false} className="mono" value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
           ) : (
-            <input aria-label={f.label} type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} placeholder={f.secret && existing?.credentials[f.key]?.set ? "gespeichert – leer lassen zum Behalten" : ""} value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+            <input aria-label={f.label} type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} placeholder={f.secret && existing?.credentials[f.key]?.set ? t("stored – leave empty to keep", "gespeichert – leer lassen zum Behalten") : ""} value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
           )}
           {f.help && <span className="small muted">{f.help}</span>}
         </label>
       ))}
       <label className="stack" style={{ gap: 4 }}>
-        <span className="small">Abrechnungszeitraum beginnt am Tag (1–28)</span>
-        <input aria-label="Starttag" inputMode="numeric" value={day} onChange={(e) => setDay(e.target.value.replace(/\D/g, ""))} />
+        <span className="small">{t("Billing period starts on day (1–28)", t("Billing period starts on day (1–28)", "Abrechnungszeitraum beginnt am Tag (1–28)"))}</span>
+        <input aria-label={t("Start day", t("Start day", "Starttag"))} inputMode="numeric" value={day} onChange={(e) => setDay(e.target.value.replace(/\D/g, ""))} />
       </label>
       {existing && existing.metrics.length > 0 && (
         <div className="stack" style={{ gap: 6 }}>
-          <span className="small">Eigene Limits (leer = Limit des Anbieters)</span>
+          <span className="small">{t("Own limits (empty = the provider’s limit)", t("Own limits (empty = the provider’s limit)", "Eigene Limits (leer = Limit des Anbieters)"))}</span>
           {existing.metrics.map((m) => (
             <label key={m.key} className="row" style={{ flexWrap: "nowrap" }}>
               <span style={{ flex: 1 }}>{m.label} ({m.unit || "—"})</span>
-              <input aria-label={`Limit ${m.label}`} inputMode="decimal" style={{ width: 120 }} placeholder={m.limit ? String(m.limit) : "kein Limit"} value={limits[m.key] ?? ""} onChange={(e) => setLimits({ ...limits, [m.key]: e.target.value })} />
+              <input aria-label={t(`Limit ${m.label}`, `Limit ${m.label}`)} inputMode="decimal" style={{ width: 120 }} placeholder={m.limit ? String(m.limit) : t("no limit", "kein Limit")} value={limits[m.key] ?? ""} onChange={(e) => setLimits({ ...limits, [m.key]: e.target.value })} />
             </label>
           ))}
         </div>
       )}
       {error && <div className="error" role="alert">{error}</div>}
-      <div><button className="btn pri" type="submit" disabled={busy || !name.trim() || !provider}>{busy ? "Prüft …" : existing ? "Speichern" : "Verbindung prüfen und hinzufügen"}</button></div>
+      <div><button className="btn pri" type="submit" disabled={busy || !name.trim() || !provider}>{busy ? t("Checking …", "Prüft …") : existing ? t("Save", "Speichern") : t("Check connection and add", "Verbindung prüfen und hinzufügen")}</button></div>
     </form>
   );
 }

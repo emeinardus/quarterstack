@@ -18,6 +18,7 @@ import { Projects } from "./Projects";
 import { Setup } from "./Setup";
 import { Shell } from "./Shell";
 import { Tasks } from "./Tasks";
+import { t } from "./i18n";
 
 export function App() {
   const [config, setConfig] = useState<RuntimeConfig | null>(null);
@@ -51,13 +52,13 @@ export function App() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [apiUrl, signedIn]);
 
-  if (error) return <div className="wizard"><h1>Server nicht erreichbar</h1><p className="muted">{error}</p></div>;
+  if (error) return <div className="wizard"><h1>{t("Server not reachable", "Server nicht erreichbar")}</h1><p className="muted">{error}</p></div>;
   if (!config) return null;
   if (config.setupMode && config.configureVia === "environment") {
     return (
       <div className="wizard">
-        <h1>Backend noch nicht konfiguriert</h1>
-        <p className="muted">Dieses Backend bekommt seine Werte von der Plattform. Es fehlen:</p>
+        <h1>{t("Backend not configured yet", "Backend noch nicht konfiguriert")}</h1>
+        <p className="muted">{t("This backend gets its values from the platform. Missing:", "Dieses Backend bekommt seine Werte von der Plattform. Es fehlen:")}</p>
         <div className="code">{(config.missing ?? []).join("\n")}</div>
       </div>
     );
@@ -94,5 +95,5 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;
   if (path.startsWith("/settings")) return <Settings apiUrl={apiUrl} />;
   if (path.startsWith("/more")) return <More />;
-  return <p className="muted">Kommt in einem der nächsten Sprints.</p>;
+  return <p className="muted">{t("This page does not exist.", "Kommt in einem der nächsten Sprints.")}</p>;
 }

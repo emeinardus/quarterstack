@@ -18,12 +18,13 @@ First version. Everything is configurable; nothing is tailored to one person or 
 - **Cloud usage:** accounts with encrypted credentials, provider plugins, warnings at 80 % and 95 %.
 - **Notifications:** inbox, e-mail (SMTP, Resend, Postmark), push to browsers and phones, daily digest.
 - **Operations:** settings page for admins, `qd db export` and `qd db import` (also SQLite to PostgreSQL), `qd demo`, security headers and content security policy, container images published on version tags.
+- **Languages:** web interface in English (main language) and German, switchable per browser.
 - **Fixed:** the serverless backend (Vercel) crashed at start since web push was added.
 - **Documentation** in German and English for every feature and configuration key.
 
 ### Known limits
 
-- Several planned features are missing and the web interface is German only, see [status](docs/en/status.md).
+- Several planned features are missing, see [status](docs/en/status.md).
 - Real push delivery to Google, Mozilla and Apple, a real GitHub OAuth app and real Claude runs were not exercised outside tests with stand-ins; try them on your instance first.
 - Vendor-specific cloud usage plugins are not included; the JSON endpoint and manual accounts are.
 - `zod` 3 is used; an advisory on the 4.x line is noted in [security](docs/en/security.md).
@@ -46,12 +47,13 @@ Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen A
 - **Cloud-Verbrauch:** Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins, Warnungen bei 80 % und 95 %.
 - **Benachrichtigungen:** Posteingang, E-Mail (SMTP, Resend, Postmark), Push an Browser und Handys, Tagesüberblick.
 - **Betrieb:** Einstellungsseite für Admins, `qd db export` und `qd db import` (auch SQLite zu PostgreSQL), `qd demo`, Sicherheits-Header und Content-Security-Policy, Container-Images bei Versions-Tags.
+- **Sprachen:** Web-Oberfläche auf Englisch (Hauptsprache) und Deutsch, je Browser umschaltbar.
 - **Behoben:** Das Serverless-Backend (Vercel) stürzte seit Einführung von Web Push beim Start ab.
 - **Dokumentation** auf Deutsch und Englisch zu jeder Funktion und jedem Konfigurationsschlüssel.
 
 ### Bekannte Grenzen
 
-- Mehrere geplante Funktionen fehlen und die Web-Oberfläche ist nur auf Deutsch, siehe [Funktionsstand](docs/de/status.md).
+- Mehrere geplante Funktionen fehlen, siehe [Funktionsstand](docs/de/status.md).
 - Echte Push-Zustellung an Google, Mozilla und Apple, eine echte GitHub-OAuth-App und echte Claude-Läufe wurden nur mit Platzhaltern in Tests geprüft; probiere sie zuerst auf deiner Instanz aus.
 - Anbieterspezifische Cloud-Plugins sind nicht dabei; das JSON-Endpunkt-Plugin und manuelle Konten schon.
 - Es wird `zod` 3 genutzt; eine Meldung zur 4.x-Linie steht in der [Sicherheits-Doku](docs/de/security.md).

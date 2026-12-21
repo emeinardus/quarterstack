@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from "./i18n";
 // Browser side of web push: support check, key conversion, device label and the subscribe flow.
 
 export interface PushDevice {
@@ -33,11 +34,11 @@ export async function endpointFingerprint(endpoint: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 }
 
-/** A short name for this browser, e.g. "Firefox auf Linux". Only a label for the person; never used to decide anything. */
+/** A short name for this browser, e.g. "Firefox on Linux". Only a label for the person; never used to decide anything. */
 export function deviceLabel(ua: string): string {
   const browser = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) || /CriOS\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   const os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Linux|X11/.test(ua) ? "Linux" : "";
-  return os ? `${browser} auf ${os}` : browser;
+  return os ? t(`${browser} on ${os}`, `${browser} auf ${os}`) : browser;
 }
 
 /** The subscription of this browser, if any. */
@@ -48,9 +49,9 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 
 /** Asks for permission and subscribes this browser; returns what the server needs. Throws an error with a message for the person. */
 export async function subscribeThisBrowser(publicKey: string): Promise<{ endpoint: string; keys: { p256dh: string; auth: string }; userAgent: string }> {
-  if (Notification.permission === "denied") throw new Error("Benachrichtigungen sind für diese Seite im Browser blockiert. Erlaube sie in den Seiteneinstellungen des Browsers.");
+  if (Notification.permission === "denied") throw new Error(t("Notifications are blocked for this page in the browser. Allow them in the browser’s site settings.", "Benachrichtigungen sind für diese Seite im Browser blockiert. Erlaube sie in den Seiteneinstellungen des Browsers."));
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("Ohne Erlaubnis kann der Browser keine Push-Nachrichten zeigen.");
+  if (permission !== "granted") throw new Error(t("Without permission the browser cannot show push messages.", "Ohne Erlaubnis kann der Browser keine Push-Nachrichten zeigen."));
   const reg = await navigator.serviceWorker.ready;
   // A subscription made with an older key cannot be reused: start clean.
   await (await reg.pushManager.getSubscription())?.unsubscribe();
@@ -58,9 +59,9 @@ export async function subscribeThisBrowser(publicKey: string): Promise<{ endpoin
   try {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
   } catch {
-    throw new Error("Der Browser konnte sich beim Push-Dienst nicht anmelden. Prüfe die Verbindung und versuche es noch einmal.");
+    throw new Error(t("The browser could not sign up with the push service. Check the connection and try again.", "Der Browser konnte sich beim Push-Dienst nicht anmelden. Prüfe die Verbindung und versuche es noch einmal."));
   }
   const json = sub.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error("Der Browser hat unvollständige Push-Daten geliefert.");
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error(t("The browser delivered incomplete push data.", "Der Browser hat unvollständige Push-Daten geliefert."));
   return { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: deviceLabel(navigator.userAgent) };
 }

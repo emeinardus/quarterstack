@@ -15,6 +15,7 @@
 | [Wissen](knowledge.md) | Inbox, Tagesnotizen, `[[Links]]`, Tags, Lesezeichen, Teilen vom Handy |
 | [Skills](skills.md) | Skills im Claude-Format, Versionen, ZIP, Zugriffstoken, `qd skills` |
 | [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
+| [Sprache](language.md) | Englisch und Deutsch, wie die Sprache gewählt wird |
 | [Einstellungsseite](settings.md) | Schlüssel und Secrets im Browser ändern, Neustart |
 | [Sicherung und Umzug](backup-and-move.md) | Export und Import, SQLite zu PostgreSQL, Sicherungen |
 | [Push-Nachrichten](push.md) | Push an Browser und Handy: Schlüssel, Geräte, Sicherheit |

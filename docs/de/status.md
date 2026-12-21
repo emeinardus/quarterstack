@@ -34,7 +34,7 @@ Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden 
 
 Das gehört zum Plan für 1.0 und fehlt heute.
 
-- Englische Web-App: Die Oberfläche gibt es derzeit nur auf Deutsch.
+- Eine im Konto gespeicherte Sprache: Die Wahl zwischen Englisch und Deutsch gilt je Browser.
 - Übersicht/Dashboard (Startseite ist die Aufgabenliste), Command Palette, vollständige Seitenleiste.
 - Kontoseiten: Passwort zurücksetzen und ändern, Profil, Konto löschen.
 - Anlegen einer GitHub App (nur die klassische OAuth-App, die Zugriff auf alle privaten Repositories gibt).

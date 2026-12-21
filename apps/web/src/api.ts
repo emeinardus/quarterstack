@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { lang, locale, t } from "./i18n";
 
 export interface RuntimeConfig {
   apiUrl: string;
@@ -150,16 +151,19 @@ export function localToday(now = new Date()): string {
 }
 
 /** 2026-12-26 -> 26.12.2026 */
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
-  return y && m && d ? `${d}.${m}.${y}` : iso;
+  if (!y || !m || !d) return iso;
+  return lang === "de" ? `${d}.${m}.${y}` : `${d} ${EN_MONTHS[Number(m) - 1]} ${y}`;
 }
 
 /** "21.12.2026, 10:30" in the browser's time zone (or the given one). */
 export function formatTimestamp(iso: string, timeZone?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone }).format(d);
+  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: lang === "de" ? "2-digit" : "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone }).format(d);
 }
 
 /** Links from GitHub are only followed when they are plain web addresses. */
@@ -269,12 +273,12 @@ export interface EmailDelivery {
 
 /** Names of the notification categories for the screen. Unknown (newer) categories show their key. */
 export const CATEGORY_LABELS: Record<string, { title: string; text: string }> = {
-  pull_request_opened: { title: "Neuer Pull Request", text: "Jemand anderes eröffnet einen Pull Request in einem deiner Repositories." },
-  assigned: { title: "Dir zugewiesen", text: "Ein Issue oder Pull Request wird deinem GitHub-Konto zugewiesen." },
-  daily_digest: { title: "Tagesüberblick", text: "Aufgaben, Zuweisungen und offene Pull Requests, einmal am Tag zu deiner Uhrzeit." },
-  usage_warning: { title: "Cloud-Verbrauch", text: "Ein Kontingent deiner Cloud-Konten erreicht 80 % oder 95 % seines Limits." },
-  review_done: { title: "Review fertig", text: "Eine Claude-Review deines Pull Requests ist fertig und wartet auf dich." },
-  repository_problem: { title: "Problem mit einem Repository", text: "Ein verfolgtes Repository wurde bei GitHub gelöscht." },
+  pull_request_opened: { title: t("New pull request", "Neuer Pull Request"), text: t("Someone else opens a pull request in one of your repositories.", "Jemand anderes eröffnet einen Pull Request in einem deiner Repositories.") },
+  assigned: { title: t("Assigned to you", "Dir zugewiesen"), text: t("An issue or pull request is assigned to your GitHub account.", "Ein Issue oder Pull Request wird deinem GitHub-Konto zugewiesen.") },
+  daily_digest: { title: t("Daily digest", "Tagesüberblick"), text: t("Tasks, assignments and open pull requests, once a day at your time.", "Aufgaben, Zuweisungen und offene Pull Requests, einmal am Tag zu deiner Uhrzeit.") },
+  usage_warning: { title: t("Cloud usage", "Cloud-Verbrauch"), text: t("A quota of your cloud accounts reaches 80 % or 95 % of its limit.", "Ein Kontingent deiner Cloud-Konten erreicht 80 % oder 95 % seines Limits.") },
+  review_done: { title: t("Review ready", "Review fertig"), text: t("A Claude review of your pull request is done and waiting for you.", "Eine Claude-Review deines Pull Requests ist fertig und wartet auf dich.") },
+  repository_problem: { title: t("Problem with a repository", "Problem mit einem Repository"), text: t("A tracked repository was deleted on GitHub.", "Ein verfolgtes Repository wurde bei GitHub gelöscht.") },
 };
 
 export interface DigestSettings {
@@ -287,7 +291,7 @@ export interface DigestSettings {
   mailSends: boolean;
 }
 
-export const WEEKDAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+export const WEEKDAY_LABELS = lang === "de" ? ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export interface SkillIssue {
   level: "error" | "warning";

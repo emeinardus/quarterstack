@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from "./i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Everything that does not have a tab of its own. */
 export function More() {
   const items = [
-    { href: "/notifications", title: "Benachrichtigungen", text: "Posteingang, E-Mail-Regeln und Versandprotokoll" },
-    { href: "/reviews", title: "Reviews", text: "Pull Requests von Claude prüfen lassen und die Review auf Wunsch in GitHub posten" },
-    { href: "/releases", title: "Releases", text: "Version vorschlagen, Notes erzeugen, als Entwurf speichern oder veröffentlichen" },
-    { href: "/cloud", title: "Cloud-Verbrauch", text: "Kontingente deiner Cloud-Konten, Warnung bei 80 % und 95 %" },
-    { href: "/skills", title: "Skills", text: "Skills im Claude-Format: bearbeiten, versionieren, importieren, exportieren" },
-    { href: "/tokens", title: "Zugriffstoken", text: "Tokens für die Kommandozeile (qd) anlegen und widerrufen" },
-    { href: "/settings", title: "Einstellungen", text: "Zugänge, Schalter und Anbieter dieser Instanz ändern (nur Admins)" },
-    { href: "/github/activity", title: "Code", text: "Pull Requests und Issues deiner Repositories" },
-    { href: "/github", title: "GitHub", text: "Konten verbinden, Repositories wählen, Projekten zuordnen" },
+    { href: "/notifications", title: t("Notifications", "Benachrichtigungen"), text: t("Inbox, e-mail rules and delivery log", "Posteingang, E-Mail-Regeln und Versandprotokoll") },
+    { href: "/reviews", title: "Reviews", text: t("Let Claude check pull requests and post the review to GitHub if you want", "Pull Requests von Claude prüfen lassen und die Review auf Wunsch in GitHub posten") },
+    { href: "/releases", title: "Releases", text: t("Suggest a version, generate notes, save as draft or publish", "Version vorschlagen, Notes erzeugen, als Entwurf speichern oder veröffentlichen") },
+    { href: "/cloud", title: t("Cloud usage", "Cloud-Verbrauch"), text: t("Quotas of your cloud accounts, warnings at 80 % and 95 %", "Kontingente deiner Cloud-Konten, Warnung bei 80 % und 95 %") },
+    { href: "/skills", title: "Skills", text: t("Skills in Claude format: edit, version, import, export", "Skills im Claude-Format: bearbeiten, versionieren, importieren, exportieren") },
+    { href: "/tokens", title: t("Access tokens", "Zugriffstoken"), text: t("Create and revoke tokens for the command line (qd)", "Tokens für die Kommandozeile (qd) anlegen und widerrufen") },
+    { href: "/settings", title: t("Settings", "Einstellungen"), text: t("Change credentials, switches and providers of this instance (admins only)", "Zugänge, Schalter und Anbieter dieser Instanz ändern (nur Admins)") },
+    { href: "/github/activity", title: "Code", text: t("Pull requests and issues of your repositories", "Pull Requests und Issues deiner Repositories") },
+    { href: "/github", title: "GitHub", text: t("Connect accounts, choose repositories, link them to projects", "Konten verbinden, Repositories wählen, Projekten zuordnen") },
   ];
   return (
     <div className="stack">
-      <h1>Mehr</h1>
+      <h1>{t("More", "Mehr")}</h1>
       <div className="card">
         {items.map((i) => (
           <a key={i.href} href={i.href} style={{ display: "block", padding: "14px 16px", borderTop: "1px solid var(--line)" }}>
@@ -24,6 +26,7 @@ export function More() {
           </a>
         ))}
       </div>
+      <LanguageSwitch />
     </div>
   );
 }

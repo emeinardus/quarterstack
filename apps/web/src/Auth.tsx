@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from "react";
 import { api, ApiError, setCsrfToken, type User } from "./api";
+import { t } from "./i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Sign-in and, while the instance allows it, sign-up. */
 export function Auth({ apiUrl, signupOpen, methods, onSignedIn }: { apiUrl: string; signupOpen: boolean; methods: { id: string; label: string }[]; onSignedIn: (u: User) => void }) {
@@ -34,28 +36,29 @@ export function Auth({ apiUrl, signupOpen, methods, onSignedIn }: { apiUrl: stri
   return (
     <div className="wizard">
       <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
-      <h1>{mode === "login" ? "Anmelden" : "Konto anlegen"}</h1>
+      <LanguageSwitch />
+      <h1>{mode === "login" ? t("Sign in", "Anmelden") : t("Create account", "Konto anlegen")}</h1>
       {external.map((m) => (
-        <a key={m.id} className="btn" href={`${apiUrl}/v1/auth/${m.id}/start?redirect=${encodeURIComponent(location.origin + location.pathname)}`}>Weiter mit {m.label}</a>
+        <a key={m.id} className="btn" href={`${apiUrl}/v1/auth/${m.id}/start?redirect=${encodeURIComponent(location.origin + location.pathname)}`}>{t("Continue with", "Weiter mit")} {m.label}</a>
       ))}
-      {local && external.length > 0 && <div className="small muted" style={{ textAlign: "center" }}>oder</div>}
+      {local && external.length > 0 && <div className="small muted" style={{ textAlign: "center" }}>{t("or", "oder")}</div>}
       {local && signupOpen && (
-        <div className="row" role="tablist" aria-label="Anmelden oder registrieren">
-          <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "btn pri" : "btn"} onClick={() => setMode("login")}>Anmelden</button>
-          <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "btn pri" : "btn"} onClick={() => setMode("register")}>Registrieren</button>
+        <div className="row" role="tablist" aria-label={t("Sign in or sign up", "Anmelden oder registrieren")}>
+          <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "btn pri" : "btn"} onClick={() => setMode("login")}>{t("Sign in", "Anmelden")}</button>
+          <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "btn pri" : "btn"} onClick={() => setMode("register")}>{t("Sign up", "Registrieren")}</button>
         </div>
       )}
       {!local && error && <div className="error" role="alert">{error}</div>}
       {local && <form className="stack" onSubmit={submit}>
-        {mode === "register" && <div className="field"><label htmlFor="n">Name</label><input id="n" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required /></div>}
-        <div className="field"><label htmlFor="e">E-Mail</label><input id="e" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+        {mode === "register" && <div className="field"><label htmlFor="n">{t("Name", "Name")}</label><input id="n" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required /></div>}
+        <div className="field"><label htmlFor="e">{t("E-mail", "E-Mail")}</label><input id="e" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
         <div className="field">
-          <label htmlFor="p">Passwort</label>
+          <label htmlFor="p">{t("Password", "Passwort")}</label>
           <input id="p" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "register" ? 12 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
-          {mode === "register" && <span className="small muted">Mindestens 12 Zeichen.</span>}
+          {mode === "register" && <span className="small muted">{t("At least 12 characters.", "Mindestens 12 Zeichen.")}</span>}
         </div>
         {error && <div className="error" role="alert">{error}</div>}
-        <button className="btn pri" type="submit" disabled={busy}>{mode === "login" ? "Anmelden" : "Konto anlegen"}</button>
+        <button className="btn pri" type="submit" disabled={busy}>{mode === "login" ? t("Sign in", "Anmelden") : t("Create account", "Konto anlegen")}</button>
       </form>}
     </div>
   );

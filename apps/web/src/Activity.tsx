@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
 import { api, errorText, formatTimestamp, safeHref, type Issue, type PullRequest, type TrackedRepo } from "./api";
+import { t } from "./i18n";
 
 type Tab = "pulls" | "issues";
 
@@ -44,23 +45,23 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
     const targets = repo ? repos.filter((r) => r.id === repo) : repos;
     let failed = 0;
     for (let i = 0; i < targets.length; i++) {
-      setProgress(`Aktualisiere … ${i + 1} von ${targets.length}`);
+      setProgress(t(`Refreshing … ${i + 1} of ${targets.length}`, `Aktualisiere … ${i + 1} von ${targets.length}`));
       await api(apiUrl, `/v1/github/repositories/${targets[i]!.id}/sync`, { method: "POST" }).catch(() => failed++);
     }
     setProgress(null);
     await load().catch((e) => setNotice({ ok: false, text: errorText(e) }));
-    if (failed) setNotice({ ok: false, text: `${failed} von ${targets.length} Repositories konnten nicht abgerufen werden. Details stehen bei den Repositories.` });
+    if (failed) setNotice({ ok: false, text: t(`${failed} of ${targets.length} repositories could not be fetched. See the repositories for details.`, `${failed} von ${targets.length} Repositories konnten nicht abgerufen werden. Details stehen bei den Repositories.`) });
   }
 
   async function toTask(issue: Issue) {
     setNotice(null);
     if (!issue.projectId) {
-      setNotice({ ok: false, text: "Ordne das Repository zuerst einem Projekt zu (Mehr → GitHub), dann kann daraus eine Aufgabe werden." });
+      setNotice({ ok: false, text: t("Link the repository to a project first (More → GitHub), then this can become a task.", "Ordne das Repository zuerst einem Projekt zu (Mehr → GitHub), dann kann daraus eine Aufgabe werden.") });
       return;
     }
     try {
       const r = await api<{ created: boolean }>(apiUrl, `/v1/github/issues/${issue.id}/task`, { method: "POST" });
-      setNotice({ ok: true, text: r.created ? `Aufgabe zu „${issue.title}“ angelegt (Heute).` : "Zu diesem Issue gibt es schon eine Aufgabe." });
+      setNotice({ ok: true, text: r.created ? t(`Task for “${issue.title}” created (Today).`, `Aufgabe zu „${issue.title}“ angelegt (Heute).`) : t("There is already a task for this issue.", "Zu diesem Issue gibt es schon eine Aufgabe.") });
     } catch (e) {
       setNotice({ ok: false, text: errorText(e) });
     }
@@ -71,29 +72,29 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
     <div className="stack">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1 style={{ margin: 0 }}>Code</h1>
-        <button type="button" className="btn" onClick={() => void refresh()} disabled={!!progress || repos.length === 0}>Aktualisieren</button>
+        <button type="button" className="btn" onClick={() => void refresh()} disabled={!!progress || repos.length === 0}>{t("Refresh", t("Refresh", "Aktualisieren"))}</button>
       </div>
       {progress && <div className="chip" role="status">{progress}</div>}
       {notice && <div className={notice.ok ? "chip ok" : "error"} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
 
-      <div className="row" role="tablist" aria-label="Art">
+      <div className="row" role="tablist" aria-label={t("Kind", t("Kind", "Art"))}>
         <button type="button" role="tab" aria-selected={tab === "pulls"} className={tab === "pulls" ? "btn pri" : "btn"} onClick={() => setTab("pulls")}>Pull Requests</button>
         <button type="button" role="tab" aria-selected={tab === "issues"} className={tab === "issues" ? "btn pri" : "btn"} onClick={() => setTab("issues")}>Issues</button>
       </div>
       <div className="row">
         <select aria-label="Repository" value={repo} onChange={(e) => setRepo(e.target.value)} style={{ minHeight: 44 }}>
-          <option value="">Alle Repositories</option>
+          <option value="">{t("All repositories", t("All repositories", "Alle Repositories"))}</option>
           {repos.map((r) => <option key={r.id} value={r.id}>{r.fullName}</option>)}
         </select>
         <label className="row" style={{ minHeight: 44, gap: 8 }}>
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
-          Nur offene
+          {t("Open only", "Nur offene")}
         </label>
       </div>
 
       <div className="card">
-        {repos.length === 0 && items !== null && <p className="muted" style={{ padding: 16, margin: 0 }}>Noch keine Repositories ausgewählt. <a href="/github" style={{ textDecoration: "underline" }}>GitHub einrichten</a></p>}
-        {repos.length > 0 && items?.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{onlyOpen ? "Nichts Offenes." : "Nichts gefunden."} Mit „Aktualisieren“ holst du den neuesten Stand von GitHub.</p>}
+        {repos.length === 0 && items !== null && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("No repositories chosen yet.", "Noch keine Repositories ausgewählt.")} <a href="/github" style={{ textDecoration: "underline" }}>{t("Set up GitHub", t("Set up GitHub", "GitHub einrichten"))}</a></p>}
+        {repos.length > 0 && items?.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{onlyOpen ? t("Nothing open.", "Nichts Offenes.") : t("Nothing found.", "Nichts gefunden.")} {t("“Refresh” fetches the latest state from GitHub.", "Mit „Aktualisieren“ holst du den neuesten Stand von GitHub.")}</p>}
         {tab === "pulls" && pulls?.map((p) => (
           <div key={p.id} style={{ padding: "12px 16px", borderTop: "1px solid var(--line)" }} className="stack">
             <div style={{ overflowWrap: "anywhere" }}>
@@ -103,9 +104,9 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
               <span>{p.repoFullName}</span>
               {p.author && <span>· {p.author}</span>}
               <span>· {formatTimestamp(p.updatedAt)}</span>
-              {p.draft && <span className="chip">Entwurf</span>}
-              {p.state === "merged" && <span className="chip ok">gemergt</span>}
-              {p.state === "closed" && <span className="chip warn">geschlossen</span>}
+              {p.draft && <span className="chip">{t("Draft", t("Draft", "Entwurf"))}</span>}
+              {p.state === "merged" && <span className="chip ok">{t("merged", t("merged", "gemergt"))}</span>}
+              {p.state === "closed" && <span className="chip warn">{t("closed", t("closed", "geschlossen"))}</span>}
               {p.labels.map((l) => <span key={l} className="chip">{l}</span>)}
             </div>
           </div>
@@ -116,14 +117,14 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
               <div style={{ overflowWrap: "anywhere", minWidth: 0, flex: 1 }}>
                 <Title url={i.url} text={`#${i.number} ${i.title}`} />
               </div>
-              <button type="button" className="btn" onClick={() => void toTask(i)} title={i.projectId ? undefined : "Ordne das Repository zuerst einem Projekt zu."}>Als Aufgabe</button>
+              <button type="button" className="btn" onClick={() => void toTask(i)} title={i.projectId ? undefined : t("Link the repository to a project first.", "Ordne das Repository zuerst einem Projekt zu.")}>{t("As task", t("As task", "Als Aufgabe"))}</button>
             </div>
             <div className="row small muted" style={{ gap: 6 }}>
               <span>{i.repoFullName}</span>
               {i.author && <span>· {i.author}</span>}
               <span>· {formatTimestamp(i.updatedAt)}</span>
-              {i.state === "closed" && <span className="chip warn">geschlossen</span>}
-              {i.assignees.length > 0 && <span>· zugewiesen: {i.assignees.join(", ")}</span>}
+              {i.state === "closed" && <span className="chip warn">{t("closed", t("closed", "geschlossen"))}</span>}
+              {i.assignees.length > 0 && <span>· {t("assigned:", "zugewiesen:")} {i.assignees.join(", ")}</span>}
               {i.labels.map((l) => <span key={l} className="chip">{l}</span>)}
             </div>
           </div>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from "react";
 import { parseMarkdown, type Inline } from "./markdown";
+import { t } from "./i18n";
 
 export interface MarkdownActions {
   /** Called when a [[link]] is clicked. Without it the link is an ordinary address. */
@@ -26,7 +27,7 @@ function inline(nodes: Inline[], a: MarkdownActions): ReactNode {
 /** Renders note Markdown without ever inserting HTML. */
 export function Markdown({ source, ...actions }: { source: string } & MarkdownActions) {
   const blocks = parseMarkdown(source);
-  if (blocks.length === 0) return <p className="muted">Noch nichts geschrieben.</p>;
+  if (blocks.length === 0) return <p className="muted">{t("Nothing written yet.", t("Nothing written yet.", "Noch nichts geschrieben."))}</p>;
   return (
     <div className="md">
       {blocks.map((b, i) => {

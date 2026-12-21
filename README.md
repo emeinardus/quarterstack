@@ -4,7 +4,7 @@ A self-hosted developer dashboard: projects and tasks, GitHub pull requests, rev
 
 Nothing is tailored to one person or vendor: you choose where the backend runs, which database it uses, where logs go and which cloud accounts are tracked. Documentation: [Deutsch](docs/de/README.md) · [English](docs/en/README.md).
 
-> Status: early development, not ready for general use. The core works, but parts of the plan are still missing and the web interface is German only for now. See [what works and what is missing](docs/en/status.md). Real push delivery, a real GitHub OAuth app and real Claude runs have only been exercised with stand-ins.
+> Status: early development, not ready for general use. The core works, but parts of the plan are still missing. See [what works and what is missing](docs/en/status.md). Real push delivery, a real GitHub OAuth app and real Claude runs have only been exercised with stand-ins.
 
 ## Quick start
 

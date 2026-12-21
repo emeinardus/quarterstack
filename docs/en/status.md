@@ -34,7 +34,7 @@ Keys marked *planned* in the [configuration](configuration.md) are validated alr
 
 These are part of the plan for 1.0 and are missing today.
 
-- Web app in English: the interface is currently German only.
+- A language preference stored with the account: the choice of English or German is kept per browser.
 - Dashboard (the start page is the task list), command palette, full sidebar.
 - Account pages: password reset and change, profile, delete account.
 - GitHub App sign-up (only a classic OAuth app, which grants access to all private repositories).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Page, type Project } from "./api";
+import { t } from "./i18n";
 
 /** What the phone's share sheet hands over (Web Share Target: ?title=&text=&url=) as one inbox text. */
 export function sharedText(search: string): string {
@@ -41,7 +42,7 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
       if (kind === "thought") await api(apiUrl, "/v1/inbox", { method: "POST", json: { text: thought } });
       else if (kind === "task") await api(apiUrl, "/v1/tasks", { method: "POST", json: { projectId, title, dueDate: due || null } });
       else await api(apiUrl, "/v1/notes", { method: "POST", json: { title, body, projectId: projectId || null } });
-      setSaved(kind === "thought" ? "In der Inbox gespeichert." : kind === "task" ? "Aufgabe gespeichert." : "Notiz gespeichert.");
+      setSaved(kind === "thought" ? t("Saved to the inbox.", "In der Inbox gespeichert.") : kind === "task" ? t("Task saved.", "Aufgabe gespeichert.") : t("Note saved.", "Notiz gespeichert."));
       setThought("");
       setTitle("");
       setBody("");
@@ -55,29 +56,29 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
   const ready = kind === "thought" ? Boolean(thought.trim()) : Boolean(title.trim()) && (!needsProject || Boolean(projectId));
   return (
     <form className="stack" onSubmit={submit}>
-      <h1>Erfassen</h1>
-      <div className="row" role="group" aria-label="Art">
-        <button type="button" className={kind === "thought" ? "btn pri" : "btn"} onClick={() => setKind("thought")}>Gedanke</button>
-        <button type="button" className={kind === "task" ? "btn pri" : "btn"} onClick={() => setKind("task")}>Aufgabe</button>
-        <button type="button" className={kind === "note" ? "btn pri" : "btn"} onClick={() => setKind("note")}>Notiz</button>
+      <h1>{t("Capture", t("Capture", "Erfassen"))}</h1>
+      <div className="row" role="group" aria-label={t("Kind", t("Kind", "Art"))}>
+        <button type="button" className={kind === "thought" ? "btn pri" : "btn"} onClick={() => setKind("thought")}>{t("Thought", t("Thought", "Gedanke"))}</button>
+        <button type="button" className={kind === "task" ? "btn pri" : "btn"} onClick={() => setKind("task")}>{t("Task", t("Task", "Aufgabe"))}</button>
+        <button type="button" className={kind === "note" ? "btn pri" : "btn"} onClick={() => setKind("note")}>{t("Note", t("Note", "Notiz"))}</button>
       </div>
       {kind === "thought" ? (
-        <textarea aria-label="Gedanke, Link oder Schnipsel" rows={5} placeholder="Gedanke, Link oder Schnipsel – sortieren kannst du später." value={thought} onChange={(e) => setThought(e.target.value)} autoFocus />
+        <textarea aria-label={t("Thought, link or snippet", t("Thought, link or snippet", "Gedanke, Link oder Schnipsel"))} rows={5} placeholder={t("Thought, link or snippet – you can sort it later.", t("Thought, link or snippet – you can sort it later.", "Gedanke, Link oder Schnipsel – sortieren kannst du später."))} value={thought} onChange={(e) => setThought(e.target.value)} autoFocus />
       ) : (
-        <input aria-label="Titel" placeholder={kind === "task" ? "Was ist zu tun?" : "Titel der Notiz"} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <input aria-label={t("Title", t("Title", "Titel"))} placeholder={kind === "task" ? t("What needs doing?", "Was ist zu tun?") : t("Title of the note", "Titel der Notiz")} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
       )}
-      {kind === "note" && <textarea aria-label="Inhalt (Markdown)" className="mono body" rows={6} placeholder="Inhalt (Markdown), optional" value={body} onChange={(e) => setBody(e.target.value)} />}
+      {kind === "note" && <textarea aria-label={t("Content (Markdown)", t("Content (Markdown)", "Inhalt (Markdown)"))} className="mono body" rows={6} placeholder={t("Content (Markdown), optional", t("Content (Markdown), optional", "Inhalt (Markdown), optional"))} value={body} onChange={(e) => setBody(e.target.value)} />}
       {kind !== "thought" && (
-        <select aria-label="Projekt" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-          {!needsProject && <option value="">Ohne Projekt</option>}
+        <select aria-label={t("Project", t("Project", "Projekt"))} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+          {!needsProject && <option value="">{t("No project", t("No project", "Ohne Projekt"))}</option>}
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       )}
-      {kind === "task" && <input aria-label="Fällig am" type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
-      {needsProject && projects.length === 0 && <p className="muted">Aufgaben gehören zu einem Projekt. <a href="/projects">Projekt anlegen</a></p>}
+      {kind === "task" && <input aria-label={t("Due on", t("Due on", "Fällig am"))} type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
+      {needsProject && projects.length === 0 && <p className="muted">{t("Tasks belong to a project.", "Aufgaben gehören zu einem Projekt.")} <a href="/projects">{t("Create project", t("Create project", "Projekt anlegen"))}</a></p>}
       {error && <div className="error" role="alert">{error}</div>}
       {saved && <div role="status" className="chip ok" style={{ alignSelf: "flex-start" }}>{saved}</div>}
-      <button className="btn pri" type="submit" disabled={!ready}>Speichern</button>
+      <button className="btn pri" type="submit" disabled={!ready}>{t("Save", t("Save", "Speichern"))}</button>
     </form>
   );
 }

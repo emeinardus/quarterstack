@@ -4,20 +4,21 @@ import { Bookmarks } from "./Bookmarks";
 import { Inbox } from "./Inbox";
 import { Markdown } from "./Markdown";
 import { api, ApiError, errorText, type Note, type NoteLinks, type Page, type Project, type SearchHit } from "./api";
+import { locale, t } from "./i18n";
 
-const KIND: Record<SearchHit["kind"], string> = { project: "Projekt", task: "Aufgabe", note: "Notiz", bookmark: "Lesezeichen", inbox: "Inbox", skill: "Skill" };
+const KIND: Record<SearchHit["kind"], string> = { project: t("Project", "Projekt"), task: t("Task", "Aufgabe"), note: t("Note", "Notiz"), bookmark: t("Bookmark", "Lesezeichen"), inbox: "Inbox", skill: "Skill" };
 type Tab = "notes" | "inbox" | "bookmarks";
-const TABS: [Tab, string][] = [["notes", "Notizen"], ["inbox", "Inbox"], ["bookmarks", "Lesezeichen"]];
+const TABS: [Tab, string][] = [["notes", t("Notes", "Notizen")], ["inbox", "Inbox"], ["bookmarks", t("Bookmarks", "Lesezeichen")]];
 
 /** The calendar day on this device as YYYY-MM-DD. */
 export function localDate(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** "Wissen": notes with links and tags, an inbox, bookmarks, and one search over everything. */
+/** t("Knowledge", "Wissen"): notes with links and tags, an inbox, bookmarks, and one search over everything. */
 export function Knowledge({ apiUrl }: { apiUrl: string }) {
   const params = new URLSearchParams(location.search);
-  const [tab, setTab] = useState<Tab>(() => (TABS.some(([t]) => t === params.get("tab")) ? (params.get("tab") as Tab) : "notes"));
+  const [tab, setTab] = useState<Tab>(() => (TABS.some(([id]) => id === params.get("tab")) ? (params.get("tab") as Tab) : "notes"));
   const [notes, setNotes] = useState<Note[]>([]);
   const [dailies, setDailies] = useState<Note[]>([]);
   const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
@@ -34,15 +35,15 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
   /** Keeps the address in step with what is shown, so a reload or a shared link lands in the same place. */
   const sync = useCallback((next: { tab?: Tab; note?: string | null; tag?: string | null }) => {
     const u = new URLSearchParams();
-    const t = next.tab ?? "notes";
-    if (t !== "notes") u.set("tab", t);
+    const shown = next.tab ?? "notes";
+    if (shown !== "notes") u.set("tab", shown);
     if (next.note) u.set("note", next.note);
     if (next.tag) u.set("tag", next.tag);
     history.replaceState(null, "", `/knowledge${u.size ? `?${u}` : ""}`);
   }, []);
 
   const load = useCallback(async () => {
-    const [n, d, t, p, i] = await Promise.all([
+    const [n, d, tg, p, i] = await Promise.all([
       api<Page<Note>>(apiUrl, `/v1/notes?limit=100&daily=exclude${tag ? `&tag=${encodeURIComponent(tag)}` : ""}`),
       api<Page<Note>>(apiUrl, "/v1/notes?limit=7&daily=only"),
       api<{ items: { tag: string; count: number }[] }>(apiUrl, "/v1/notes/tags"),
@@ -51,7 +52,7 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
     ]);
     setNotes(n.items);
     setDailies(d.items);
-    setTags(t.items);
+    setTags(tg.items);
     setProjects(p.items);
     setInboxOpen(i.open);
   }, [apiUrl, tag]);
@@ -93,27 +94,27 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
     setOpenId(id);
     sync({ note: id, tag });
   };
-  const pickTab = (t: Tab) => {
-    setTab(t);
-    sync({ tab: t, note: t === "notes" ? openId : null, tag: t === "notes" ? tag : null });
+  const pickTab = (next: Tab) => {
+    setTab(next);
+    sync({ tab: next, note: next === "notes" ? openId : null, tag: next === "notes" ? tag : null });
   };
-  const filterTag = (t: string | null) => {
+  const filterTag = (next: string | null) => {
     setTab("notes");
-    setTag(t);
+    setTag(next);
     setOpenId(null);
-    sync({ tag: t });
+    sync({ tag: next });
   };
 
   /** Follows a [[link]]: opens the note with that title, or makes it when there is none yet. */
-  const followTitle = useCallback(async (t: string) => {
+  const followTitle = useCallback(async (wanted: string) => {
     setError(null);
     try {
       let n: Note;
       try {
-        n = await api<Note>(apiUrl, `/v1/notes/by-title?title=${encodeURIComponent(t)}`);
+        n = await api<Note>(apiUrl, `/v1/notes/by-title?title=${encodeURIComponent(wanted)}`);
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 404)) throw e;
-        n = await api<Note>(apiUrl, "/v1/notes", { method: "POST", json: { title: t } });
+        n = await api<Note>(apiUrl, "/v1/notes", { method: "POST", json: { title: wanted } });
         await load();
       }
       open(n.id);
@@ -125,8 +126,8 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
 
   // A [[link]] opened from outside (/knowledge?title=...).
   useEffect(() => {
-    const t = new URLSearchParams(location.search).get("title");
-    if (t) void followTitle(t);
+    const wanted = new URLSearchParams(location.search).get("title");
+    if (wanted) void followTitle(wanted);
   }, [followTitle]);
 
   async function today() {
@@ -165,13 +166,13 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
 
   return (
     <div className="stack">
-      <h1>Wissen</h1>
-      <input type="search" aria-label="Alles durchsuchen" placeholder="Alles durchsuchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h1>{t("Knowledge", t("Knowledge", "Wissen"))}</h1>
+      <input type="search" aria-label={t("Search everything", t("Search everything", "Alles durchsuchen"))} placeholder={t("Search everything …", t("Search everything …", "Alles durchsuchen …"))} value={q} onChange={(e) => setQ(e.target.value)} />
       {error && <div className="error" role="alert">{error}</div>}
 
       {hits && (
-        <div className="card" role="region" aria-label="Suchergebnisse">
-          {hits.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>Nichts gefunden.</p>}
+        <div className="card" role="region" aria-label={t("Search results", t("Search results", "Suchergebnisse"))}>
+          {hits.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("Nothing found.", t("Nothing found.", "Nichts gefunden."))}</p>}
           {hits.map((h) => (
             <a key={`${h.kind}-${h.id}`} className="hit" href={h.kind === "note" ? `/knowledge?note=${h.id}` : "/knowledge"} onClick={(e) => goHit(e, h)}>
               <span className="row"><span className="chip">{KIND[h.kind]}</span><span>{h.title}</span></span>
@@ -181,11 +182,11 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         </div>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Bereich">
-        {TABS.map(([t, label]) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pickTab(t)}>
+      <div className="tabs" role="tablist" aria-label={t("Section", t("Section", "Bereich"))}>
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => pickTab(id)}>
             {label}
-            {t === "inbox" && inboxOpen > 0 && <span className="badge" aria-label={`${inboxOpen} offen`}>{inboxOpen}</span>}
+            {id === "inbox" && inboxOpen > 0 && <span className="badge" aria-label={t(`${inboxOpen} open`, `${inboxOpen} offen`)}>{inboxOpen}</span>}
           </button>
         ))}
       </div>
@@ -197,26 +198,26 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         <div className="split">
           <div className={`stack${openNote ? " hide-narrow" : ""}`}>
             <div className="row">
-              <button type="button" className="btn" onClick={today}>Heute</button>
+              <button type="button" className="btn" onClick={today}>{t("Today", t("Today", "Heute"))}</button>
               <form className="row" onSubmit={create} style={{ flex: 1, flexWrap: "nowrap" }}>
-                <input aria-label="Neue Notiz" placeholder="Neue Notiz …" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
-                <button className="btn pri" type="submit" disabled={!title.trim()}>Anlegen</button>
+                <input aria-label={t("New note", t("New note", "Neue Notiz"))} placeholder={t("New note …", t("New note …", "Neue Notiz …"))} value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+                <button className="btn pri" type="submit" disabled={!title.trim()}>{t("Create", t("Create", "Anlegen"))}</button>
               </form>
             </div>
             {tags.length > 0 && (
               <div className="chips" role="group" aria-label="Tags">
-                {tags.map((t) => (
-                  <button key={t.tag} type="button" className="chip" aria-pressed={tag === t.tag} onClick={() => filterTag(tag === t.tag ? null : t.tag)}>#{t.tag} · {t.count}</button>
+                {tags.map((x) => (
+                  <button key={x.tag} type="button" className="chip" aria-pressed={tag === x.tag} onClick={() => filterTag(tag === x.tag ? null : x.tag)}>#{x.tag} · {x.count}</button>
                 ))}
               </div>
             )}
             <div className="card">
-              {notes.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{tag ? `Keine Notizen mit #${tag}.` : "Noch keine Notizen."}</p>}
+              {notes.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{tag ? t(`No notes with #${tag}.`, `Keine Notizen mit #${tag}.`) : t("No notes yet.", "Noch keine Notizen.")}</p>}
               {notes.map((n) => <NoteItem key={n.id} note={n} current={n.id === openId} projects={projects} onOpen={open} />)}
             </div>
             {!tag && dailies.length > 0 && (
               <>
-                <h2>Tagesnotizen</h2>
+                <h2>{t("Daily notes", t("Daily notes", "Tagesnotizen"))}</h2>
                 <div className="card">{dailies.map((n) => <NoteItem key={n.id} note={n} current={n.id === openId} projects={projects} onOpen={open} />)}</div>
               </>
             )}
@@ -250,8 +251,8 @@ function NoteItem({ note, current, projects, onOpen }: { note: Note; current: bo
     <button type="button" className="note-item" aria-current={current ? "true" : undefined} onClick={() => onOpen(note.id)}>
       <span>{note.title}</span>
       <span className="small muted">
-        {note.dailyDate ? "Tagesnotiz" : projects.find((p) => p.id === note.projectId)?.name ?? "ohne Projekt"} · {new Date(note.updatedAt).toLocaleDateString("de-DE")}
-        {note.tags.length > 0 && ` · ${note.tags.map((t) => `#${t}`).join(" ")}`}
+        {note.dailyDate ? t("Daily note", "Tagesnotiz") : projects.find((p) => p.id === note.projectId)?.name ?? t("no project", "ohne Projekt")} · {new Date(note.updatedAt).toLocaleDateString(locale)}
+        {note.tags.length > 0 && ` · ${note.tags.map((x) => `#${x}`).join(" ")}`}
       </span>
     </button>
   );
@@ -298,7 +299,7 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onF
   }
 
   async function remove() {
-    if (!window.confirm("Notiz löschen?")) return;
+    if (!window.confirm(t("Delete this note?", "Notiz löschen?"))) return;
     try {
       await api(apiUrl, `/v1/notes/${note.id}`, { method: "DELETE" });
       await onDeleted();
@@ -310,32 +311,32 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onF
   return (
     <form className="stack card editor" onSubmit={save} onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "s" && (e.preventDefault(), save())}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <button type="button" className="btn show-narrow" onClick={onClose}>← Zurück</button>
-        <span className="small muted" role="status">{state === "saving" ? "Speichert …" : dirty ? "Nicht gespeichert" : "Gespeichert"}</span>
+        <button type="button" className="btn show-narrow" onClick={onClose}>{t("← Back", t("← Back", "← Zurück"))}</button>
+        <span className="small muted" role="status">{state === "saving" ? t("Saving …", "Speichert …") : dirty ? t("Not saved", "Nicht gespeichert") : t("Saved", "Gespeichert")}</span>
       </div>
-      <input aria-label="Titel" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-      <select aria-label="Projekt" value={draft.projectId} onChange={(e) => setDraft({ ...draft, projectId: e.target.value })}>
-        <option value="">Ohne Projekt</option>
+      <input aria-label={t("Title", t("Title", "Titel"))} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+      <select aria-label={t("Project", t("Project", "Projekt"))} value={draft.projectId} onChange={(e) => setDraft({ ...draft, projectId: e.target.value })}>
+        <option value="">{t("No project", t("No project", "Ohne Projekt"))}</option>
         {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-      <div className="row" role="group" aria-label="Ansicht">
-        <button type="button" className={preview ? "btn" : "btn pri"} onClick={() => setPreview(false)}>Schreiben</button>
-        <button type="button" className={preview ? "btn pri" : "btn"} onClick={() => setPreview(true)}>Vorschau</button>
+      <div className="row" role="group" aria-label={t("View", t("View", "Ansicht"))}>
+        <button type="button" className={preview ? "btn" : "btn pri"} onClick={() => setPreview(false)}>{t("Write", t("Write", "Schreiben"))}</button>
+        <button type="button" className={preview ? "btn pri" : "btn"} onClick={() => setPreview(true)}>{t("Preview", t("Preview", "Vorschau"))}</button>
       </div>
-      {preview ? <Markdown source={draft.body} onWikilink={onFollow} onTag={onTag} /> : <textarea className="mono body" aria-label="Inhalt (Markdown)" rows={14} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="Markdown: # Überschrift, **fett**, - Liste, `code`" />}
+      {preview ? <Markdown source={draft.body} onWikilink={onFollow} onTag={onTag} /> : <textarea className="mono body" aria-label={t("Content (Markdown)", t("Content (Markdown)", "Inhalt (Markdown)"))} rows={14} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder={t("Markdown: # heading, **bold**, - list, `code`", t("Markdown: # heading, **bold**, - list, `code`", "Markdown: # Überschrift, **fett**, - Liste, `code`"))} />}
       {error && <div className="error" role="alert">{error}</div>}
       {note.tags.length > 0 && (
-        <div className="chips" aria-label="Tags dieser Notiz">
-          {note.tags.map((t) => <button key={t} type="button" className="chip" onClick={() => onTag(t)}>#{t}</button>)}
+        <div className="chips" aria-label={t("Tags of this note", t("Tags of this note", "Tags dieser Notiz"))}>
+          {note.tags.map((x) => <button key={x} type="button" className="chip" onClick={() => onTag(x)}>#{x}</button>)}
         </div>
       )}
       {links && links.outgoing.length > 0 && (
         <div>
-          <h2>Verweise</h2>
+          <h2>{t("Links", t("Links", "Verweise"))}</h2>
           <div className="linklist">
             {links.outgoing.map((l) => (
               <button key={l.title} type="button" onClick={() => (l.noteId ? onOpen(l.noteId) : onFollow(l.title))}>
-                {l.title}{l.noteId ? "" : " (noch nicht angelegt)"}
+                {l.title}{l.noteId ? "" : t(" (not created yet)", " (noch nicht angelegt)")}
               </button>
             ))}
           </div>
@@ -343,15 +344,15 @@ function NoteEditor({ apiUrl, note, projects, onClose, onChanged, onDeleted, onF
       )}
       {links && links.backlinks.length > 0 && (
         <div>
-          <h2>Verweise auf diese Notiz</h2>
+          <h2>{t("Links to this note", t("Links to this note", "Verweise auf diese Notiz"))}</h2>
           <div className="linklist">
             {links.backlinks.map((l) => <button key={l.id} type="button" onClick={() => onOpen(l.id)}>{l.title}</button>)}
           </div>
         </div>
       )}
       <div className="row">
-        <button className="btn pri" type="submit" disabled={!dirty || !draft.title.trim() || state === "saving"}>Speichern</button>
-        <button className="btn" type="button" onClick={remove}>Löschen</button>
+        <button className="btn pri" type="submit" disabled={!dirty || !draft.title.trim() || state === "saving"}>{t("Save", t("Save", "Speichern"))}</button>
+        <button className="btn" type="button" onClick={remove}>{t("Delete", t("Delete", "Löschen"))}</button>
       </div>
     </form>
   );
