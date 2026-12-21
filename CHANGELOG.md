@@ -16,6 +16,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 - **GitHub:** several accounts and organizations, repository choice, pull requests and issues, webhooks, issue to task.
 - **Releases:** version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks.
 - **Claude reviews:** rules per repository and branch, your own skills as review instructions, read-only Claude in a throwaway container or locally, posted on your click.
+- **Key rotation:** `ENCRYPTION_KEY_PREVIOUS` and `qd keys rotate`.
 - **Skills manager:** Claude skill format, versions, ZIP import and export, `qd skills`.
 - **Cloud usage:** accounts with encrypted credentials, provider plugins, warnings at 80 % and 95 %.
 - **Notifications:** inbox, e-mail (SMTP, Resend, Postmark), push to browsers and phones, daily digest.

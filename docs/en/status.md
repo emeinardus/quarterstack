@@ -38,9 +38,9 @@ These are part of the plan for 1.0 and are missing today.
 
 - Notifications and the daily digest in each account's language (they use `NOTIFICATION_LANGUAGE`).
 - GitHub App sign-up (only a classic OAuth app, which grants access to all private repositories).
-- E-mail and Claude steps in the wizard, connection tests and secret rotation in the settings.
+- E-mail and Claude steps in the wizard, connection tests in the settings.
 - A stable release: images and the setup wizard are published as `edge` builds only.
 - Vendor usage plugins (Vercel, Neon, Cloudflare, AWS).
 - Offline reading and capture, graph drawing, standup, focus block, snippets.
 - OpenAPI contract and conformance tests for alternative backends.
-- Without effect even though accepted: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`, `ENCRYPTION_KEY_PREVIOUS`. **Do not change `ENCRYPTION_KEY`**: stored tokens become unreadable.
+- Without effect even though accepted: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`.

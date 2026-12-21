@@ -122,7 +122,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
     const githubClient = deps.githubClient ?? new FetchGitHubClient(githubUrls);
-    const crypto = new AesGcmCrypto(config.ENCRYPTION_KEY);
+    const crypto = new AesGcmCrypto(config.ENCRYPTION_KEY, 1, config.ENCRYPTION_KEY_PREVIOUS);
     const connections = new SqlGitHubConnectionRepository(db);
     const trackedRepos = new SqlTrackedRepoRepository(db);
     const taskRepo = new SqlTaskRepository(db);

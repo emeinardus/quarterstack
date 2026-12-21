@@ -16,3 +16,15 @@
 - **Header:** Jede Antwort trägt `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, eine strenge `Permissions-Policy` und `Cross-Origin-Opener-Policy`; über https zusätzlich `Strict-Transport-Security`. Die Seiten der Web-App tragen eine Content-Security-Policy: nur eigene Skripte, kein Einbetten, Verbindungen nur zum eigenen Server. Der Web-Container (Frontend auf eigener Adresse) setzt dieselben Header außer der Content-Security-Policy, weil er die API-Adresse nicht kennt; setze sie bei Bedarf an deinem Proxy.
 - **Einstellungsseite:** nur Admins, nur Browser-Sitzung, Prüfung der ganzen Datei vor dem Schreiben, Secrets nie zurückgegeben, Verlauf ohne Werte. Siehe [Einstellungsseite](settings.md).
 - **Abhängigkeiten:** `pnpm audit --prod` gehört zur Release-Prüfung. Bekannt ist eine Meldung zu `zod` (Speicherverbrauch beim Prüfen sehr großer Arrays, Linie 4); Quarterdeck nutzt zod 3, begrenzt jedes Array in Anfragen und Anfragen auf 1 MB (Skills: 12 MB, nur mit Zugangsdaten) und wechselt auf die korrigierte zod-Version, wenn der Konfigurationscode migriert wird.
+
+## Den Verschlüsselungsschlüssel wechseln
+
+Gespeicherte GitHub-Tokens und Cloud-Zugangsdaten sind mit `ENCRYPTION_KEY` verschlüsselt. So ersetzt du ihn:
+
+1. Sicherung anlegen (`qd db export`) und den alten Schlüssel dazu aufbewahren.
+2. Neuen Schlüssel erzeugen: `openssl rand -base64 32`.
+3. `ENCRYPTION_KEY` auf den neuen und `ENCRYPTION_KEY_PREVIOUS` auf den alten Schlüssel setzen, dann neu starten. Ab jetzt lesen beide.
+4. `qd keys rotate` mit derselben Konfiguration ausführen (Docker: `docker compose run --rm quarterdeck qd keys rotate`). Bei Serverless-Plattformen auf deinem Rechner mit diesen Werten und der Datenbank-Adresse.
+5. `ENCRYPTION_KEY_PREVIOUS` entfernen und neu starten.
+
+Werte, die keiner der beiden Schlüssel lesen kann, werden gemeldet und bleiben unverändert.

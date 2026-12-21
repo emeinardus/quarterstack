@@ -5,7 +5,7 @@
 - **Cookies:** `qd_session` httpOnly; Secure on HTTPS; SameSite=Lax, or None with `CORS_ORIGINS` for a frontend on another site.
 - **CSRF:** double submit. Sign-in returns a token (also in `GET /auth/status`); the web app sends it as `X-CSRF-Token` on every changing request.
 - **External sign-in:** state and PKCE verifier travel in a signed (HMAC with `SESSION_SECRET`), 10-minute, httpOnly cookie. Return targets are limited to the web app's own origins (no open redirect). Accounts are linked only by verified e-mail.
-- **Stored tokens:** AES-256-GCM with `ENCRYPTION_KEY`, a fresh nonce per value, key versions for rotation.
+- **Stored tokens:** AES-256-GCM with `ENCRYPTION_KEY`, a fresh nonce per value, the key can be changed (below).
 - **Setup mode:** one-time setup code from the log, lock after five wrong codes, endpoints gone after setup.
 - **Report a vulnerability:** please do not open a public issue; use "Report a vulnerability" in the repository's Security tab ([SECURITY.md](../../SECURITY.md)).
 - **Access tokens:** `qd_pat_` plus 256 random bits, only the SHA-256 hash is stored, shown once. Scope `skills` reaches only `/api/v1/skills…`. No token can reach `/api/v1/tokens`, `/api/v1/auth…` or `/api/v1/me/sessions…`, and none can change or delete the account. A bad token is rejected, never silently turned into a cookie session. Uploaded skills are stored as data and never executed; `qd skills pull` refuses unsafe paths and writes no executable files.
@@ -16,3 +16,15 @@
 - **Headers:** every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy` and `Cross-Origin-Opener-Policy`; over https also `Strict-Transport-Security`. The pages of the web app carry a content security policy: only its own scripts, no framing, connections only to its own server. The web container (frontend on its own origin) sets the same headers except the content security policy, because it cannot know the API address; add one at your proxy if you want it.
 - **Settings page:** admins only, browser session only, whole-file validation before writing, secrets never returned, history without values. See [Settings page](settings.md).
 - **Dependencies:** `pnpm audit --prod` is part of the release check. An advisory on `zod` (memory use when validating very large arrays, version 4 line) is known; Quarterdeck uses zod 3, bounds every array in request bodies and limits bodies to 1 MB (skills: 12 MB, only with credentials), and will move to the fixed zod release when the configuration code is migrated.
+
+## Changing the encryption key
+
+Stored GitHub tokens and cloud credentials are encrypted with `ENCRYPTION_KEY`. To replace it:
+
+1. Make a backup (`qd db export`) and keep the old key with it.
+2. Create a new key: `openssl rand -base64 32`.
+3. Set `ENCRYPTION_KEY` to the new key and `ENCRYPTION_KEY_PREVIOUS` to the old one, then restart. Both keys can read from now on.
+4. Run `qd keys rotate` with the same configuration (Docker: `docker compose run --rm quarterdeck qd keys rotate`). On serverless platforms, run it on your computer with these values and the database address.
+5. Remove `ENCRYPTION_KEY_PREVIOUS` and restart.
+
+Values that neither key can read are reported and left unchanged.

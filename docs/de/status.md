@@ -38,9 +38,9 @@ Das gehört zum Plan für 1.0 und fehlt heute.
 
 - Benachrichtigungen und Digest in der Sprache des jeweiligen Kontos (sie nutzen `NOTIFICATION_LANGUAGE`).
 - Anlegen einer GitHub App (nur die klassische OAuth-App, die Zugriff auf alle privaten Repositories gibt).
-- Schritte für E-Mail und Claude im Assistenten, Verbindungstests und Secret-Rotation in den Einstellungen.
+- Schritte für E-Mail und Claude im Assistenten, Verbindungstests in den Einstellungen.
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.
 - Verbrauchs-Plugins für Anbieter (Vercel, Neon, Cloudflare, AWS).
 - Lesen und Erfassen ohne Netz, gezeichneter Graph, Standup, Fokus-Block, Snippets.
 - OpenAPI-Vertrag und Vertragstests für alternative Backends.
-- Wird angenommen, wirkt aber nicht: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`, `ENCRYPTION_KEY_PREVIOUS`. **`ENCRYPTION_KEY` nicht ändern**: Gespeicherte Tokens werden sonst unlesbar.
+- Wird angenommen, wirkt aber nicht: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`.

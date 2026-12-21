@@ -25,18 +25,37 @@ export class AesGcmCrypto implements Crypto {
     return { ciphertext: body.toString("base64"), nonce: nonce.toString("base64"), keyVersion: this.currentVersion };
   }
 
+  /** The key named by the value first, then the other: GCM rejects a wrong key, so trying is safe. */
   decrypt(value: EncryptedValue): string {
-    const key = this.keys.get(value.keyVersion);
-    if (!key) throw new Error(`no key for version ${value.keyVersion}`);
-    const body = Buffer.from(value.ciphertext, "base64");
-    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(value.nonce, "base64"));
-    decipher.setAuthTag(body.subarray(body.length - 16));
-    return Buffer.concat([decipher.update(body.subarray(0, body.length - 16)), decipher.final()]).toString("utf8");
+    const named = this.keys.get(value.keyVersion);
+    const keys = [...(named ? [named] : []), ...[...this.keys.values()].filter((k) => k !== named)];
+    let failure: unknown;
+    for (const key of keys) {
+      try {
+        return open(key, value);
+      } catch (err) {
+        failure = err;
+      }
+    }
+    throw failure;
   }
 
+  /** True when the current key cannot read the value, so it has to be written again. */
   needsReencryption(value: EncryptedValue): boolean {
-    return value.keyVersion !== this.currentVersion;
+    try {
+      open(this.keys.get(this.currentVersion)!, value);
+      return false;
+    } catch {
+      return true;
+    }
   }
+}
+
+function open(key: Buffer, value: EncryptedValue): string {
+  const body = Buffer.from(value.ciphertext, "base64");
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(value.nonce, "base64"));
+  decipher.setAuthTag(body.subarray(body.length - 16));
+  return Buffer.concat([decipher.update(body.subarray(0, body.length - 16)), decipher.final()]).toString("utf8");
 }
 
 function decodeKey(b64: string): Buffer {

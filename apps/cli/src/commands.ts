@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
-import { AccountService, RESET_MINUTES, systemClock } from "@quarterdeck/core";
-import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
+import { AccountService, AesGcmCrypto, RESET_MINUTES, systemClock } from "@quarterdeck/core";
+import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
 import { terminalPrompt } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
 import { runWizard } from "./setup/wizard";
@@ -66,6 +66,36 @@ export async function userResetLink(io: Io, email: string, load: () => LoadResul
     const web = (r.config.CORS_ORIGINS.split(",")[0]?.trim() || r.config.QD_PUBLIC_URL).replace(/\/+$/, "");
     io.out(`Valid for ${RESET_MINUTES} minutes, works once. Give it only to the owner of the account:`);
     io.out(`${web}/reset?token=${found.token}`);
+    return 0;
+  } finally {
+    await db.kysely.destroy();
+  }
+}
+
+/** qd keys rotate: writes every stored token again with ENCRYPTION_KEY, reading with ENCRYPTION_KEY_PREVIOUS. */
+export async function keysRotate(io: Io, load: () => LoadResult = () => loadConfig()): Promise<number> {
+  const r = load();
+  if (r.status !== "ok") {
+    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    return 1;
+  }
+  const c = r.config;
+  if (!c.ENCRYPTION_KEY_PREVIOUS) {
+    io.err("Nothing to do: set ENCRYPTION_KEY to the new key and ENCRYPTION_KEY_PREVIOUS to the old one first.");
+    return 1;
+  }
+  const db = createDb(c.DATABASE_URL);
+  try {
+    await migrateToLatest(db);
+    const result = await rotateKeys(db, new AesGcmCrypto(c.ENCRYPTION_KEY, 1, c.ENCRYPTION_KEY_PREVIOUS));
+    io.out(`Re-encrypted ${result.rotated} value(s), ${result.alreadyCurrent} already used the current key.`);
+    const unreadable = Object.entries(result.unreadable);
+    if (unreadable.length) {
+      for (const [table, n] of unreadable) io.err(`${n} value(s) in ${table} cannot be read with either key and were left as they are.`);
+      io.err("Keep ENCRYPTION_KEY_PREVIOUS until you found the right key, or connect those accounts again.");
+      return 1;
+    }
+    io.out("Now remove ENCRYPTION_KEY_PREVIOUS and restart the server.");
     return 0;
   } finally {
     await db.kysely.destroy();
