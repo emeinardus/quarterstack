@@ -29,3 +29,18 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Einstellungsseite: Schlüssel und Secrets im Browser ändern (Admins), vor dem Schreiben geprüft, Verlauf, Neustart | funktioniert; Secrets lassen sich ersetzen, nie lesen |
 
 Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden schon geprüft, wirken aber noch nicht.
+
+## Noch nicht vorhanden
+
+Das gehört zum Plan für 1.0 und fehlt heute.
+
+- Englische Web-App: Die Oberfläche gibt es derzeit nur auf Deutsch.
+- Übersicht/Dashboard (Startseite ist die Aufgabenliste), Command Palette, vollständige Seitenleiste.
+- Kontoseiten: Passwort zurücksetzen und ändern, Profil, Konto löschen.
+- Anlegen einer GitHub App (nur die klassische OAuth-App, die Zugriff auf alle privaten Repositories gibt).
+- Schritte für E-Mail und Claude im Assistenten, Verbindungstests und Secret-Rotation in den Einstellungen.
+- Ein veröffentlichtes Container-Image und ein Assistent zum Herunterladen: Heute klont man das Repository und baut selbst.
+- Verbrauchs-Plugins für Anbieter (Vercel, Neon, Cloudflare, AWS).
+- Lesen und Erfassen ohne Netz, gezeichneter Graph, Standup, Fokus-Block, Snippets.
+- OpenAPI-Vertrag und Vertragstests für alternative Backends.
+- Wird angenommen, wirkt aber nicht: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`, `ENCRYPTION_KEY_PREVIOUS`. **`ENCRYPTION_KEY` nicht ändern**: Gespeicherte Tokens werden sonst unlesbar.

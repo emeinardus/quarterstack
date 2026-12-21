@@ -85,7 +85,7 @@ export const CONFIG_DOCS: Record<string, KeyDoc> = {
   QUEUE_DRIVER: { group: "drivers", status: "planned", de: "Hintergrund-Jobs: database (Standard), redis oder memory (nur Entwicklung).", en: "Background jobs: database (default), redis or memory (development only)." },
   REDIS_URL: { group: "drivers", status: "planned", secret: true, example: "redis://redis:6379", de: "Pflicht bei QUEUE_DRIVER=redis.", en: "Required with QUEUE_DRIVER=redis." },
   MAIL_DRIVER: { group: "drivers", status: "active", de: "E-Mail-Versand: log (nur ins Log; Standard), smtp, postmark, resend.", en: "E-mail delivery: log (log only; default), smtp, postmark, resend." },
-  NOTIFICATION_LANGUAGE: { group: "drivers", status: "active", example: "de", de: "Sprache der Benachrichtigungen und E-Mails: de (Standard) oder en.", en: "Language of notifications and e-mails: de (default) or en." },
+  NOTIFICATION_LANGUAGE: { group: "drivers", status: "active", example: "en", de: "Sprache der Benachrichtigungen und E-Mails: en (Standard) oder de.", en: "Language of notifications and e-mails: en (default) or de." },
   MAIL_FROM: { group: "drivers", status: "active", example: "Quarterdeck <qd@example.org>", de: "Absender der E-Mails.", en: "Sender of e-mails." },
   SMTP_URL: { group: "drivers", status: "active", secret: true, example: "smtps://user:pass@smtp.example.org:465", de: "SMTP-Zugang, Pflicht bei MAIL_DRIVER=smtp.", en: "SMTP access, required with MAIL_DRIVER=smtp." },
   MAIL_API_KEY: { group: "drivers", status: "active", secret: true, de: "API-Key für postmark oder resend.", en: "API key for postmark or resend." },

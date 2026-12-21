@@ -53,7 +53,7 @@ afterEach(async () => {
 async function build(env: Record<string, string> = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
-  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), ...env });
+  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", NOTIFICATION_LANGUAGE: "de", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), ...env });
   app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher, githubClient: github, githubOAuth: oauth, mailer: { send: async (m) => { if (mailFails) throw new Error("mail: the mail server could not be reached (check SMTP_URL)"); mailed.push(m); return { id: "1" }; } } });
   await app.init();
   return app;

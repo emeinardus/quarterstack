@@ -72,7 +72,7 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | `QUEUE_DRIVER` | *geplant* | Hintergrund-Jobs: database (Standard), redis oder memory (nur Entwicklung). |
 | `REDIS_URL` | *geplant* | Pflicht bei QUEUE_DRIVER=redis. **Secret.** Beispiel: `redis://redis:6379` |
 | `MAIL_DRIVER` | aktiv | E-Mail-Versand: log (nur ins Log; Standard), smtp, postmark, resend. |
-| `NOTIFICATION_LANGUAGE` | aktiv | Sprache der Benachrichtigungen und E-Mails: de (Standard) oder en. Beispiel: `de` |
+| `NOTIFICATION_LANGUAGE` | aktiv | Sprache der Benachrichtigungen und E-Mails: en (Standard) oder de. Beispiel: `en` |
 | `MAIL_FROM` | aktiv | Absender der E-Mails. Beispiel: `Quarterdeck <qd@example.org>` |
 | `SMTP_URL` | aktiv | SMTP-Zugang, Pflicht bei MAIL_DRIVER=smtp. **Secret.** Beispiel: `smtps://user:pass@smtp.example.org:465` |
 | `MAIL_API_KEY` | aktiv | API-Key für postmark oder resend. **Secret.** |

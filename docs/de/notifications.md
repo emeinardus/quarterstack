@@ -34,7 +34,7 @@ In der Konfiguration der Instanz setzen (siehe [Konfiguration](configuration.md)
 | `resend` | `MAIL_API_KEY` | [Resend](https://resend.com) |
 | `postmark` | `MAIL_API_KEY` (Server-Token) | [Postmark](https://postmarkapp.com) |
 
-Dazu `MAIL_FROM` (Absender, z. B. `Quarterdeck <qd@example.org>`; die Domain muss bei deinem Anbieter erlaubt sein) und `NOTIFICATION_LANGUAGE` (`de` Standard oder `en`; Sprache der Benachrichtigungen und E-Mails der ganzen Instanz).
+Dazu `MAIL_FROM` (Absender, z. B. `Quarterdeck <qd@example.org>`; die Domain muss bei deinem Anbieter erlaubt sein) und `NOTIFICATION_LANGUAGE` (`en` Standard oder `de`; Sprache der Benachrichtigungen und E-Mails der ganzen Instanz).
 
 *Testmail an mich* auf der Benachrichtigungsseite schickt eine Nachricht an deine eigene Adresse und nennt bei einem Fehler den Grund.
 

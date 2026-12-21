@@ -34,7 +34,7 @@ Set these in the instance's configuration (see [Configuration](configuration.md)
 | `resend` | `MAIL_API_KEY` | [Resend](https://resend.com) |
 | `postmark` | `MAIL_API_KEY` (server token) | [Postmark](https://postmarkapp.com) |
 
-Also `MAIL_FROM` (sender, e.g. `Quarterdeck <qd@example.org>`; the domain must be allowed by your provider) and `NOTIFICATION_LANGUAGE` (`de` default, or `en`; the language of notification texts and e-mails of the whole instance).
+Also `MAIL_FROM` (sender, e.g. `Quarterdeck <qd@example.org>`; the domain must be allowed by your provider) and `NOTIFICATION_LANGUAGE` (`en` default, or `de`; the language of notification texts and e-mails of the whole instance).
 
 *Test mail to me* on the notifications page sends a message to your own address and shows the reason if it fails.
 

@@ -29,3 +29,18 @@ Quarterdeck is in early development. This page lists what works today.
 | Settings page: change keys and secrets in the browser (admins), validated before writing, history, restart | works; secrets can be replaced, never read |
 
 Keys marked *planned* in the [configuration](configuration.md) are validated already but have no effect yet.
+
+## Not available yet
+
+These are part of the plan for 1.0 and are missing today.
+
+- Web app in English: the interface is currently German only.
+- Dashboard (the start page is the task list), command palette, full sidebar.
+- Account pages: password reset and change, profile, delete account.
+- GitHub App sign-up (only a classic OAuth app, which grants access to all private repositories).
+- E-mail and Claude steps in the wizard, connection tests and secret rotation in the settings.
+- A published container image and a downloadable setup wizard: today you clone the repository and build.
+- Vendor usage plugins (Vercel, Neon, Cloudflare, AWS).
+- Offline reading and capture, graph drawing, standup, focus block, snippets.
+- OpenAPI contract and conformance tests for alternative backends.
+- Without effect even though accepted: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`, `ENCRYPTION_KEY_PREVIOUS`. **Do not change `ENCRYPTION_KEY`**: stored tokens become unreadable.
