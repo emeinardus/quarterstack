@@ -56,6 +56,7 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /skills/{id}/export?version=` | angemeldet oder Token | ZIP-Download |
 | `PUT /skills/{id}/projects` | angemeldet oder Token | `{projectIds}` Projekten zuordnen |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **nur Browser-Sitzung** | Zugriffstoken: anlegen `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (Token einmal sichtbar); die Liste enthält nie das Token |
+| `GET /settings`, `PUT /settings {set?, clear?}`, `POST /settings/restart` | **nur Browser-Sitzung, nur Admin** | Konfiguration: Schlüssel auflisten (Secrets nur als gesetzt oder nicht), nach Prüfung der ganzen Datei ändern, Neustart bei `QD_SUPERVISED=1` ([Einstellungen](settings.md)) |
 | `GET /releases/overview?connection=&org=&pending=true` | angemeldet | Status von bis zu 40 beobachteten Repositories (einige gleichzeitig gelesen): `{items: [Status], truncated}`; ein Repository, das scheitert, hat `error` gesetzt, statt den Aufruf scheitern zu lassen; `pending=true` lässt die ohne neue Commits weg |
 | `GET /releases/repos/{id}` | angemeldet | `{latest, drafts, recent, commitsSince, commitsTruncated, commits: [{sha, subject}], suggestion: {version, bump, counts, reason}, …}` für ein beobachtetes Repository |
 | `POST /releases/repos/{id}/notes` | angemeldet | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` aus GitHubs generate-notes; ohne `previousTagName` dient das vorige Release als Grundlage |

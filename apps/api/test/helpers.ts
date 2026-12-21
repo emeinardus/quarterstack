@@ -9,11 +9,11 @@ import { createLogger } from "../src/logger";
 // Plain hasher keeps the tests fast; production uses Argon2id.
 const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
 
-export async function readyApp(signup: "first-user" | "open" | "closed" = "first-user", extra: { deps?: Partial<AppDeps>; config?: Record<string, unknown> } = {}) {
+export async function readyApp(signup: "first-user" | "open" | "closed" = "first-user", extra: { deps?: Partial<AppDeps>; config?: Record<string, unknown>; envFile?: string; platformOwnsEnv?: boolean } = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
   const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, ...generateInstanceSecrets(), ...extra.config });
-  const app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher: fakeHasher, ...extra.deps });
+  const app = await createApp({ runtime: { mode: "ready", config, db, envFile: extra.envFile ?? "none", webDir: null, platformOwnsEnv: extra.platformOwnsEnv }, logger: createLogger("silent" as "info"), hasher: fakeHasher, ...extra.deps });
   await app.init();
   return { app, db };
 }

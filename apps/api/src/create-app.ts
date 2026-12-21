@@ -24,7 +24,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
+import { REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -32,6 +32,8 @@ import { WebhooksController } from "./modules/webhooks.controller";
 import { BookmarksController } from "./modules/bookmarks.controller";
 import { CloudController, UsageCronController } from "./modules/cloud.controller";
 import { ReviewsController } from "./modules/reviews.controller";
+import { SettingsController } from "./modules/settings.controller";
+import { SettingsService } from "./settings/settings.service";
 import { FetchReviewClient } from "./github/review-client";
 import { GitReviewWorkspaces } from "./review/workspace";
 import { reviewRunnerFor } from "./review/setup";
@@ -80,6 +82,10 @@ export interface AppDeps {
   usageProviders?: UsageProvider[];
   /** Override for tests; defaults to web-push with the VAPID keys (only when WEB_PUSH=on). */
   pushSender?: PushSender;
+  /** Override for tests; defaults to ending the process, which a process manager then restarts. */
+  onRestart?: () => void;
+  /** Override for tests; defaults to QD_SUPERVISED=1 in the process environment. */
+  supervised?: boolean;
 }
 
 /** Composition root: picks controllers and adapters from the runtime state only. */
@@ -107,7 +113,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
-    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController, DigestController, InboxController, BookmarksController, SkillsController, TokensController, CloudController, UsageCronController, ReleasesController, ReviewsController);
+    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController, DigestController, InboxController, BookmarksController, SkillsController, TokensController, CloudController, UsageCronController, ReleasesController, ReviewsController, SettingsController);
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
@@ -177,6 +183,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
         provide: CLOUD,
         useValue: new CloudUsageService(new SqlCloudAccountRepository(db), new SqlAreaRepository(db), buildUsageRegistry({ allowPrivateHosts: config.USAGE_ALLOW_PRIVATE_HOSTS, plugins: deps.usageProviders }), crypto, notifications, systemClock, { syncIntervalMinutes: config.USAGE_SYNC_INTERVAL, language: config.NOTIFICATION_LANGUAGE, webUrl: signin.webUrl }, deps.logger),
       },
+      { provide: SETTINGS, useValue: new SettingsService(db, deps.runtime.envFile, { platformOwnsEnv: deps.runtime.platformOwnsEnv === true, supervised: deps.supervised ?? process.env.QD_SUPERVISED === "1" }) },
+      { provide: "ON_RESTART", useValue: deps.onRestart ?? (() => process.exit(0)) },
       { provide: API_TOKENS, useValue: new ApiTokenService(new SqlApiTokenRepository(db), users, systemClock) },
       { provide: SEARCH, useValue: new SearchService(index) },
       { provide: GITHUB, useValue: github },

@@ -32,3 +32,4 @@ export const RELEASES = Symbol("RELEASES");
 export const REVIEWS = Symbol("REVIEWS");
 
 export const PUSH = Symbol("PUSH");
+export const SETTINGS = Symbol("SETTINGS");

@@ -57,7 +57,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     for (const r of result.results ?? []) log.info({ migration: r.migrationName, status: r.status }, "migration");
   }
   const usageProviders = await loadUsagePlugins(config.QD_PLUGINS);
-  const app = await createApp({ usageProviders, runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir }, logger: log });
+  const app = await createApp({ usageProviders, runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir, platformOwnsEnv: options.platformOwnsEnv === true }, logger: log });
   if (config.LOG_REQUESTS) {
     (app.getHttpAdapter().getInstance() as import("express").Express).use((req, res, next) => {
       const start = process.hrtime.bigint();

@@ -6,7 +6,15 @@ export const VERSION = "0.1.0";
 
 /** What the running process knows about itself. In setup mode there is no config and no database yet. */
 export type Runtime =
-  | { mode: "ready"; config: QuarterdeckConfig; db: Db; envFile: string; webDir: string | null }
+  | {
+      mode: "ready";
+      config: QuarterdeckConfig;
+      db: Db;
+      envFile: string;
+      webDir: string | null;
+      /** True on platforms that own the environment (serverless): settings can be read but not written here. */
+      platformOwnsEnv?: boolean;
+    }
   | {
       mode: "setup";
       envFile: string;

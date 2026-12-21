@@ -115,3 +115,7 @@ button.chip[aria-pressed="true"] { background: rgba(159,199,184,.22); color: #cf
 .meter > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .meter.warn > span { background: #e0b25c; }
 .meter.crit > span { background: #e07a6a; }
+
+/* Save bar of the settings page: sticks above the tab bar on phones. */
+.savebar { position: sticky; bottom: 8px; z-index: 5; }
+@media (max-width: 1023px) { .savebar { bottom: 84px; } }

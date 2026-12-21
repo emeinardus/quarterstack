@@ -67,7 +67,7 @@ export function bearerToken(req: Request): string | null {
 export function tokenMayUse(scope: string, path: string): boolean {
   const p = path.replace(/\/+$/, "");
   const under = (prefix: string) => p === prefix || p.startsWith(`${prefix}/`);
-  if (under("/api/v1/tokens") || under("/api/v1/auth") || under("/api/v1/me/sessions")) return false;
+  if (under("/api/v1/tokens") || under("/api/v1/settings") || under("/api/v1/auth") || under("/api/v1/me/sessions")) return false;
   return scope === "full" || (scope === "skills" && under("/api/v1/skills"));
 }
 

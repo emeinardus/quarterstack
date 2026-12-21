@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Body, Controller, Get, HttpCode, Inject, Post, Put, Req } from "@nestjs/common";
+import { z } from "zod";
+import { currentUser, type AuthedRequest } from "../http/auth.guard";
+import { parse } from "../http/validate";
+import type { SettingsService } from "../settings/settings.service";
+import { SETTINGS } from "../tokens";
+
+const Change = z.object({
+  set: z.record(z.string()).optional(),
+  clear: z.array(z.string()).optional(),
+});
+
+/** The instance configuration for admins, in a browser session only (access tokens are refused). */
+@Controller("api/v1/settings")
+export class SettingsController {
+  constructor(
+    @Inject(SETTINGS) private readonly settings: SettingsService,
+    @Inject("ON_RESTART") private readonly onRestart: () => void,
+  ) {}
+
+  @Get()
+  overview(@Req() req: AuthedRequest) {
+    return this.settings.overview(currentUser(req));
+  }
+
+  @Put()
+  async change(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const result = await this.settings.change(currentUser(req), parse(Change, body));
+    return { ...result, overview: await this.settings.overview(currentUser(req)) };
+  }
+
+  /** Ends the process after the response; the process manager (Docker, systemd) starts it again with the new file. */
+  @Post("restart")
+  @HttpCode(202)
+  restart(@Req() req: AuthedRequest) {
+    this.settings.assertCanRestart(currentUser(req));
+    setTimeout(this.onRestart, 300);
+    return { restarting: true };
+  }
+}

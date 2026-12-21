@@ -107,5 +107,6 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | --- | --- | --- |
 | `QD_ENV_FILE` | active | Path to the configuration file. Default: ./quarterdeck.env. Example: `/data/quarterdeck.env` |
 | `QD_WEB_DIR` | active | Folder with the built frontend that the server serves. |
+| `QD_SUPERVISED` | active | Set to 1 when a process manager (Docker with a restart policy, systemd, Kubernetes) starts the server again after it exits. Only then does the settings page offer a restart button. The Docker image sets it. Example: `1` |
 | `<KEY>_FILE` | active | Reads a key's value from a file (Docker and Kubernetes secrets). Not together with the key itself. Example: `DATABASE_URL_FILE=/run/secrets/db` |
 

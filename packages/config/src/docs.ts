@@ -149,6 +149,7 @@ export const CONFIG_DOCS: Record<string, KeyDoc> = {
 export const PROCESS_DOCS: Record<string, KeyDoc> = {
   QD_ENV_FILE: { group: "process", status: "active", example: "/data/quarterdeck.env", de: "Pfad zur Konfigurationsdatei. Standard: ./quarterdeck.env.", en: "Path to the configuration file. Default: ./quarterdeck.env." },
   QD_WEB_DIR: { group: "process", status: "active", de: "Ordner mit dem gebauten Frontend, das der Server mit ausliefert.", en: "Folder with the built frontend that the server serves." },
+  QD_SUPERVISED: { group: "process", status: "active", example: "1", de: "Auf 1 setzen, wenn ein Prozessmanager (Docker mit restart-Regel, systemd, Kubernetes) den Server nach dem Beenden neu startet. Erst dann bietet die Einstellungsseite einen Neustart-Knopf an. Das Docker-Image setzt es.", en: "Set to 1 when a process manager (Docker with a restart policy, systemd, Kubernetes) starts the server again after it exits. Only then does the settings page offer a restart button. The Docker image sets it." },
   "<KEY>_FILE": { group: "process", status: "active", example: "DATABASE_URL_FILE=/run/secrets/db", de: "Liest den Wert eines Schlüssels aus einer Datei (Docker- und Kubernetes-Secrets). Nicht zusammen mit dem Schlüssel selbst.", en: "Reads a key's value from a file (Docker and Kubernetes secrets). Not together with the key itself." },
 };
 

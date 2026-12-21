@@ -18,6 +18,7 @@ FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
     PORT=8080 \
     QD_ENV_FILE=/data/quarterdeck.env \
+    QD_SUPERVISED=1 \
     QD_WEB_DIR=/app/web
 WORKDIR /app
 COPY --from=build /out/api ./api

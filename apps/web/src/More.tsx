@@ -9,6 +9,7 @@ export function More() {
     { href: "/cloud", title: "Cloud-Verbrauch", text: "Kontingente deiner Cloud-Konten, Warnung bei 80 % und 95 %" },
     { href: "/skills", title: "Skills", text: "Skills im Claude-Format: bearbeiten, versionieren, importieren, exportieren" },
     { href: "/tokens", title: "Zugriffstoken", text: "Tokens für die Kommandozeile (qd) anlegen und widerrufen" },
+    { href: "/settings", title: "Einstellungen", text: "Zugänge, Schalter und Anbieter dieser Instanz ändern (nur Admins)" },
     { href: "/github/activity", title: "Code", text: "Pull Requests und Issues deiner Repositories" },
     { href: "/github", title: "GitHub", text: "Konten verbinden, Repositories wählen, Projekten zuordnen" },
   ];

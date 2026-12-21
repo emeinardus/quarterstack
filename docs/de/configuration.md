@@ -107,5 +107,6 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | --- | --- | --- |
 | `QD_ENV_FILE` | aktiv | Pfad zur Konfigurationsdatei. Standard: ./quarterdeck.env. Beispiel: `/data/quarterdeck.env` |
 | `QD_WEB_DIR` | aktiv | Ordner mit dem gebauten Frontend, das der Server mit ausliefert. |
+| `QD_SUPERVISED` | aktiv | Auf 1 setzen, wenn ein Prozessmanager (Docker mit restart-Regel, systemd, Kubernetes) den Server nach dem Beenden neu startet. Erst dann bietet die Einstellungsseite einen Neustart-Knopf an. Das Docker-Image setzt es. Beispiel: `1` |
 | `<KEY>_FILE` | aktiv | Liest den Wert eines Schlüssels aus einer Datei (Docker- und Kubernetes-Secrets). Nicht zusammen mit dem Schlüssel selbst. Beispiel: `DATABASE_URL_FILE=/run/secrets/db` |
 

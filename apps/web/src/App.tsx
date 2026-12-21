@@ -11,6 +11,7 @@ import { Releases } from "./Releases";
 import { Reviews } from "./Reviews";
 import { Skills } from "./Skills";
 import { Tokens } from "./Tokens";
+import { Settings } from "./Settings";
 import { More } from "./More";
 import { Notifications } from "./Notifications";
 import { Projects } from "./Projects";
@@ -91,6 +92,7 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/cloud")) return <Cloud apiUrl={apiUrl} />;
   if (path.startsWith("/skills")) return <Skills apiUrl={apiUrl} />;
   if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;
+  if (path.startsWith("/settings")) return <Settings apiUrl={apiUrl} />;
   if (path.startsWith("/more")) return <More />;
   return <p className="muted">Kommt in einem der nächsten Sprints.</p>;
 }
