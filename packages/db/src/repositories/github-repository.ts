@@ -77,6 +77,10 @@ export class SqlTrackedRepoRepository implements TrackedRepoRepository {
     return row ? toRepo(row) : null;
   }
 
+  async listByGitHubId(githubId: string): Promise<TrackedRepo[]> {
+    return (await this.db.kysely.selectFrom("github_repositories").selectAll().where("github_id", "=", githubId).execute()).map(toRepo);
+  }
+
   async save(r: TrackedRepo): Promise<void> {
     const row = {
       id: r.id,
@@ -92,6 +96,7 @@ export class SqlTrackedRepoRepository implements TrackedRepoRepository {
       project_id: r.projectId,
       synced_at: r.syncedAt ? this.db.ts(r.syncedAt) : null,
       sync_error: r.syncError,
+      webhook_at: r.webhookAt ? this.db.ts(r.webhookAt) : null,
       created_at: this.db.ts(r.createdAt),
     };
     const { id: _id, owner_id: _o, created_at: _c, ...changes } = row;
@@ -132,6 +137,7 @@ function toRepo(r: Selectable<GitHubRepositoriesTable>): TrackedRepo {
     projectId: r.project_id as ProjectId | null,
     syncedAt: r.synced_at ? toDate(r.synced_at) : null,
     syncError: r.sync_error,
+    webhookAt: r.webhook_at ? toDate(r.webhook_at) : null,
     createdAt: toDate(r.created_at),
   };
 }

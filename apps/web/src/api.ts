@@ -151,6 +151,7 @@ export interface GitHubStatus {
   configured: boolean;
   mode: "app" | "oauth";
   scopes: string;
+  webhook: { enabled: boolean; url: string };
   connections: GitHubConnection[];
 }
 
@@ -177,6 +178,7 @@ export interface TrackedRepo {
   projectId: string | null;
   syncedAt: string | null;
   syncError: string | null;
+  webhookAt: string | null;
 }
 
 export interface PullRequest {

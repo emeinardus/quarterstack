@@ -138,7 +138,7 @@ export class FetchGitHubClient implements GitHubClient {
   }
 }
 
-function toRemote(r: ApiRepo): RemoteRepo {
+export function toRemote(r: ApiRepo): RemoteRepo {
   return {
     id: String(r.id),
     fullName: r.full_name,
@@ -161,7 +161,7 @@ function repoPath(fullName: string): string {
 
 const date = (s: string | null) => (s ? new Date(s) : null);
 
-function toPull(p: ApiPull): RemotePullRequest {
+export function toPull(p: ApiPull): RemotePullRequest {
   return {
     number: p.number,
     title: p.title,
@@ -182,7 +182,7 @@ function toPull(p: ApiPull): RemotePullRequest {
 }
 
 /** null for pull requests, which the issues endpoint also returns. */
-function toIssue(i: ApiIssue): RemoteIssue | null {
+export function toIssue(i: ApiIssue): RemoteIssue | null {
   if (i.pull_request) return null;
   return {
     number: i.number,

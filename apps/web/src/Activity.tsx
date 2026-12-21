@@ -32,6 +32,13 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo, onlyOpen]);
 
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && void load().catch(() => undefined);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo, onlyOpen]);
+
   async function refresh() {
     setNotice(null);
     const targets = repo ? repos.filter((r) => r.id === repo) : repos;

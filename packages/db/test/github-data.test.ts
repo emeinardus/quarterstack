@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   AesGcmCrypto,
   GitHubDataService,
+  GitHubWebhookService,
   GitHubRepoGone,
   GitHubService,
   GitHubTokenRejected,
@@ -191,6 +192,36 @@ describe.each(dialects)("GitHub pull requests and issues on %s", (_name, url) =>
     client.fail = null;
     await data.sync(a, lone.id);
     expect((await github.listRepositories(a)).find((r) => r.id === lone.id)!.syncError).toBeNull();
+  });
+
+  it("applies a webhook for everyone who tracks the repository, and never with older data", async () => {
+    const webhooks = new GitHubWebhookService(new SqlTrackedRepoRepository(db), new SqlGitHubDataRepository(db), clock);
+    const bConn = (await github.connect(b, { token: "t2", scopes: "repo" })).id;
+    const [mine] = (await github.listRepositories(a)).filter((r) => r.fullName === "ana/site");
+    const [theirs] = await github.select(b, bConn as never, ["ana/site"]);
+    const githubId = (await client.getRepository("t", "ana/site"))!.id;
+
+    expect(await webhooks.apply({ kind: "pull_request", githubRepoId: "nobody", pull: pr(77) })).toBe(0);
+    now = day(15);
+    expect(await webhooks.apply({ kind: "pull_request", githubRepoId: githubId, pull: pr(40, { state: "merged", mergedAt: day(14), updatedAt: day(14) }) })).toBe(2);
+    expect((await data.pullRequests(a, { repositoryId: mine!.id })).find((p) => p.number === 40)).toMatchObject({ state: "merged" });
+    expect((await data.pullRequests(b, { repositoryId: theirs!.id })).find((p) => p.number === 40)).toMatchObject({ state: "merged" });
+
+    // a delivery that arrives late carries older data and changes nothing
+    await webhooks.apply({ kind: "pull_request", githubRepoId: githubId, pull: pr(40, { state: "open", title: "stale", updatedAt: day(13) }) });
+    await webhooks.apply({ kind: "issue", githubRepoId: githubId, issue: issue(41, { updatedAt: day(14), title: "fresh" }) });
+    await webhooks.apply({ kind: "issue", githubRepoId: githubId, issue: issue(41, { updatedAt: day(12), title: "stale" }) });
+    expect((await data.pullRequests(a, { repositoryId: mine!.id })).find((p) => p.number === 40)).toMatchObject({ state: "merged", title: "PR 40" });
+    expect((await data.issues(a, { repositoryId: mine!.id })).find((i) => i.number === 41)?.title).toBe("fresh");
+    expect((await github.listRepositories(a)).find((r) => r.id === mine!.id)!.webhookAt).toEqual(now);
+
+    // renamed on GitHub: both people follow
+    const renamed = { ...(await client.getRepository("t", "ana/site"))!, fullName: "ana/web", name: "web", private: true };
+    await webhooks.apply({ kind: "repository", action: "renamed", repo: renamed });
+    await webhooks.apply({ kind: "repository", action: "created", repo: { ...renamed, fullName: "ana/ignored", name: "ignored" } });
+    expect((await github.listRepositories(b)).find((r) => r.id === theirs!.id)).toMatchObject({ fullName: "ana/web", private: true });
+    await github.unselect(b, theirs!.id);
+    expect(await webhooks.apply({ kind: "issue", githubRepoId: githubId, issue: issue(42) })).toBe(1);
   });
 
   it("deletes the copied data with the repository", async () => {

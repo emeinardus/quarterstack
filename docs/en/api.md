@@ -32,6 +32,7 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST /github/repositories/{id}/sync` | signed in | fetch pull requests and issues of one repository; returns `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; failures are `409` (token or repository) or `502` and are saved as `syncError` |
 | `GET /github/pull-requests?repo=&project=&state=&limit=` | signed in | copied pull requests, newest first; `state` is a comma list of `open`, `closed`, `merged`; `limit` at most 500 |
 | `GET /github/issues?repo=&project=&state=&limit=` | signed in | copied issues, same filters; `state` is `open` and/or `closed` |
+| `POST /webhooks/github` | GitHub's signature | receives GitHub webhooks (`ping`, `pull_request`, `issues`, `repository`); `X-Hub-Signature-256` must match `GITHUB_WEBHOOK_SECRET`; answers `200 {event, matched}` or `{event, ignored}`, `401` for a bad signature, `404` when no secret is set, `422` for a malformed payload |
 | `POST /github/issues/{id}/task` | signed in | creates a task from the issue (`201`, `{task, created: true}`); if one exists already `200` and `created: false`; `422` when the repository has no project |
 | `POST /setup/unlock`, `/setup/test/db`, `/setup/complete` | setup mode only | wizard (header `X-Setup-Token`) |
 

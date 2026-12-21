@@ -124,6 +124,8 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
         </section>
       )}
 
+      {tracked.length > 0 && <WebhookHelp webhook={status.webhook} />}
+
       <section className="stack" aria-label="Ausgewählte Repositories">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2 style={{ margin: 0 }}>Ausgewählte Repositories</h2>
@@ -140,6 +142,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
                   {r.archived && <span className="chip warn">archiviert</span>}
                   <span>{connectionOf(r.connectionId)?.login}</span>
                   <span>{r.syncedAt ? `· aktualisiert ${formatTimestamp(r.syncedAt)}` : "· noch nicht abgerufen"}</span>
+                  {r.webhookAt && <span className="chip ok" title="Letzter Webhook von GitHub">live · {formatTimestamp(r.webhookAt)}</span>}
                 </div>
                 {r.syncError && <div className="small" style={{ color: "#f0bd98" }}>Letzter Abruf fehlgeschlagen: {r.syncError}</div>}
               </div>
@@ -160,6 +163,43 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
         </div>
       </section>
     </div>
+  );
+}
+
+/** How to switch on live updates. The secret itself is never shown; it lives in the instance's settings. */
+function WebhookHelp({ webhook }: { webhook: { enabled: boolean; url: string } }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <details className="card" style={{ padding: 16 }}>
+      <summary style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>Live-Updates mit Webhook (optional)</summary>
+      {webhook.enabled ? (
+        <div className="stack" style={{ marginTop: 8 }}>
+          <p className="muted small" style={{ margin: 0 }}>
+            Ohne Webhook sind die Daten so aktuell wie der letzte Abruf. Mit Webhook schickt GitHub Änderungen sofort. Eintragen bei GitHub: Repository → Settings → Webhooks → Add webhook.
+          </p>
+          <dl className="stack small" style={{ margin: 0 }}>
+            <div><dt className="muted">Payload URL</dt><dd style={{ margin: 0, overflowWrap: "anywhere" }}><code>{webhook.url}</code></dd></div>
+            <div><dt className="muted">Content type</dt><dd style={{ margin: 0 }}><code>application/json</code></dd></div>
+            <div><dt className="muted">Secret</dt><dd style={{ margin: 0 }}>der Wert <code>GITHUB_WEBHOOK_SECRET</code> aus der Konfiguration dieser Instanz</dd></div>
+            <div><dt className="muted">Events</dt><dd style={{ margin: 0 }}>„Let me select individual events“: <em>Issues</em>, <em>Pull requests</em>, <em>Repositories</em></dd></div>
+          </dl>
+          <div className="row">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                void navigator.clipboard?.writeText(webhook.url).then(() => setCopied(true), () => undefined);
+              }}
+            >
+              {copied ? "Kopiert" : "Adresse kopieren"}
+            </button>
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>Die Adresse muss für GitHub aus dem Internet erreichbar sein. Danach erscheint am Repository „live“ mit der Zeit des letzten Webhooks.</p>
+        </div>
+      ) : (
+        <p className="muted small" style={{ marginTop: 8 }}>Webhooks sind aus: In der Konfiguration dieser Instanz fehlt <code>GITHUB_WEBHOOK_SECRET</code>.</p>
+      )}
+    </details>
   );
 }
 

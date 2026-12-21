@@ -23,3 +23,4 @@ export * from "./ports/github";
 export * from "./services/github-service";
 export * from "./services/github-access";
 export * from "./services/github-data-service";
+export * from "./services/github-webhook-service";

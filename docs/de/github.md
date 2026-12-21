@@ -1,6 +1,6 @@
 # GitHub-Verbindung
 
-Verbinde ein oder mehrere GitHub-Konten, wähle, welche Repositories Quarterdeck verfolgt, und ordne sie deinen Projekten zu. Quarterdeck **liest** nur: die Repositories selbst sowie ihre Pull Requests und Issues. Webhooks folgen in einer späteren Version.
+Verbinde ein oder mehrere GitHub-Konten, wähle, welche Repositories Quarterdeck verfolgt, und ordne sie deinen Projekten zu. Quarterdeck **liest** nur: die Repositories selbst sowie ihre Pull Requests und Issues.
 
 ## 1. OAuth-App bei GitHub anlegen
 
@@ -39,9 +39,36 @@ Web-App: *Mehr → Code* (`/github/activity`).
 - **Filtern.** Reiter *Pull Requests* / *Issues*, nach Repository und *Nur offene*.
 - **Issue → Aufgabe.** *Als Aufgabe* legt aus einem Issue eine Aufgabe im Projekt seines Repositories an (das Repository zuerst einem Projekt zuordnen). Die Aufgabe verweist auf das Issue. Ein erneuter Klick legt keine zweite an.
 - **Letzter Abruf.** Jedes Repository zeigt, wann es zuletzt geholt wurde. Ist ein Abruf fehlgeschlagen, steht dort der Grund; der nächste erfolgreiche löscht ihn. Meldungen enthalten nie das Token.
-- **Noch nicht live.** Die Daten sind so aktuell wie der letzte Abruf. Webhooks und automatisches Aktualisieren folgen in einer späteren Version.
+- **So aktuell wie der letzte Abruf.** Für Live-Updates richte einen Webhook ein (Abschnitt 5); automatisches Aktualisieren ohne Webhooks folgt in einer späteren Version.
 
 Pull Requests sind *offen*, *geschlossen* oder *gemergt*; Entwürfe sind markiert. Issues enthalten keine Pull Requests.
+
+## 5. Live-Updates mit Webhooks (optional)
+
+Ohne Webhook sind die Daten so aktuell wie der letzte Abruf. Mit Webhook schickt GitHub jede Änderung sofort an Quarterdeck.
+
+1. `GITHUB_WEBHOOK_SECRET` muss gesetzt sein (die Einrichtung erzeugt ihn). Ohne ihn werden Webhooks mit `404` abgelehnt.
+2. Bei GitHub: *Repository → Settings → Webhooks → Add webhook*, oder für eine ganze Organisation unter *Organization → Settings → Webhooks*.
+
+| Feld | Wert |
+| --- | --- |
+| Payload URL | `<API-Adresse>/v1/webhooks/github` (steht auch in der Web-App unter *Mehr → GitHub → Live-Updates*) |
+| Content type | `application/json` |
+| Secret | der Wert von `GITHUB_WEBHOOK_SECRET` |
+| Events | *Let me select individual events*: **Issues**, **Pull requests**, **Repositories** |
+
+3. GitHub schickt ein *ping*; unter *Recent deliveries* bei GitHub sollte ein grüner Haken stehen.
+
+Was passiert:
+
+- Pull Requests und Issues jedes verfolgten Repositories werden aktualisiert, für alle auf dieser Instanz, die es verfolgen. Das Repository zeigt dann *live* mit der Zeit des letzten Webhooks.
+- Eine verspätet eintreffende Lieferung mit älteren Daten überschreibt nie neuere. (GitHubs Zeitstempel sind sekundengenau; zwei Änderungen in derselben Sekunde können in beliebiger Reihenfolge ankommen.)
+- Wird ein Repository umbenannt, übertragen, archiviert, privat oder öffentlich gemacht, zieht der Eintrag mit. Wird es gelöscht, erscheint ein Hinweis am Repository; die Daten bleiben, bis du es entfernst. Aufgaben, die aus einem Issue entstanden sind, behalten den alten Repository-Namen: *Als Aufgabe* zum selben Issue legt nach einer Umbenennung eine neue Aufgabe an.
+- Andere Ereignisse werden angenommen und ignoriert.
+
+Die Adresse muss aus dem Internet erreichbar sein. Bei einer lokalen Installation nimm einen Tunnel oder lass Webhooks aus und aktualisiere von Hand.
+
+**Sicherheit.** Quarterdeck prüft GitHubs Signatur (HMAC-SHA256 über den genauen Inhalt der Anfrage) mit `GITHUB_WEBHOOK_SECRET`, bevor es irgendetwas anderes liest. Fehlende oder falsche Signatur wird mit `401` beantwortet, gespeichert wird nichts. Inhalte über 1 MB werden abgelehnt.
 
 ## Was gespeichert wird, und wo
 
@@ -63,6 +90,8 @@ Setze `GITHUB_URL` (Webadresse) und `GITHUB_API_URL` (meist `<Adresse>/api/v3`).
 | The GitHub token has expired | GitHub hat Quarterdeck das Ablaufdatum des Tokens genannt (typisch bei GitHub Apps). Neu verbinden. |
 | GitHub refused the request (rate limit reached) | Kurz warten und erneut versuchen. |
 | the repository no longer exists or this account lost access to it | Umbenannt, gelöscht oder Zugriff verloren. Entfernen oder unter dem neuen Namen erneut auswählen. |
+| the webhook signature does not match | Das Secret bei GitHub weicht von `GITHUB_WEBHOOK_SECRET` ab, oder etwas zwischen GitHub und Quarterdeck verändert den Inhalt. Secret prüfen; Content type auf `application/json` stellen. |
+| GitHub webhooks are not switched on | `GITHUB_WEBHOOK_SECRET` fehlt in der Konfiguration der Instanz. |
 | GitHub could not be reached | Netzwerkproblem oder falsche `GITHUB_API_URL`. |
 | state mismatch | Die Anmeldung dauerte länger als 10 Minuten oder wurde in einem anderen Browser gestartet. Neu beginnen. |
 

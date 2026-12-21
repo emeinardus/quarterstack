@@ -55,7 +55,7 @@ export class SqlGitHubDataRepository implements GitHubDataRepository {
             head_ref: eb.ref("excluded.head_ref"), base_ref: eb.ref("excluded.base_ref"), head_sha: eb.ref("excluded.head_sha"), url: eb.ref("excluded.url"),
             assignees: eb.ref("excluded.assignees"), labels: eb.ref("excluded.labels"), updated_at: eb.ref("excluded.updated_at"),
             closed_at: eb.ref("excluded.closed_at"), merged_at: eb.ref("excluded.merged_at"),
-          })),
+          })).where((eb) => eb("github_pull_requests.updated_at", "<=", eb.ref("excluded.updated_at"))),
         )
         .execute();
     }
@@ -84,7 +84,7 @@ export class SqlGitHubDataRepository implements GitHubDataRepository {
           oc.columns(["repository_id", "number"]).doUpdateSet((eb) => ({
             title: eb.ref("excluded.title"), author: eb.ref("excluded.author"), state: eb.ref("excluded.state"), url: eb.ref("excluded.url"),
             assignees: eb.ref("excluded.assignees"), labels: eb.ref("excluded.labels"), updated_at: eb.ref("excluded.updated_at"), closed_at: eb.ref("excluded.closed_at"),
-          })),
+          })).where((eb) => eb("github_issues.updated_at", "<=", eb.ref("excluded.updated_at"))),
         )
         .execute();
     }

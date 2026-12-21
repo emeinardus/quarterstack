@@ -43,6 +43,8 @@ export interface TrackedRepo {
   syncedAt: Date | null;
   /** Why the last sync failed, in words that are safe to show; null when it worked. */
   syncError: string | null;
+  /** When a webhook from GitHub last arrived for this repository; null if none ever did. */
+  webhookAt: Date | null;
   createdAt: Date;
 }
 

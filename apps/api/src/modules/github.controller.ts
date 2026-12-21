@@ -17,6 +17,8 @@ export interface GitHubSettings {
   configured: boolean;
   mode: "app" | "oauth";
   scopes: string;
+  /** Where GitHub should send webhooks, and whether GITHUB_WEBHOOK_SECRET is set so they are accepted. */
+  webhook: { enabled: boolean; url: string };
 }
 
 const only = <T extends string>(csv: string | undefined, allowed: readonly T[]): T[] | undefined =>

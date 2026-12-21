@@ -15,7 +15,8 @@ Quarterdeck is in early development. This page lists what works today.
 | Inbox, daily notes, `[[links]]`, tags, bookmarks (second brain) | planned |
 | GitHub: connect accounts (several, also organizations), choose repositories, link them to projects | works |
 | GitHub data: pull requests and issues of selected repositories, refresh on demand, issue → task | works |
-| Webhooks, automatic refresh, notifications, daily digest | planned |
+| GitHub webhooks: live updates of pull requests and issues, repository renames | works |
+| Automatic refresh without webhooks, notifications, daily digest | planned |
 | Skills manager | planned |
 | Claude reviews, releases | planned |
 | Cloud usage: plugin interface | works; provider plugins planned |

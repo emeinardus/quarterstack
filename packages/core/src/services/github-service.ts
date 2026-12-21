@@ -106,6 +106,7 @@ export class GitHubService {
         projectId: null,
         syncedAt: null,
         syncError: null,
+        webhookAt: null,
         createdAt: now,
       };
       await this.repos.save(repo);

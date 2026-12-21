@@ -119,6 +119,7 @@ export interface GitHubRepositoriesTable {
   project_id: string | null;
   synced_at: Timestamp | null;
   sync_error: string | null;
+  webhook_at: Timestamp | null;
   created_at: Timestamp;
 }
 

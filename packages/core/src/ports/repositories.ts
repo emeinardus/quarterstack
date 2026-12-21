@@ -105,6 +105,8 @@ export interface TrackedRepoRepository {
   list(owner: UserId, filter?: TrackedRepoFilter): Promise<TrackedRepo[]>;
   findById(owner: UserId, id: TrackedRepoId): Promise<TrackedRepo | null>;
   findByGitHubId(owner: UserId, githubId: string): Promise<TrackedRepo | null>;
+  /** Everyone who tracks this repository (webhooks are not tied to a person). */
+  listByGitHubId(githubId: string): Promise<TrackedRepo[]>;
   save(repo: TrackedRepo): Promise<void>;
   delete(owner: UserId, id: TrackedRepoId): Promise<void>;
 }
@@ -115,7 +117,10 @@ export interface CodeFilter<S extends string> {
   state?: S[];
 }
 
-/** Pull requests and issues copied from GitHub. Rows belong to a tracked repository and leave with it. */
+/**
+ * Pull requests and issues copied from GitHub. Rows belong to a tracked repository and leave with it.
+ * An upsert never replaces a row with older data (compared by `updatedAt`), so a late webhook cannot undo a newer one.
+ */
 export interface GitHubDataRepository {
   upsertPullRequests(repositoryId: TrackedRepoId, items: Omit<PullRequest, "id" | "repositoryId" | "repoFullName" | "projectId">[]): Promise<void>;
   upsertIssues(repositoryId: TrackedRepoId, items: Omit<Issue, "id" | "repositoryId" | "repoFullName" | "projectId">[]): Promise<void>;

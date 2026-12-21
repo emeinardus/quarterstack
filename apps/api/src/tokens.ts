@@ -16,3 +16,5 @@ export const GITHUB = Symbol("GITHUB");
 export const GITHUB_DATA = Symbol("GITHUB_DATA");
 export const GITHUB_CONNECT = Symbol("GITHUB_CONNECT");
 export const GITHUB_SETTINGS = Symbol("GITHUB_SETTINGS");
+export const GITHUB_WEBHOOK = Symbol("GITHUB_WEBHOOK");
+export const WEBHOOK_SECRET = Symbol("WEBHOOK_SECRET");

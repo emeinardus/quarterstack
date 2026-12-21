@@ -2,7 +2,8 @@
 import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
-import { AesGcmCrypto, AreaService, AuthService, GitHubDataService, GitHubService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { AesGcmCrypto, AreaService, AuthService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, ProjectService, SearchService, systemClock, TaskService, type PasswordHasher } from "@quarterdeck/core";
 import { SqlAreaRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
@@ -22,10 +23,11 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { AREAS, AUTH, COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS } from "./tokens";
+import { AREAS, AUTH, COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
+import { WebhooksController } from "./modules/webhooks.controller";
 import { FetchGitHubClient } from "./github/client";
 import { GitHubConnectFlow } from "./github/connect-flow";
 import { GitHubOAuth } from "./github/oauth";
@@ -74,7 +76,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
     const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
-    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController);
+    controllers.push(AuthController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController);
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
@@ -87,7 +89,13 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const github = new GitHubService(connections, trackedRepos, projectRepo, githubClient, crypto, systemClock);
     const githubData = new GitHubDataService(connections, trackedRepos, new SqlGitHubDataRepository(db), githubClient, crypto, systemClock, tasks);
     const githubOAuth = deps.githubOAuth ?? (config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET ? new GitHubOAuth(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : null, githubUrls) : null);
-    const githubSettings: GitHubSettings = { configured: !!githubOAuth, mode: config.GITHUB_AUTH_MODE, scopes: config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : "" };
+    const webhookSecret = config.GITHUB_WEBHOOK_SECRET ?? null;
+    const githubSettings: GitHubSettings = {
+      configured: !!githubOAuth,
+      mode: config.GITHUB_AUTH_MODE,
+      scopes: config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : "",
+      webhook: { enabled: !!webhookSecret, url: `${apiBase}/v1/webhooks/github` },
+    };
     providers.push(
       { provide: AUTH, useValue: auth },
       { provide: PROJECTS, useValue: new ProjectService(projectRepo, systemClock, index) },
@@ -97,6 +105,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: GITHUB, useValue: github },
       { provide: GITHUB_DATA, useValue: githubData },
       { provide: GITHUB_SETTINGS, useValue: githubSettings },
+      { provide: GITHUB_WEBHOOK, useValue: new GitHubWebhookService(trackedRepos, new SqlGitHubDataRepository(db), systemClock) },
+      { provide: WEBHOOK_SECRET, useValue: webhookSecret },
       { provide: GITHUB_CONNECT, useValue: githubOAuth ? new GitHubConnectFlow(githubOAuth, github, `${apiBase}/v1/auth/github/callback`) : null },
       { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },
       { provide: COOKIE_POLICY, useValue: cookiePolicy(config.QD_PUBLIC_URL, config.CORS_ORIGINS) },
@@ -108,7 +118,10 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   }
 
   const module: DynamicModule = { module: RootModule, controllers, providers };
-  const app = await NestFactory.create(module, { logger: false, bodyParser: true });
+  const app = await NestFactory.create<NestExpressApplication>(module, { logger: false, bodyParser: false, rawBody: true });
+  // GitHub signs the exact bytes it sends, so the raw body is kept next to the parsed one. 1 MB is generous for any webhook payload.
+  app.useBodyParser("json", { limit: "1mb" });
+  app.useBodyParser("urlencoded", { extended: true, limit: "100kb" });
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
   if (deps.runtime.mode === "ready" && deps.runtime.config.TRUST_PROXY) {
     (app.getHttpAdapter().getInstance() as Express).set("trust proxy", true);
