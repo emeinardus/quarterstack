@@ -4,3 +4,4 @@ export * from "./schema";
 export * from "./migrate";
 export * from "./repositories/project-repository";
 export * from "./repositories/user-repository";
+export * from "./repositories/area-repository";

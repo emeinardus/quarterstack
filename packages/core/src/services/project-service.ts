@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AreaId } from "../domain/area";
 import { ulid, type ProjectId, type UserId } from "../domain/ids";
 import { PROJECT_STATUSES, type Project, type ProjectStatus } from "../domain/project";
 import { invalid, notFound } from "../errors";
@@ -7,6 +8,7 @@ import type { Page, ProjectFilter, ProjectRepository } from "../ports/repositori
 
 export interface ProjectInput {
   name: string;
+  areaId?: AreaId | null;
   description?: string | null;
   status?: ProjectStatus;
   startDate?: string | null;
@@ -27,6 +29,7 @@ export class ProjectService {
     const project: Project = {
       id: ulid(now.getTime()) as ProjectId,
       ownerId: owner,
+      areaId: input.areaId ?? null,
       name: input.name.trim(),
       description: input.description ?? null,
       status: input.status ?? "active",
@@ -45,6 +48,7 @@ export class ProjectService {
     const updated: Project = {
       ...existing,
       ...(input.name !== undefined && { name: input.name.trim() }),
+      ...(input.areaId !== undefined && { areaId: input.areaId }),
       ...(input.description !== undefined && { description: input.description }),
       ...(input.status !== undefined && { status: input.status }),
       ...(input.startDate !== undefined && { startDate: input.startDate }),

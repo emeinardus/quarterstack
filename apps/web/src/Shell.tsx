@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from "react";
+import { NEUTRAL, type Branding } from "./branding";
 
 const NAV = [
   { href: "/", label: "Heute", icon: "M4 11 12 4l8 7v9h-5v-6H9v6H4z" },
@@ -13,13 +14,13 @@ function Icon({ d }: { d: string }) {
 }
 
 /** Mobile-first shell: bottom tab bar on phones, sidebar from 1024px. */
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, branding = NEUTRAL }: { children: ReactNode; branding?: Branding }) {
   const path = location.pathname;
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined;
   return (
     <div className="shell">
       <nav className="sidebar" aria-label="Hauptnavigation">
-        <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
+        <div className="brand">{branding.logoUrl ? <img className="logo" src={branding.logoUrl} alt="" /> : <span className="logo">{branding.monogram}</span>}{branding.displayName}</div>
         {NAV.map((n) => <a key={n.href} href={n.href} aria-current={current(n.href)}><Icon d={n.icon} />{n.label}</a>)}
       </nav>
       <main>{children}</main>

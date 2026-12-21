@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AreaId } from "./area";
 import type { ProjectId, TaskId, UserId } from "./ids";
 
 export const PROJECT_STATUSES = ["active", "planned", "paused", "archived"] as const;
@@ -7,6 +8,8 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export interface Project {
   id: ProjectId;
   ownerId: UserId;
+  /** Area the project belongs to; its branding applies to the project. Null: no area. */
+  areaId: AreaId | null;
   name: string;
   description: string | null;
   status: ProjectStatus;

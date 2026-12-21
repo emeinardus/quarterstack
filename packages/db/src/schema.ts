@@ -24,9 +24,23 @@ export interface SessionsTable {
   created_at: Timestamp;
 }
 
+export interface AreasTable {
+  id: string;
+  owner_id: string;
+  name: string;
+  slug: string;
+  display_name: string;
+  accent_color: string;
+  logo_key: string | null;
+  monogram: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
 export interface ProjectsTable {
   id: string;
   owner_id: string;
+  area_id: string | null;
   name: string;
   description: string | null;
   status: string;
@@ -61,6 +75,7 @@ export interface ConfigAuditTable {
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
+  areas: AreasTable;
   projects: ProjectsTable;
   tasks: TasksTable;
   config_audit: ConfigAuditTable;

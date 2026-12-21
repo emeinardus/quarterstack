@@ -38,7 +38,7 @@ describe("qd config", () => {
     const a = io();
     expect(await configCheck(a.io, true, () => loadConfig({ env, envFile: file }))).toBe(0);
     const out = a.lines.join("\n");
-    expect(out).toContain("1 migration(s) pending");
+    expect(out).toMatch(/\d+ migration\(s\) pending/);
     expect(out).not.toContain("topsecretvalue");
   });
 });

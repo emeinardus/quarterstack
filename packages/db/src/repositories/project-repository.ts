@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Page, PageRequest, Project, ProjectFilter, ProjectId, ProjectRepository, ProjectStatus, UserId } from "@quarterdeck/core";
+import type { AreaId, Page, PageRequest, Project, ProjectFilter, ProjectId, ProjectRepository, ProjectStatus, UserId } from "@quarterdeck/core";
 import { toDate, type Db } from "../connection";
 import type { Selectable } from "kysely";
 import type { ProjectsTable } from "../schema";
@@ -15,6 +15,7 @@ export class SqlProjectRepository implements ProjectRepository {
   async list(owner: UserId, filter: ProjectFilter, page: PageRequest): Promise<Page<Project>> {
     let q = this.db.kysely.selectFrom("projects").selectAll().where("owner_id", "=", owner);
     if (filter.status?.length) q = q.where("status", "in", filter.status);
+    if (filter.areaId) q = q.where("area_id", "=", filter.areaId);
     if (page.cursor) q = q.where("id", "<", page.cursor);
     const rows = await q.orderBy("id", "desc").limit(page.limit + 1).execute();
     const items = rows.slice(0, page.limit).map(toProject);
@@ -25,6 +26,7 @@ export class SqlProjectRepository implements ProjectRepository {
     const row = {
       id: p.id,
       owner_id: p.ownerId,
+      area_id: p.areaId,
       name: p.name,
       description: p.description,
       status: p.status,
@@ -50,6 +52,7 @@ function toProject(r: Selectable<ProjectsTable>): Project {
   return {
     id: r.id as ProjectId,
     ownerId: r.owner_id as UserId,
+    areaId: r.area_id as AreaId | null,
     name: r.name,
     description: r.description,
     status: r.status as ProjectStatus,

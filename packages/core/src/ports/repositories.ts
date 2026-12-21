@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ProjectId, TaskId, UserId } from "../domain/ids";
+import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskStatus } from "../domain/project";
 import type { User } from "../domain/user";
 
@@ -20,8 +21,16 @@ export interface UserRepository {
   save(user: User): Promise<void>;
 }
 
+export interface AreaRepository {
+  findById(owner: UserId, id: AreaId): Promise<Area | null>;
+  findBySlug(owner: UserId, slug: string): Promise<Area | null>;
+  list(owner: UserId): Promise<Area[]>;
+  save(area: Area): Promise<void>;
+}
+
 export interface ProjectFilter {
   status?: ProjectStatus[];
+  areaId?: AreaId;
 }
 
 export interface ProjectRepository {
