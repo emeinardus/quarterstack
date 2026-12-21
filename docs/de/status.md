@@ -10,6 +10,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | `qd setup`-Ziele: eigener Server, andere Plattform, Vercel; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert (weitere Plattform-Plugins willkommen) |
 | SQLite und PostgreSQL | funktioniert |
 | Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
+| Konto: Profil, Sprache, Passwort ändern und zurücksetzen, angemeldete Geräte, Konto löschen | funktioniert |
 | Projekte und Bereiche (API und Web-App) | funktioniert |
 | Aufgaben, Markdown-Notizen, Suche über Projekte, Aufgaben und Notizen | funktioniert |
 | Inbox, Tagesnotizen, `[[Links]]` mit Rückverweisen, Tags, Lesezeichen, Teilen vom Handy (Second Brain); die Graph-Ansicht ist eine Liste von Links, keine Zeichnung | funktioniert |
@@ -34,9 +35,8 @@ Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden 
 
 Das gehört zum Plan für 1.0 und fehlt heute.
 
-- Eine im Konto gespeicherte Sprache: Die Wahl zwischen Englisch und Deutsch gilt je Browser.
+- Benachrichtigungen und Digest in der Sprache des jeweiligen Kontos (sie nutzen `NOTIFICATION_LANGUAGE`).
 - Übersicht/Dashboard (Startseite ist die Aufgabenliste), Command Palette, vollständige Seitenleiste.
-- Kontoseiten: Passwort zurücksetzen und ändern, Profil, Konto löschen.
 - Anlegen einer GitHub App (nur die klassische OAuth-App, die Zugriff auf alle privaten Repositories gibt).
 - Schritte für E-Mail und Claude im Assistenten, Verbindungstests und Secret-Rotation in den Einstellungen.
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.

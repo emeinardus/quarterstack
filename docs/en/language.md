@@ -8,11 +8,11 @@ The web app speaks **English** and **German**.
 
 - On the first visit it follows the browser: a German browser gets German, every other browser gets English.
 - You can switch on the sign-in page, in the web setup wizard and under **More → Language**.
-- The choice is stored in this browser only (local storage), so each device has its own. It is not part of your account yet. The page reloads when you switch.
+- Signed in, a choice under **More → Language** is saved with your account and applies on all your devices. Before sign-in it is stored in this browser only (local storage). The page reloads when you switch.
 
 ## Messages from the server
 
-E-mails, push messages and the daily digest are written by the server, so they do not follow the browser. The whole instance uses `NOTIFICATION_LANGUAGE` (`en` by default, or `de`), see [configuration](configuration.md) and [notifications](notifications.md).
+E-mails, push messages and the daily digest are written by the server, so they do not follow the browser. The password reset e-mail uses your account language. Everything else uses the instance-wide `NOTIFICATION_LANGUAGE` (`en` by default, or `de`), see [configuration](configuration.md) and [notifications](notifications.md).
 
 API error details are always English; the web app shows them as they are.
 

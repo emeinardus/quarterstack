@@ -10,6 +10,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 - **Setup:** setup mode with a one-time code, browser wizard and `qd setup` for the terminal; targets for your own server, other platforms and Vercel; databases SQLite, PostgreSQL and Neon; one configuration file (`quarterdeck.env`) with `_FILE` secrets and validation of every key.
 - **Sign-in:** e-mail and password, OpenID Connect, GitHub; sessions, CSRF protection, access tokens for the command line, sign-in failure limit.
+- **Account:** profile, saved language, password change, forgotten password by e-mail or `qd user reset-link`, signed-in devices, account deletion.
 - **Work:** areas, projects, tasks, Markdown notes with `[[links]]`, tags, inbox, bookmarks, search; share from the phone.
 - **GitHub:** several accounts and organizations, repository choice, pull requests and issues, webhooks, issue to task.
 - **Releases:** version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks.

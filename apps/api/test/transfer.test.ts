@@ -80,7 +80,7 @@ describe("export and import", () => {
     const lines = await collect(db);
     const header = JSON.parse(lines[0]!);
     expect(header).toMatchObject({ qd: "export", format: 1, dialect: "sqlite", keyFingerprint: "k1" });
-    expect(header.migrations.at(-1)).toBe("0016_push_subscriptions");
+    expect(header.migrations.at(-1)).toBe("0017_account");
     const tables = new Set(lines.slice(1).map((l) => JSON.parse(l).t));
     expect(tables.has("users") && tables.has("projects") && tables.has("tasks") && tables.has("notes")).toBe(true);
     expect(tables.has("sessions")).toBe(false);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from "node:crypto";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req, Res } from "@nestjs/common";
-import type { AuthService, SessionId } from "@quarterdeck/core";
+import type { AccountService, AuthService, SessionId } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";
@@ -9,7 +9,8 @@ import { clearSessionCookies, CSRF_COOKIE, readCookie, SESSION_COOKIE, setSessio
 import { parse } from "../http/validate";
 import type { FailureLimiter } from "../http/rate-limit";
 import type { LoginProvider } from "../auth/login-providers";
-import { AUTH, COOKIE_POLICY, LOGIN_LIMITER, LOGIN_PROVIDERS, LOCAL_ENABLED } from "../tokens";
+import type { AccountMail } from "./account.controller";
+import { ACCOUNT, ACCOUNT_MAIL, AUTH, COOKIE_POLICY, LOGIN_LIMITER, LOGIN_PROVIDERS, LOCAL_ENABLED } from "../tokens";
 
 const Register = z.object({ email: z.string(), name: z.string(), password: z.string(), timezone: z.string().max(64).optional() });
 const Login = z.object({ email: z.string(), password: z.string() });
@@ -21,6 +22,8 @@ export class AuthController {
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
     @Inject(LOGIN_PROVIDERS) private readonly providers: Map<string, LoginProvider>,
     @Inject(LOCAL_ENABLED) private readonly localEnabled: boolean,
+    @Inject(ACCOUNT_MAIL) private readonly mail: AccountMail,
+    @Inject(ACCOUNT) private readonly accounts: AccountService,
     @Inject(LOGIN_LIMITER) private readonly limiter: FailureLimiter,
   ) {}
 
@@ -36,6 +39,8 @@ export class AuthController {
         ...[...this.providers.values()].map((p) => ({ id: p.id, label: p.label })),
       ],
       user: req.qd?.user ?? null,
+      language: req.qd ? (await this.accounts.profile(req.qd.user.id)).language : null,
+      passwordReset: this.localEnabled ? (this.mail.sends ? "email" : "operator") : null,
       csrfToken: req.qd ? (readCookie(req, CSRF_COOKIE) ?? null) : null,
     };
   }
@@ -80,11 +85,6 @@ export class AuthController {
   async logout(@Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(readCookie(req, SESSION_COOKIE));
     clearSessionCookies(res, this.cookies);
-  }
-
-  @Get("me")
-  me(@Req() req: AuthedRequest) {
-    return currentUser(req);
   }
 
   @Get("me/sessions")

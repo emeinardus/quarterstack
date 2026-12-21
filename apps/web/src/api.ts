@@ -66,6 +66,24 @@ export interface AuthStatus {
   user: User | null;
   csrfToken: string | null;
   methods: { id: string; label: string }[];
+  /** The language saved with the account, if one was chosen. */
+  language?: "en" | "de" | null;
+  /** How a forgotten password is recovered; null when password sign-in is off. */
+  passwordReset?: "email" | "operator" | null;
+}
+
+export interface Profile extends User {
+  timezone: string;
+  language: "en" | "de" | null;
+  hasPassword: boolean;
+}
+
+export interface SessionInfo {
+  id: string;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
 }
 
 export interface Area {

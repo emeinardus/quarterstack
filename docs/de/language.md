@@ -8,11 +8,11 @@ Die Web-App spricht **Englisch** und **Deutsch**.
 
 - Beim ersten Besuch richtet sie sich nach dem Browser: Ein deutscher Browser bekommt Deutsch, jeder andere Englisch.
 - Umschalten kannst du auf der Anmeldeseite, im Einrichtungsassistenten im Web und unter **Mehr → Sprache**.
-- Die Wahl wird nur in diesem Browser gespeichert (Local Storage), jedes Gerät hat also seine eigene. Sie ist noch nicht Teil deines Kontos. Beim Umschalten lädt die Seite neu.
+- Angemeldet wird die Wahl unter **Mehr → Sprache** im Konto gespeichert und gilt auf allen deinen Geräten. Vor der Anmeldung liegt sie nur in diesem Browser (Local Storage). Beim Umschalten lädt die Seite neu.
 
 ## Meldungen vom Server
 
-E-Mails, Push-Nachrichten und den Tagesüberblick schreibt der Server, sie folgen also nicht dem Browser. Die ganze Instanz verwendet `NOTIFICATION_LANGUAGE` (Standard `en`, oder `de`), siehe [Konfiguration](configuration.md) und [Benachrichtigungen](notifications.md).
+E-Mails, Push-Nachrichten und den Tagesüberblick schreibt der Server, sie folgen also nicht dem Browser. Die E-Mail zum Zurücksetzen des Passworts nutzt die Sprache deines Kontos. Alles andere verwendet instanzweit `NOTIFICATION_LANGUAGE` (Standard `en`, oder `de`), siehe [Konfiguration](configuration.md) und [Benachrichtigungen](notifications.md).
 
 Die Fehlerdetails der API sind immer englisch; die Web-App zeigt sie unverändert an.
 

@@ -17,6 +17,7 @@ import { cloudAccounts } from "./migrations/0013_cloud_accounts";
 import { releaseActions } from "./migrations/0014_release_actions";
 import { reviews } from "./migrations/0015_reviews";
 import { pushSubscriptions } from "./migrations/0016_push_subscriptions";
+import { account } from "./migrations/0017_account";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -39,6 +40,7 @@ function provider(db: Db): MigrationProvider {
         "0014_release_actions": releaseActions(db.dialect),
         "0015_reviews": reviews(db.dialect),
         "0016_push_subscriptions": pushSubscriptions(db.dialect),
+        "0017_account": account(db.dialect),
       };
     },
   };

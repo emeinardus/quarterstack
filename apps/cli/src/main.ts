@@ -3,7 +3,7 @@
 import { demoCommand } from "./demo";
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
 import type { Fetch } from "./setup/types";
-import { configCheck, configInit, dbExport, dbImport, dbMigrate, setupInteractive, vapid, type Io } from "./commands";
+import { configCheck, configInit, dbExport, dbImport, dbMigrate, setupInteractive, userResetLink, vapid, type Io } from "./commands";
 
 const HELP = `qd – Quarterdeck command line
 
@@ -14,6 +14,7 @@ Usage:
   qd db migrate               Apply database migrations
   qd db export [--out <file>] Write all data to a file (backup, move to another database)
   qd db import <file>         Load such a file into an empty database
+  qd user reset-link <email>  One-time link to set a new password (recovery without mail)
   qd vapid                    Print a new key pair for web push
   qd login --url <a> --token <t>  Sign in to a Quarterdeck with a personal access token
   qd logout                   Forget the saved token
@@ -40,6 +41,7 @@ async function run(argv: string[]): Promise<number> {
   }
   if (cmd === "db" && sub === "import") return rest[0] ? dbImport(io, rest[0]) : (io.err("Usage: qd db import <file>"), 1);
   if (cmd === "vapid") return vapid(io);
+  if (cmd === "user" && sub === "reset-link") return rest[0] ? userResetLink(io, rest[0]) : (io.err("Usage: qd user reset-link <email>"), 1);
   const deps: SkillsDeps = { fetch: globalThis.fetch as unknown as Fetch, env: process.env, credentialsFile: defaultCredentialsFile(process.env) };
   if (cmd === "login") return login(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   if (cmd === "logout") return logout(io, deps);

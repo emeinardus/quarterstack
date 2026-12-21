@@ -11,8 +11,15 @@ export interface UsersTable {
   role: string;
   password_hash: string;
   timezone: string;
+  language: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
+}
+
+export interface PasswordResetsTable {
+  token_hash: string;
+  user_id: string;
+  expires_at: Timestamp;
 }
 
 export interface SessionsTable {
@@ -415,6 +422,7 @@ export interface Database {
   skill_projects: SkillProjectsTable;
   users: UsersTable;
   sessions: SessionsTable;
+  password_resets: PasswordResetsTable;
   areas: AreasTable;
   projects: ProjectsTable;
   tasks: TasksTable;

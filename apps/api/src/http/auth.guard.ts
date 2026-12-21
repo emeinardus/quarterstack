@@ -37,7 +37,7 @@ export class AuthGuard implements CanActivate {
       if (found) req.qd = { user: found.user, session: null, token: found.token };
       if (isPublic) return true;
       if (!found) throw new HttpException({ error: "Unauthorized", message: "the token is unknown, expired or was revoked" }, 401);
-      const allowed = tokenMayUse(found.token.scope, req.path);
+      const allowed = tokenMayUse(found.token.scope, req.path, req.method);
       if (!allowed) throw new HttpException({ error: "Forbidden", message: `a token with scope "${found.token.scope}" cannot use this endpoint` }, 403);
       return true;
     }
@@ -64,10 +64,11 @@ export function bearerToken(req: Request): string | null {
 }
 
 /** What a token may reach. Managing sign-in and tokens is for a browser session only. */
-export function tokenMayUse(scope: string, path: string): boolean {
+export function tokenMayUse(scope: string, path: string, method = "GET"): boolean {
   const p = path.replace(/\/+$/, "");
   const under = (prefix: string) => p === prefix || p.startsWith(`${prefix}/`);
   if (under("/api/v1/tokens") || under("/api/v1/settings") || under("/api/v1/auth") || under("/api/v1/me/sessions")) return false;
+  if (under("/api/v1/me") && !SAFE.has(method)) return false;
   return scope === "full" || (scope === "skills" && under("/api/v1/skills"));
 }
 

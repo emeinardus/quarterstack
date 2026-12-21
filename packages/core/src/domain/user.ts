@@ -10,6 +10,8 @@ export interface User {
   role: UserRole;
   passwordHash: string;
   timezone: string;
+  /** Interface and mail language; null or absent: the browser and NOTIFICATION_LANGUAGE decide. */
+  language?: "en" | "de" | null;
   createdAt: Date;
   updatedAt: Date;
 }

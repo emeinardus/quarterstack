@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
-import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, TransferError } from "@quarterdeck/db";
+import { AccountService, RESET_MINUTES, systemClock } from "@quarterdeck/core";
+import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
 import { terminalPrompt } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
 import { runWizard } from "./setup/wizard";
@@ -43,6 +44,32 @@ export function configInit(envFile: string, io: Io): number {
   io.out(`Created ${envFile} with generated secrets (mode 600).`);
   io.out("Next: set QD_PUBLIC_URL and the GitHub client values, or start the server and use the setup wizard.");
   return 0;
+}
+
+/** qd user reset-link <email>: account recovery for whoever runs the instance, also without a mail server. */
+export async function userResetLink(io: Io, email: string, load: () => LoadResult = () => loadConfig()): Promise<number> {
+  const r = load();
+  if (r.status !== "ok") {
+    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    return 1;
+  }
+  const db = createDb(r.config.DATABASE_URL);
+  try {
+    // Creating a link needs no password hashing.
+    const unused = { hash: async () => "", verify: async () => false };
+    const accounts = new AccountService(new SqlUserRepository(db), new SqlSessionRepository(db), new SqlPasswordResetRepository(db), unused, systemClock, { localEnabled: r.config.AUTH_METHODS.includes("local") });
+    const found = await accounts.createReset(email);
+    if (!found) {
+      io.err(r.config.AUTH_METHODS.includes("local") ? `There is no account for ${email}.` : "E-mail and password sign-in is disabled (AUTH_METHODS).");
+      return 1;
+    }
+    const web = (r.config.CORS_ORIGINS.split(",")[0]?.trim() || r.config.QD_PUBLIC_URL).replace(/\/+$/, "");
+    io.out(`Valid for ${RESET_MINUTES} minutes, works once. Give it only to the owner of the account:`);
+    io.out(`${web}/reset?token=${found.token}`);
+    return 0;
+  } finally {
+    await db.kysely.destroy();
+  }
 }
 
 /** qd config check [--connect]: validates everything and optionally tests connections. Never prints secrets. */

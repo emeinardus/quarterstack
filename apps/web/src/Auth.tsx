@@ -5,16 +5,56 @@ import { t } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Sign-in and, while the instance allows it, sign-up. */
-export function Auth({ apiUrl, signupOpen, methods, onSignedIn }: { apiUrl: string; signupOpen: boolean; methods: { id: string; label: string }[]; onSignedIn: (u: User) => void }) {
+export function Auth({ apiUrl, signupOpen, methods, passwordReset, onSignedIn }: { apiUrl: string; signupOpen: boolean; methods: { id: string; label: string }[]; passwordReset: "email" | "operator" | null; onSignedIn: (u: User) => void }) {
   const local = methods.some((m) => m.id === "local");
   const external = methods.filter((m) => m.id !== "local");
-  const [mode, setMode] = useState<"login" | "register">(signupOpen && local ? "register" : "login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">(signupOpen && local ? "register" : "login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   // An external provider sends people back with ?login_error=… on failure.
   const [error, setError] = useState<string | null>(new URLSearchParams(location.search).get("login_error"));
+
+  const [sent, setSent] = useState(false);
+
+  async function forgot(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api(apiUrl, "/v1/auth/password-reset", { method: "POST", json: { email } });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? (err.detail ?? err.title) : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (mode === "forgot") {
+    return (
+      <div className="wizard">
+        <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
+        <h1>{t("Forgot password", "Passwort vergessen")}</h1>
+        {passwordReset === "email" && sent && <p>{t("If there is an account for this address, a link is on its way. It is valid for 30 minutes.", "Wenn es zu dieser Adresse ein Konto gibt, ist ein Link unterwegs. Er gilt 30 Minuten.")}</p>}
+        {passwordReset === "email" && !sent && (
+          <form className="stack" onSubmit={forgot}>
+            <div className="field"><label htmlFor="fe">{t("E-mail", "E-Mail")}</label><input id="fe" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+            {error && <div className="error" role="alert">{error}</div>}
+            <button className="btn pri" type="submit" disabled={busy}>{t("Send link", "Link senden")}</button>
+          </form>
+        )}
+        {passwordReset === "operator" && (
+          <>
+            <p>{t("This instance cannot send e-mail. Ask whoever runs it for a one-time link, created with:", "Diese Instanz verschickt keine E-Mails. Bitte die Person, die sie betreibt, um einen Einmal-Link. Er wird so erzeugt:")}</p>
+            <div className="code">qd user reset-link you@example.org</div>
+          </>
+        )}
+        <button type="button" className="btn" onClick={() => { setMode("login"); setSent(false); setError(null); }}>{t("Back to sign in", "Zurück zur Anmeldung")}</button>
+      </div>
+    );
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -59,6 +99,7 @@ export function Auth({ apiUrl, signupOpen, methods, onSignedIn }: { apiUrl: stri
         </div>
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn pri" type="submit" disabled={busy}>{mode === "login" ? t("Sign in", "Anmelden") : t("Create account", "Konto anlegen")}</button>
+        {mode === "login" && passwordReset && <button type="button" className="btn" onClick={() => { setMode("forgot"); setError(null); }}>{t("Forgot password?", "Passwort vergessen?")}</button>}
       </form>}
     </div>
   );

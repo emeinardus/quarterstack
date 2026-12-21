@@ -22,6 +22,16 @@ export class SqlUserRepository implements UserRepository {
     return Number(r.n);
   }
 
+  async countAdmins(): Promise<number> {
+    const r = await this.db.kysely.selectFrom("users").select((eb) => eb.fn.countAll<string | number>().as("n")).where("role", "=", "admin").executeTakeFirstOrThrow();
+    return Number(r.n);
+  }
+
+  /** Foreign keys with cascade take everything that belongs to the person with it. */
+  async delete(id: UserId): Promise<void> {
+    await this.db.kysely.deleteFrom("users").where("id", "=", id).execute();
+  }
+
   async save(u: User): Promise<void> {
     const row = {
       id: u.id,
@@ -30,6 +40,7 @@ export class SqlUserRepository implements UserRepository {
       role: u.role,
       password_hash: u.passwordHash,
       timezone: u.timezone,
+      language: u.language ?? null,
       created_at: this.db.ts(u.createdAt),
       updated_at: this.db.ts(u.updatedAt),
     };
@@ -46,6 +57,7 @@ function toUser(r: Selectable<UsersTable>): User {
     role: r.role as UserRole,
     passwordHash: r.password_hash,
     timezone: r.timezone,
+    language: r.language as User["language"],
     createdAt: toDate(r.created_at),
     updatedAt: toDate(r.updated_at),
   };

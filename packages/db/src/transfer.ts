@@ -45,7 +45,7 @@ export const TRANSFER_TABLES = [
 ] as const;
 
 /** Not exported: sessions end with the move (everybody signs in again). */
-export const SKIPPED_TABLES = ["sessions"] as const;
+export const SKIPPED_TABLES = ["sessions", "password_resets"] as const;
 
 export const EXPORT_FORMAT = 1;
 

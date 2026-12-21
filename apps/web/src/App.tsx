@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
 import { Auth } from "./Auth";
+import { Account } from "./Account";
 import { Activity } from "./Activity";
+import { ResetPassword } from "./ResetPassword";
 import { Capture } from "./Capture";
 import { GitHub } from "./GitHub";
 import { Knowledge } from "./Knowledge";
@@ -18,7 +20,7 @@ import { Projects } from "./Projects";
 import { Setup } from "./Setup";
 import { Shell } from "./Shell";
 import { Tasks } from "./Tasks";
-import { t } from "./i18n";
+import { lang, setLang, t } from "./i18n";
 
 export function App() {
   const [config, setConfig] = useState<RuntimeConfig | null>(null);
@@ -39,6 +41,11 @@ export function App() {
       }
     })().catch((e) => setError(String(e)));
   }, []);
+
+  // The language saved with the account wins over this browser's choice (setLang reloads the page).
+  useEffect(() => {
+    if (status?.user && status.language && status.language !== lang) setLang(status.language);
+  }, [status]);
 
   // The dot on "Mehr": how many notifications are unread, looked up again when the person comes back to the tab.
   const apiUrl = config?.apiUrl;
@@ -65,7 +72,13 @@ export function App() {
   }
   if (config.setupMode) return <Setup apiUrl={config.apiUrl} />;
   if (!status) return null;
-  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} methods={status.methods} onSignedIn={(user: User) => setStatus({ ...status, signedIn: true, user })} />;
+  if (location.pathname === "/reset") return <ResetPassword apiUrl={config.apiUrl} />;
+  const signedInNow = (user: User) => {
+    setStatus({ ...status, signedIn: true, user });
+    // Fetched again for what belongs to the account, such as the saved language.
+    api<AuthStatus>(config.apiUrl, "/v1/auth/status").then((s) => { setCsrfToken(s.csrfToken); setStatus(s); }, () => undefined);
+  };
+  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} methods={status.methods} passwordReset={status.passwordReset ?? null} onSignedIn={signedInNow} />;
 
   const logout = async () => {
     await api(config.apiUrl, "/v1/auth/logout", { method: "POST" });
@@ -94,6 +107,7 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/skills")) return <Skills apiUrl={apiUrl} />;
   if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;
   if (path.startsWith("/settings")) return <Settings apiUrl={apiUrl} />;
-  if (path.startsWith("/more")) return <More />;
-  return <p className="muted">{t("This page does not exist.", "Kommt in einem der nächsten Sprints.")}</p>;
+  if (path.startsWith("/account")) return <Account apiUrl={apiUrl} />;
+  if (path.startsWith("/more")) return <More apiUrl={apiUrl} />;
+  return <p className="muted">{t("This page does not exist.", "Diese Seite gibt es nicht.")}</p>;
 }

@@ -31,7 +31,10 @@ export interface UserRepository {
   findById(id: UserId): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   count(): Promise<number>;
+  countAdmins(): Promise<number>;
   save(user: User): Promise<void>;
+  /** Removes the account and everything that belongs to it. */
+  delete(id: UserId): Promise<void>;
 }
 
 export interface SessionRepository {
@@ -40,7 +43,17 @@ export interface SessionRepository {
   listForUser(userId: UserId): Promise<Session[]>;
   delete(userId: UserId, id: SessionId): Promise<void>;
   deleteByTokenHash(tokenHash: string): Promise<void>;
+  /** Ends all sessions of a person, optionally except one. */
+  deleteForUser(userId: UserId, exceptId?: SessionId): Promise<void>;
   deleteExpired(now: Date): Promise<number>;
+}
+
+/** One-time links for a forgotten password. Only the hash of the token is stored. */
+export interface PasswordResetRepository {
+  create(reset: { tokenHash: string; userId: UserId; expiresAt: Date }): Promise<void>;
+  /** Returns the entry and removes it in one step, so a link works once. */
+  take(tokenHash: string): Promise<{ userId: UserId; expiresAt: Date } | null>;
+  deleteForUser(userId: UserId): Promise<void>;
 }
 
 export interface IdentityRepository {

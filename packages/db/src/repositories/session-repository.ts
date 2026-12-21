@@ -32,6 +32,12 @@ export class SqlSessionRepository implements SessionRepository {
     await this.db.kysely.deleteFrom("sessions").where("token_hash", "=", tokenHash).execute();
   }
 
+  async deleteForUser(userId: UserId, exceptId?: SessionId): Promise<void> {
+    let q = this.db.kysely.deleteFrom("sessions").where("user_id", "=", userId);
+    if (exceptId) q = q.where("id", "!=", exceptId);
+    await q.execute();
+  }
+
   async deleteExpired(now: Date): Promise<number> {
     const r = await this.db.kysely.deleteFrom("sessions").where("expires_at", "<", this.db.ts(now)).executeTakeFirst();
     return Number(r.numDeletedRows);

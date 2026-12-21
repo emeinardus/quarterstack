@@ -3,8 +3,9 @@ import { t } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Everything that does not have a tab of its own. */
-export function More() {
+export function More({ apiUrl }: { apiUrl: string }) {
   const items = [
+    { href: "/account", title: t("Account", "Konto"), text: t("Name, e-mail, password, signed-in devices, delete account", "Name, E-Mail, Passwort, angemeldete Geräte, Konto löschen") },
     { href: "/notifications", title: t("Notifications", "Benachrichtigungen"), text: t("Inbox, e-mail rules and delivery log", "Posteingang, E-Mail-Regeln und Versandprotokoll") },
     { href: "/reviews", title: "Reviews", text: t("Let Claude check pull requests and post the review to GitHub if you want", "Pull Requests von Claude prüfen lassen und die Review auf Wunsch in GitHub posten") },
     { href: "/releases", title: "Releases", text: t("Suggest a version, generate notes, save as draft or publish", "Version vorschlagen, Notes erzeugen, als Entwurf speichern oder veröffentlichen") },
@@ -26,7 +27,7 @@ export function More() {
           </a>
         ))}
       </div>
-      <LanguageSwitch />
+      <LanguageSwitch apiUrl={apiUrl} />
     </div>
   );
 }
