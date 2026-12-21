@@ -118,6 +118,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
           </div>
           <div className="row">
             <a className="btn pri" href={connectHref}>{status.connections.length ? t("Connect another account", "Weiteres Konto verbinden") : t("Connect with GitHub", "Mit GitHub verbinden")}</a>
+            {status.installUrl && <a className="btn" href={status.installUrl} target="_blank" rel="noreferrer">{t("Choose repositories at GitHub", "Repositories bei GitHub freigeben")}</a>}
           </div>
           {status.connections.length > 0 && (
             <p className="muted small" style={{ margin: 0 }}>{t("For another account, first sign in to github.com with that account: GitHub always connects the account that is signed in there.", "Für ein weiteres Konto zuerst bei github.com mit diesem Konto anmelden: GitHub verbindet immer das Konto, das dort gerade angemeldet ist.")}</p>

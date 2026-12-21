@@ -34,12 +34,13 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `GITHUB_CLIENT_ID` | active | Client id of this instance's GitHub App or OAuth app. Optional; without it GitHub features stay off. Also used for “Sign in with GitHub”. |
 | `GITHUB_CLIENT_SECRET` | active | Client secret for the client id. Only together with GITHUB_CLIENT_ID. **Secret.** |
 | `GITHUB_WEBHOOK_SECRET` | active | Verifies the signature of incoming GitHub webhooks (address: <API address>/v1/webhooks/github). Without it webhooks are refused. Generated for you. **Secret.** |
-| `GITHUB_AUTH_MODE` | active | oauth (classic OAuth app; default) or app (GitHub App; follows, needs GITHUB_APP_ID and a private key). With oauth, Quarterdeck asks for the permissions in GITHUB_SCOPES. |
+| `GITHUB_AUTH_MODE` | active | oauth (classic OAuth app; default) or app (GitHub App with fine-grained permissions and tokens that are renewed automatically every 8 hours). With oauth, Quarterdeck asks for the permissions in GITHUB_SCOPES; with app they are set on the app. |
 | `GITHUB_SCOPES` | active | Permissions requested when a GitHub account is connected. Default: repo (private and public repositories). public_repo is enough if you only need public repositories. Example: `public_repo` |
 | `GITHUB_URL` | active | Web address of GitHub for sign-in and connecting. Default: https://github.com. Change it together with GITHUB_API_URL for a GitHub Enterprise Server. Example: `https://github.example.org` |
 | `GITHUB_API_URL` | active | Address of the GitHub API. Default: https://api.github.com. For a GitHub Enterprise Server usually <address>/api/v3. Example: `https://github.example.org/api/v3` |
-| `GITHUB_APP_ID` | *planned* | GitHub App id. Only with GITHUB_AUTH_MODE=app. |
-| `GITHUB_APP_PRIVATE_KEY` | *planned* | Private key of the GitHub App, preferably as a file via GITHUB_APP_PRIVATE_KEY_FILE. **Secret.** |
+| `GITHUB_APP_ID` | *planned* | GitHub App id. Not needed today: Quarterdeck works with the app's client id and client secret. |
+| `GITHUB_APP_SLUG` | active | The GitHub App's short name from its address (github.com/apps/<name>). With it the GitHub page offers a link to install the app. Only with GITHUB_AUTH_MODE=app. |
+| `GITHUB_APP_PRIVATE_KEY` | *planned* | Private key of the GitHub App. Not needed today. **Secret.** |
 
 ## Operations
 

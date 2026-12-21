@@ -43,6 +43,9 @@ export class SqlGitHubConnectionRepository implements GitHubConnectionRepository
       token_nonce: c.token.nonce,
       key_version: c.token.keyVersion,
       expires_at: c.expiresAt ? this.db.ts(c.expiresAt) : null,
+      refresh_ciphertext: c.refreshToken?.ciphertext ?? null,
+      refresh_nonce: c.refreshToken?.nonce ?? null,
+      refresh_key_version: c.refreshToken?.keyVersion ?? null,
       created_at: this.db.ts(c.createdAt),
       updated_at: this.db.ts(c.updatedAt),
     };
@@ -116,6 +119,7 @@ function toConnection(r: Selectable<GitHubConnectionsTable>): GitHubConnection {
     login: r.login,
     scopes: r.scopes,
     token: { ciphertext: r.token_ciphertext, nonce: r.token_nonce, keyVersion: Number(r.key_version) },
+    refreshToken: r.refresh_ciphertext && r.refresh_nonce ? { ciphertext: r.refresh_ciphertext, nonce: r.refresh_nonce, keyVersion: Number(r.refresh_key_version) } : null,
     expiresAt: r.expires_at ? toDate(r.expires_at) : null,
     createdAt: toDate(r.created_at),
     updatedAt: toDate(r.updated_at),

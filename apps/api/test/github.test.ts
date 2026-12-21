@@ -126,6 +126,20 @@ describe("GitHub connection", () => {
     expect(JSON.stringify(rows)).not.toContain(TOKEN);
   });
 
+  it("keeps the refresh token of a GitHub App encrypted and offers to install the app", async () => {
+    const http = (async () => new Response(JSON.stringify({ access_token: TOKEN, expires_in: 28_800, refresh_token: "ghr_refresh_secret" }), { status: 200, headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
+    const oauth = new GitHubOAuth("client-1", "secret-1", null, undefined, http);
+    const a = agent(await build({ ...ENV, GITHUB_AUTH_MODE: "app", GITHUB_APP_SLUG: "my-deck" }, { oauth }));
+    await a.register("ana@example.org");
+    const { auth } = await connectAccount(a);
+    expect(auth.searchParams.get("scope")).toBeNull();
+    const status = (await a.get("/api/v1/github").expect(200)).body;
+    expect(status).toMatchObject({ mode: "app", installUrl: "https://github.com/apps/my-deck/installations/new" });
+    const row = await db!.kysely.selectFrom("github_connections").selectAll().executeTakeFirstOrThrow();
+    expect(row.refresh_ciphertext).toBeTruthy();
+    expect(JSON.stringify(row)).not.toContain("ghr_refresh_secret");
+  });
+
   it("uses the configured GitHub address (GitHub Enterprise Server)", async () => {
     const { oauth } = fakeOAuth("https://git.example.org");
     const a = agent(await build({ ...ENV, GITHUB_URL: "https://git.example.org/", GITHUB_API_URL: "https://git.example.org/api/v3" }, { oauth }));

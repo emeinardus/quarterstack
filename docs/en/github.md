@@ -17,7 +17,25 @@ Then set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (see [Configuration](conf
 
 Quarterdeck asks GitHub for the permissions in `GITHUB_SCOPES`. The default is `repo`, which is what GitHub requires to list **private** repositories. GitHub's `repo` permission is broad (it also allows writing); Quarterdeck only reads, except for creating releases and posting reviews when you ask for it (see [Releases](releases.md), [Claude reviews](reviews.md)). If you only need public repositories, set `GITHUB_SCOPES=public_repo`.
 
-`GITHUB_AUTH_MODE=oauth` (default) is the supported mode. `app` (GitHub App) is accepted by the configuration but not supported for connecting yet.
+`GITHUB_AUTH_MODE=oauth` (default) uses the OAuth app above.
+
+### Alternative: a GitHub App
+
+A GitHub App is the narrower choice: you pick per account which repositories it may see, its rights are fine-grained, and its tokens last 8 hours (Quarterdeck renews them by itself for up to 6 months without use). Create it at *Settings → Developer settings → GitHub Apps → New GitHub App*:
+
+| Field | Value |
+| --- | --- |
+| Homepage URL | your `QD_PUBLIC_URL` |
+| Callback URL | `<API address>/v1/auth/github/callback` |
+| Expire user authorization tokens | on (default) |
+| Webhook | optional: URL `<API address>/v1/webhooks/github`, secret = `GITHUB_WEBHOOK_SECRET`; otherwise untick *Active* |
+| Repository permissions | *Metadata*: read, *Issues*: read, *Pull requests*: read and write (to post reviews), *Contents*: read and write (for releases; read is enough without them) |
+| Account permissions | *Email addresses*: read (only for sign-in with GitHub) |
+| Events (with webhook) | Issues, Pull request, Repository |
+
+Then set `GITHUB_AUTH_MODE=app`, `GITHUB_CLIENT_ID` (the app's *Client ID*, not the App ID), `GITHUB_CLIENT_SECRET` and, optionally, `GITHUB_APP_SLUG` (from `github.com/apps/<name>`). **Install the app** on your account or organization and choose the repositories; only those are listed in Quarterdeck. With the short name set, the GitHub page links to the installation. A private key is not needed. After switching from an OAuth app, connect the accounts again.
+
+This mode is tested against a stand-in for GitHub, not yet against a real GitHub App.
 
 ## 3. Connect and choose repositories
 

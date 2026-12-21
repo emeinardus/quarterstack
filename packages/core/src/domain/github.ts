@@ -13,6 +13,8 @@ export interface GitHubConnection {
   token: EncryptedValue;
   /** Set when GitHub says the token expires (GitHub App user tokens). */
   expiresAt: Date | null;
+  /** GitHub Apps only: trades for a new token once the old one runs out. */
+  refreshToken: EncryptedValue | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -70,6 +70,7 @@ export const configSchema = z
     GITHUB_API_URL: url(["http", "https"]).transform((v) => v.replace(/\/+$/, "")).default("https://api.github.com"),
     GITHUB_SCOPES: z.string().regex(/^[A-Za-z0-9:_, -]*$/, "scope names separated by spaces or commas").default("repo"),
     GITHUB_APP_ID: z.string().optional(),
+    GITHUB_APP_SLUG: z.string().regex(/^[A-Za-z0-9-]+$/, "only letters, digits and hyphens").optional(),
     GITHUB_APP_PRIVATE_KEY: z.string().optional(),
 
     // Sign-in
@@ -150,8 +151,6 @@ export const configSchema = z
     need(c.AUTH_METHODS.includes("oidc") && !(c.OIDC_ISSUER && c.OIDC_CLIENT_ID && c.OIDC_CLIENT_SECRET), "OIDC_ISSUER", "OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are required when AUTH_METHODS contains oidc");
     need(c.AUTH_METHODS.includes("github") && !github, "GITHUB_CLIENT_ID", "GitHub sign-in needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET");
     need(!!c.GITHUB_CLIENT_ID !== !!c.GITHUB_CLIENT_SECRET, "GITHUB_CLIENT_SECRET", "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set together");
-    need(github && c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_ID, "GITHUB_APP_ID", "required when GITHUB_AUTH_MODE=app");
-    need(github && c.GITHUB_AUTH_MODE === "app" && !c.GITHUB_APP_PRIVATE_KEY, "GITHUB_APP_PRIVATE_KEY", "required when GITHUB_AUTH_MODE=app");
     need(c.QUEUE_DRIVER === "redis" && !c.REDIS_URL, "REDIS_URL", "required when QUEUE_DRIVER=redis");
     need(c.MAIL_DRIVER === "smtp" && !c.SMTP_URL, "SMTP_URL", "required when MAIL_DRIVER=smtp");
     need(["postmark", "resend"].includes(c.MAIL_DRIVER) && !c.MAIL_API_KEY, "MAIL_API_KEY", `required when MAIL_DRIVER=${c.MAIL_DRIVER}`);

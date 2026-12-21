@@ -4,8 +4,9 @@ import type { Db } from "./connection";
 
 /** Every column pair that holds an encrypted value. A new one belongs here; a test compares with the schema. */
 export const ENCRYPTED_COLUMNS = [
-  { table: "github_connections", ciphertext: "token_ciphertext", nonce: "token_nonce" },
-  { table: "cloud_accounts", ciphertext: "credentials_ciphertext", nonce: "credentials_nonce" },
+  { table: "github_connections", ciphertext: "token_ciphertext", nonce: "token_nonce", version: "key_version" },
+  { table: "github_connections", ciphertext: "refresh_ciphertext", nonce: "refresh_nonce", version: "refresh_key_version" },
+  { table: "cloud_accounts", ciphertext: "credentials_ciphertext", nonce: "credentials_nonce", version: "key_version" },
 ] as const;
 
 export interface RotationResult {
@@ -22,9 +23,9 @@ export async function rotateKeys(db: Db, crypto: Crypto & { needsReencryption(v:
     for (const c of ENCRYPTED_COLUMNS) {
       // The table and column names differ per row of the list, which Kysely's types cannot follow.
       const t = trx as unknown as import("kysely").Kysely<Record<string, Record<string, unknown>>>;
-      const rows = await t.selectFrom(c.table).select(["id", c.ciphertext, c.nonce, "key_version"]).execute();
+      const rows = await t.selectFrom(c.table).select(["id", c.ciphertext, c.nonce, c.version]).where(c.ciphertext, "is not", null).execute();
       for (const row of rows) {
-        const value = { ciphertext: String(row[c.ciphertext]), nonce: String(row[c.nonce]), keyVersion: Number(row.key_version) };
+        const value = { ciphertext: String(row[c.ciphertext]), nonce: String(row[c.nonce]), keyVersion: Number(row[c.version]) };
         if (!crypto.needsReencryption(value)) {
           result.alreadyCurrent++;
           continue;
@@ -38,7 +39,7 @@ export async function rotateKeys(db: Db, crypto: Crypto & { needsReencryption(v:
         }
         const next = crypto.encrypt(plain);
         // Matching the old nonce too: a value the running server replaced meanwhile is not overwritten.
-        await t.updateTable(c.table).set({ [c.ciphertext]: next.ciphertext, [c.nonce]: next.nonce, key_version: next.keyVersion }).where("id", "=", row.id).where(c.nonce, "=", value.nonce).execute();
+        await t.updateTable(c.table).set({ [c.ciphertext]: next.ciphertext, [c.nonce]: next.nonce, [c.version]: next.keyVersion }).where("id", "=", row.id).where(c.nonce, "=", value.nonce).execute();
         result.rotated++;
       }
     }

@@ -24,6 +24,6 @@ export class GitHubConnectFlow {
     const code = callbackUrl.searchParams.get("code");
     if (!code) throw invalid("code", callbackUrl.searchParams.get("error_description") ?? "GitHub did not send a code");
     const token = await this.oauth.exchangeCode({ code, redirectUri: this.redirectUri });
-    return this.github.connect(flow.userId as UserId, { token: token.accessToken, scopes: token.scope, expiresInSeconds: token.expiresInSeconds });
+    return this.github.connect(flow.userId as UserId, { token: token.accessToken, scopes: token.scope, expiresInSeconds: token.expiresInSeconds, refreshToken: token.refreshToken });
   }
 }

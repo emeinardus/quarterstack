@@ -11,7 +11,7 @@ const LOCK_MS = 15 * 60_000;
 export interface SetupInput {
   publicUrl: string;
   databaseUrl: string;
-  github?: { mode: "oauth"; clientId: string; clientSecret: string } | { mode: "app"; appId: string; clientId: string; clientSecret: string; privateKey: string; webhookSecret?: string };
+  github?: { mode: "oauth"; clientId: string; clientSecret: string } | { mode: "app"; clientId: string; clientSecret: string; appSlug?: string; webhookSecret?: string };
   mail?: { driver: "log" | "smtp" | "postmark" | "resend"; from?: string; smtpUrl?: string; apiKey?: string };
   claudeToken?: string;
   /** Switch on browser push; the VAPID keys are generated here. */
@@ -87,8 +87,7 @@ export class SetupService {
       values.GITHUB_CLIENT_SECRET = input.github.clientSecret;
     }
     if (input.github?.mode === "app") {
-      values.GITHUB_APP_ID = input.github.appId;
-      values.GITHUB_APP_PRIVATE_KEY = input.github.privateKey;
+      if (input.github.appSlug) values.GITHUB_APP_SLUG = input.github.appSlug;
       if (input.github.webhookSecret) values.GITHUB_WEBHOOK_SECRET = input.github.webhookSecret;
     }
     if (input.mail) {

@@ -42,6 +42,17 @@ describe("key rotation", () => {
     expect(await read(new AesGcmCrypto(key(9)), "lost")).toBe("token of lost");
   });
 
+  it("rotates a refresh token along with the access token", async () => {
+    const { db, add } = await setup();
+    const before = new AesGcmCrypto(key(1));
+    await add(before, "app");
+    const r = before.encrypt("refresh me");
+    await db.kysely.updateTable("github_connections").set({ refresh_ciphertext: r.ciphertext, refresh_nonce: r.nonce, refresh_key_version: r.keyVersion }).execute();
+    expect(await rotateKeys(db, new AesGcmCrypto(key(2), 1, key(1)))).toMatchObject({ rotated: 2 });
+    const row = await db.kysely.selectFrom("github_connections").selectAll().executeTakeFirstOrThrow();
+    expect(new AesGcmCrypto(key(2)).decrypt({ ciphertext: row.refresh_ciphertext!, nonce: row.refresh_nonce!, keyVersion: Number(row.refresh_key_version) })).toBe("refresh me");
+  });
+
   it("knows every encrypted column of the schema", async () => {
     const { db } = await setup();
     const rows = await sql<{ t: string; c: string }>`select m.name as t, p.name as c from sqlite_master m join pragma_table_info(m.name) p where m.type = 'table' and p.name like '%ciphertext'`.execute(db.kysely);

@@ -64,6 +64,8 @@ export class FetchGitHubClient implements GitHubClient {
   constructor(
     private readonly urls: GitHubUrls = GITHUB_COM,
     private readonly http: Fetch = fetch,
+    /** A GitHub App sees only the repositories of its installations, and is asked for them that way. */
+    private readonly mode: "oauth" | "app" = "oauth",
   ) {}
 
   async viewer(token: string): Promise<GitHubViewer> {
@@ -73,6 +75,7 @@ export class FetchGitHubClient implements GitHubClient {
   }
 
   async listRepositories(token: string, maxPages = 10): Promise<{ items: RemoteRepo[]; truncated: boolean }> {
+    if (this.mode === "app") return this.listInstalledRepositories(token, maxPages);
     const items: RemoteRepo[] = [];
     for (let page = 1; page <= maxPages; page++) {
       const res = await this.get(token, `/user/repos?per_page=${PAGE}&page=${page}&sort=full_name&affiliation=owner,collaborator,organization_member`);
@@ -81,6 +84,32 @@ export class FetchGitHubClient implements GitHubClient {
       if (rows.length < PAGE) return { items, truncated: false };
     }
     return { items, truncated: true };
+  }
+
+  /** At most `maxPages` pages of repositories across all installations. */
+  private async listInstalledRepositories(token: string, maxPages: number): Promise<{ items: RemoteRepo[]; truncated: boolean }> {
+    const installations: number[] = [];
+    for (let page = 1; ; page++) {
+      const body = (await (await this.get(token, `/user/installations?per_page=${PAGE}&page=${page}`)).json()) as { installations: { id: number }[] };
+      installations.push(...body.installations.map((i) => i.id));
+      if (body.installations.length < PAGE || page >= maxPages) break;
+    }
+    const byId = new Map<string, RemoteRepo>();
+    let pages = 0;
+    let truncated = false;
+    for (const id of installations) {
+      for (let page = 1; ; page++) {
+        if (pages >= maxPages) {
+          truncated = true;
+          break;
+        }
+        pages++;
+        const body = (await (await this.get(token, `/user/installations/${id}/repositories?per_page=${PAGE}&page=${page}`)).json()) as { repositories: ApiRepo[] };
+        for (const r of body.repositories.map(toRemote)) byId.set(r.id, r);
+        if (body.repositories.length < PAGE) break;
+      }
+    }
+    return { items: [...byId.values()].sort((a, b) => a.fullName.localeCompare(b.fullName)), truncated };
   }
 
   async getRepository(token: string, fullName: string): Promise<RemoteRepo | null> {

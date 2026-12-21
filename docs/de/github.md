@@ -17,7 +17,25 @@ Danach `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` setzen (siehe [Konfiguratio
 
 Quarterdeck fragt bei GitHub die Rechte aus `GITHUB_SCOPES` an. Standard ist `repo`; das verlangt GitHub, um auch **private** Repositories aufzulisten. Das Recht `repo` ist weit gefasst (es erlaubt auch Schreiben); Quarterdeck liest nur, außer beim Anlegen von Releases und Posten von Reviews auf deinen Klick (siehe [Releases](releases.md), [Claude-Reviews](reviews.md)). Brauchst du nur öffentliche Repositories, setze `GITHUB_SCOPES=public_repo`.
 
-Unterstützt ist `GITHUB_AUTH_MODE=oauth` (Standard). `app` (GitHub App) nimmt die Konfiguration an, zum Verbinden wird es aber noch nicht unterstützt.
+`GITHUB_AUTH_MODE=oauth` (Standard) nutzt die OAuth-App von oben.
+
+### Alternative: eine GitHub App
+
+Die GitHub App ist die engere Wahl: Du legst je Konto fest, welche Repositories sie sieht, ihre Rechte sind feingranular, und ihre Token gelten 8 Stunden (Quarterdeck erneuert sie selbst, solange höchstens 6 Monate nichts passiert). Anlegen unter *Settings → Developer settings → GitHub Apps → New GitHub App*:
+
+| Feld | Wert |
+| --- | --- |
+| Homepage URL | deine `QD_PUBLIC_URL` |
+| Callback URL | `<API-Adresse>/v1/auth/github/callback` |
+| Expire user authorization tokens | an (Standard) |
+| Webhook | optional: URL `<API-Adresse>/v1/webhooks/github`, Secret = `GITHUB_WEBHOOK_SECRET`; sonst *Active* abwählen |
+| Repository permissions | *Metadata*: read, *Issues*: read, *Pull requests*: read and write (für Reviews), *Contents*: read and write (für Releases; ohne sie reicht read) |
+| Account permissions | *Email addresses*: read (nur für die Anmeldung mit GitHub) |
+| Events (mit Webhook) | Issues, Pull request, Repository |
+
+Dann `GITHUB_AUTH_MODE=app`, `GITHUB_CLIENT_ID` (die *Client ID* der App, nicht die App ID), `GITHUB_CLIENT_SECRET` und optional `GITHUB_APP_SLUG` (aus `github.com/apps/<name>`) setzen. **Installiere die App** auf deinem Konto oder deiner Organisation und wähle die Repositories; nur diese erscheinen in Quarterdeck. Mit dem Kurznamen verlinkt die GitHub-Seite zur Installation. Ein Private Key wird nicht gebraucht. Nach dem Wechsel von der OAuth-App die Konten neu verbinden.
+
+Dieser Modus ist gegen eine GitHub-Attrappe getestet, noch nicht gegen eine echte GitHub App.
 
 ## 3. Verbinden und Repositories wählen
 

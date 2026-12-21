@@ -8,6 +8,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 ### Added
 
+- GitHub App mode (`GITHUB_AUTH_MODE=app`): connections renew their 8-hour tokens, repositories come from the app's installations, the wizard offers it (not yet verified against a real GitHub App).
 - **Setup:** setup mode with a one-time code, browser wizard and `qd setup` for the terminal; targets for your own server, other platforms and Vercel; databases SQLite, PostgreSQL and Neon; one configuration file (`quarterdeck.env`) with `_FILE` secrets and validation of every key.
 - **Sign-in:** e-mail and password, OpenID Connect, GitHub; sessions, CSRF protection, access tokens for the command line, sign-in failure limit.
 - **Overview:** start page with due and overdue tasks, review requests, activity and cloud quota; sidebar from 768 px; ⌘K search and commands.

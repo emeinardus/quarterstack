@@ -17,6 +17,8 @@ export interface GitHubSettings {
   configured: boolean;
   mode: "app" | "oauth";
   scopes: string;
+  /** GitHub App with a known short name: where to install it on accounts and repositories. */
+  installUrl: string | null;
   /** Where GitHub should send webhooks, and whether GITHUB_WEBHOOK_SECRET is set so they are accepted. */
   webhook: { enabled: boolean; url: string };
 }

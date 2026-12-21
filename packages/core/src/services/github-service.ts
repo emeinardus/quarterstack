@@ -38,7 +38,7 @@ export class GitHubService {
    * Stores a token obtained through the OAuth flow. Connecting the same GitHub account again replaces its token.
    * The token is checked against GitHub first, so a bad token is never saved.
    */
-  async connect(owner: UserId, input: { token: string; scopes: string; expiresInSeconds?: number | null }): Promise<GitHubConnectionInfo> {
+  async connect(owner: UserId, input: { token: string; scopes: string; expiresInSeconds?: number | null; refreshToken?: string | null }): Promise<GitHubConnectionInfo> {
     const viewer = await this.access.call(() => this.client.viewer(input.token));
     const now = this.clock.now();
     const existing = await this.connections.findByGitHubUser(owner, viewer.id);
@@ -50,6 +50,7 @@ export class GitHubService {
       scopes: input.scopes,
       token: this.crypto.encrypt(input.token),
       expiresAt: input.expiresInSeconds ? new Date(now.getTime() + input.expiresInSeconds * 1000) : null,
+      refreshToken: input.refreshToken ? this.crypto.encrypt(input.refreshToken) : null,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };

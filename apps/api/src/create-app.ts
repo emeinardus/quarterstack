@@ -3,7 +3,7 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AesGcmCrypto, CloudUsageService, ReleaseService, ReviewService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher } from "@quarterdeck/core";
+import { AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher } from "@quarterdeck/core";
 import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
@@ -121,9 +121,12 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
     const githubUrls = { web: config.GITHUB_URL, api: config.GITHUB_API_URL };
-    const githubClient = deps.githubClient ?? new FetchGitHubClient(githubUrls);
+    const githubClient = deps.githubClient ?? new FetchGitHubClient(githubUrls, fetch, config.GITHUB_AUTH_MODE);
     const crypto = new AesGcmCrypto(config.ENCRYPTION_KEY, 1, config.ENCRYPTION_KEY_PREVIOUS);
-    const connections = new SqlGitHubConnectionRepository(db);
+    const githubOAuth = deps.githubOAuth ?? (config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET ? new GitHubOAuth(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : null, githubUrls) : null);
+    const storedConnections = new SqlGitHubConnectionRepository(db);
+    // GitHub App tokens last 8 hours; this renews them as they are read.
+    const connections = githubOAuth ? new RenewingGitHubConnections(storedConnections, githubOAuth, crypto, systemClock) : storedConnections;
     const trackedRepos = new SqlTrackedRepoRepository(db);
     const taskRepo = new SqlTaskRepository(db);
     const tasks = new TaskService(taskRepo, projectRepo, systemClock, index);
@@ -167,11 +170,11 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const digest = new DigestService(new SqlDigestRepository(db), taskRepo, new SqlGitHubDataRepository(db), connections, notifications, systemClock, { language: config.NOTIFICATION_LANGUAGE, webUrl: signin.webUrl }, deps.logger);
     const cronSecret = config.CRON_SECRET ?? null;
     const digestInfo: DigestInfo = { scheduler: config.SCHEDULER === "internal" ? "internal" : cronSecret ? "external" : "off", mailSends: notificationInfo.mailSends };
-    const githubOAuth = deps.githubOAuth ?? (config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET ? new GitHubOAuth(config.GITHUB_CLIENT_ID, config.GITHUB_CLIENT_SECRET, config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : null, githubUrls) : null);
     const webhookSecret = config.GITHUB_WEBHOOK_SECRET ?? null;
     const githubSettings: GitHubSettings = {
       configured: !!githubOAuth,
       mode: config.GITHUB_AUTH_MODE,
+      installUrl: config.GITHUB_AUTH_MODE === "app" && config.GITHUB_APP_SLUG ? `${config.GITHUB_URL.replace(/\/+$/, "")}/apps/${encodeURIComponent(config.GITHUB_APP_SLUG)}/installations/new` : null,
       scopes: config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : "",
       webhook: { enabled: !!webhookSecret, url: `${apiBase}/v1/webhooks/github` },
     };

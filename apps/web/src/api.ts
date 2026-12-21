@@ -208,6 +208,7 @@ export interface GitHubConnection {
 }
 
 export interface GitHubStatus {
+  installUrl?: string | null;
   configured: boolean;
   mode: "app" | "oauth";
   scopes: string;

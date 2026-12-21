@@ -147,6 +147,9 @@ export interface GitHubConnectionsTable {
   token_nonce: string;
   key_version: number;
   expires_at: Timestamp | null;
+  refresh_ciphertext: string | null;
+  refresh_nonce: string | null;
+  refresh_key_version: number | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

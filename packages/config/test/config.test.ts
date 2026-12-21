@@ -73,9 +73,10 @@ describe("loadConfig", () => {
     expect(r.errors.map((e) => e.key).sort()).toEqual(["CLAUDE_CODE_OAUTH_TOKEN", "ENCRYPTION_KEY", "REDIS_URL"]);
   });
 
-  it("requires app credentials in GitHub App mode", () => {
-    const r = load({ "quarterdeck.env": complete.replace("GITHUB_AUTH_MODE=oauth", "GITHUB_AUTH_MODE=app") });
-    expect(r.status).toBe("invalid");
+  it("needs only client id and secret in GitHub App mode", () => {
+    const app = complete.replace("GITHUB_AUTH_MODE=oauth", "GITHUB_AUTH_MODE=app");
+    expect(load({ "quarterdeck.env": app }).status).toBe("ok");
+    expect(load({ "quarterdeck.env": app + "\nGITHUB_APP_SLUG=a/b" }).status).toBe("invalid");
   });
 
   it("starts without GitHub and rejects half-configured GitHub", () => {

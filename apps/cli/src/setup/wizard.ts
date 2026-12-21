@@ -73,10 +73,19 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
   }
   const github = await prompt.confirm("Connect GitHub (repositories, and optionally sign-in with GitHub)?", false);
   if (github) {
-    prompt.out("Create an OAuth app at https://github.com/settings/applications/new");
+    const asApp = await prompt.confirm("Use a GitHub App (read access per repository) instead of a classic OAuth app?", false);
+    values.GITHUB_AUTH_MODE = asApp ? "app" : "oauth";
+    if (asApp) {
+      prompt.out("Create a GitHub App at https://github.com/settings/apps/new (permissions: see docs/en/github.md)");
+    } else {
+      prompt.out("Create an OAuth app at https://github.com/settings/applications/new");
+    }
     prompt.out(`  Homepage URL: ${values.QD_PUBLIC_URL}`);
-    prompt.out(`  Callback URL: ${apiBase}/v1/github/callback`);
-    values.GITHUB_AUTH_MODE = "oauth";
+    prompt.out(`  Callback URL: ${apiBase}/v1/auth/github/callback`);
+    if (asApp) {
+      const slug = await prompt.ask("Short name of the app, from github.com/apps/<name> (empty: skip)", "");
+      if (slug.trim()) values.GITHUB_APP_SLUG = slug.trim();
+    }
     values.GITHUB_CLIENT_ID = await prompt.ask("GitHub client ID");
     values.GITHUB_CLIENT_SECRET = await prompt.secret("GitHub client secret");
     if (await prompt.confirm("Also allow sign-in with GitHub?", false)) {

@@ -109,3 +109,20 @@ describe("FetchGitHubClient", () => {
     expect(urls).toEqual([]);
   });
 });
+
+describe("GitHub App mode", () => {
+  it("lists the repositories of the installations, each once", async () => {
+    const paths: string[] = [];
+    const repo = (id: number, full_name: string) => ({ id, full_name, name: full_name.split("/")[1], owner: { login: full_name.split("/")[0], type: "User" }, private: true, archived: false, default_branch: "main", description: null });
+    const http = (async (url: string) => {
+      const path = new URL(url).pathname;
+      paths.push(path);
+      const body = path === "/user/installations" ? { installations: [{ id: 1 }, { id: 2 }] } : { repositories: path.includes("/1/") ? [repo(2, "org/b"), repo(1, "ana/a")] : [repo(2, "org/b")] };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    }) as unknown as typeof fetch;
+    const r = await new FetchGitHubClient(undefined, http, "app").listRepositories("ghu_x");
+    expect(r.items.map((i) => i.fullName)).toEqual(["ana/a", "org/b"]);
+    expect(r.truncated).toBe(false);
+    expect(paths).toEqual(["/user/installations", "/user/installations/1/repositories", "/user/installations/2/repositories"]);
+  });
+});
