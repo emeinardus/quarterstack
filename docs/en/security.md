@@ -1,0 +1,10 @@
+# Security
+
+- **One place for secrets:** `quarterdeck.env` (mode 600) or the platform's environment. `<KEY>_FILE` reads Docker/Kubernetes secrets. Secrets never reach the browser bundle or the logs.
+- **Passwords:** Argon2id. **Session tokens:** random 256 bit, only the SHA-256 hash is stored.
+- **Cookies:** `qd_session` httpOnly; Secure on HTTPS; SameSite=Lax, or None with `CORS_ORIGINS` for a frontend on another site.
+- **CSRF:** double submit. Sign-in returns a token (also in `GET /auth/status`); the web app sends it as `X-CSRF-Token` on every changing request.
+- **External sign-in:** state and PKCE verifier travel in a signed (HMAC with `SESSION_SECRET`), 10-minute, httpOnly cookie. Return targets are limited to the web app's own origins (no open redirect). Accounts are linked only by verified e-mail.
+- **Stored tokens:** AES-256-GCM with `ENCRYPTION_KEY`, a fresh nonce per value, key versions for rotation.
+- **Setup mode:** one-time setup code from the log, lock after five wrong codes, endpoints gone after setup.
+- **Report a vulnerability:** please do not open a public issue; use "Report a vulnerability" in the repository's Security tab ([SECURITY.md](../../SECURITY.md)).

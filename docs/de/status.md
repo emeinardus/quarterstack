@@ -1,0 +1,20 @@
+# Funktionsstand
+
+Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktioniert.
+
+| Funktion | Stand |
+| --- | --- |
+| Zentrale Konfiguration mit Prüfung, `_FILE`-Secrets, maskierten Secrets | funktioniert |
+| Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal | funktioniert (Schritte für E-Mail, Claude und GitHub App folgen) |
+| Server (Docker, Node) und Serverless-Einstieg (z. B. Vercel) | funktioniert |
+| SQLite und PostgreSQL | funktioniert |
+| Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
+| Projekte und Bereiche (API und Web-App) | funktioniert |
+| Tasks, Notizen, Wissen (Second Brain) | geplant |
+| GitHub-Sync, Webhooks, Benachrichtigungen, Daily Digest | geplant |
+| Skills-Manager | geplant |
+| Claude-Reviews, Releases | geplant |
+| Cloud-Verbrauch: Plugin-Schnittstelle | funktioniert; Anbieter-Plugins geplant |
+| Einstellungsseite für Zugänge | geplant |
+
+Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden schon geprüft, wirken aber noch nicht.

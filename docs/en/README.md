@@ -1,0 +1,19 @@
+# Quarterdeck documentation (English)
+
+[Deutsche Version](../de/README.md)
+
+| Page | Contents |
+| --- | --- |
+| [Status](status.md) | What works today and what is planned |
+| [Getting started](getting-started.md) | Run Quarterdeck with Docker in a few minutes |
+| [Setup wizard](setup-wizard.md) | First start, setup code, what the wizard writes |
+| [Configuration](configuration.md) | Every configuration key (generated) |
+| [Sign-in](sign-in.md) | E-mail and password, OpenID Connect, GitHub, sessions |
+| [Projects and areas](projects-and-areas.md) | Projects, user-defined areas |
+| [Deployment](deployment.md) | Docker, serverless (e.g. Vercel), separate frontend, databases |
+| [Logging and privacy](logging-and-privacy.md) | What is logged, where it goes, no telemetry |
+| [Cloud usage](cloud-usage.md) | Provider plugins for usage tracking |
+| [Command line (qd)](cli.md) | All `qd` commands |
+| [HTTP API](api.md) | Endpoints of API v1 |
+| [Security](security.md) | Secrets, cookies, CSRF, encryption |
+| [Development](development.md) | Repository layout, tests, architecture |

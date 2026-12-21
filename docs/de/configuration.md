@@ -1,0 +1,97 @@
+<!-- Generated from packages/config/src/docs.ts by `pnpm docs:generate`. Do not edit by hand. -->
+
+# Konfiguration
+
+Alle Werte stehen an einer Stelle: in `quarterdeck.env` oder in den Umgebungsvariablen der Plattform. Vorrang (niedrig nach hoch): Standardwerte, `quarterdeck.env`, `<KEY>_FILE`, Prozess-Umgebung. `qd config check --connect` prüft alles auf einmal.
+
+Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber noch nicht gebaut.
+
+## Pflichtwerte
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `QD_PUBLIC_URL` | aktiv | Adresse, unter der Menschen Quarterdeck öffnen. Daraus entstehen Links in E-Mails und, ohne QD_API_URL, die API-Adresse. Bei getrennt gehostetem Frontend ist es die Adresse des Frontends. Beispiel: `https://quarterdeck.example.org` |
+| `DATABASE_URL` | aktiv | Verbindung zur Datenbank. Das Schema wählt den Treiber: sqlite:///pfad/datei.db oder postgres://… (jeder PostgreSQL-Anbieter). SQLite nur mit dauerhafter Festplatte, nicht auf Serverless-Plattformen. **Secret.** Beispiel: `postgres://user:pass@host:5432/quarterdeck` |
+| `SESSION_SECRET` | aktiv | Mindestens 32 zufällige Zeichen. Signiert den kurzlebigen Anmelde-Cookie externer Anbieter. Wird vom Assistenten bzw. von qd config init erzeugt. **Secret.** |
+| `ENCRYPTION_KEY` | aktiv | 32 Byte, base64. Verschlüsselt gespeicherte Tokens (GitHub, Cloud-Konten) mit AES-256-GCM. Wird erzeugt; nicht verlieren, sonst sind gespeicherte Tokens unlesbar. **Secret.** |
+
+## Anmeldung
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `AUTH_METHODS` | aktiv | Kommagetrennte Liste der Anmeldemethoden: local (E-Mail und Passwort), oidc (OpenID Connect), github. Standard: local. Mindestens eine. Beispiel: `local,oidc` |
+| `OIDC_ISSUER` | aktiv | Issuer-URL des OpenID-Connect-Anbieters (Keycloak, Authentik, Auth0, Microsoft Entra, Google, Supabase Auth …). Pflicht, wenn AUTH_METHODS oidc enthält. Beispiel: `https://id.example.org/realms/main` |
+| `OIDC_CLIENT_ID` | aktiv | Client-ID der beim OIDC-Anbieter registrierten Anwendung. Redirect-URI dort: <API-Adresse>/v1/auth/oidc/callback. |
+| `OIDC_CLIENT_SECRET` | aktiv | Client-Secret der OIDC-Anwendung. **Secret.** |
+| `OIDC_DISPLAY_NAME` | aktiv | Beschriftung des Anmelde-Buttons. Standard: Single Sign-On. Beispiel: `Firmen-Login` |
+| `OIDC_SCOPES` | aktiv | Angefragte Scopes. Standard: openid email profile. |
+| `SIGNUP_MODE` | aktiv | Wer ein Konto anlegen darf: first-user (nur das erste Konto, wird Admin; Standard), open (jeder), closed (niemand). Gilt auch für neue Personen über OIDC oder GitHub. |
+
+## GitHub
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `GITHUB_CLIENT_ID` | aktiv | Client-ID der GitHub-App oder OAuth-App dieser Instanz. Optional; ohne bleiben GitHub-Funktionen aus. Wird auch für „Mit GitHub anmelden“ verwendet. |
+| `GITHUB_CLIENT_SECRET` | aktiv | Client-Secret zur Client-ID. Nur zusammen mit GITHUB_CLIENT_ID. **Secret.** |
+| `GITHUB_WEBHOOK_SECRET` | *geplant* | Prüft die Signatur eingehender GitHub-Webhooks. Wird erzeugt. **Secret.** |
+| `GITHUB_AUTH_MODE` | *geplant* | app (GitHub App, feinere Rechte; Standard) oder oauth (klassische OAuth-App). |
+| `GITHUB_APP_ID` | *geplant* | ID der GitHub App. Nur bei GITHUB_AUTH_MODE=app. |
+| `GITHUB_APP_PRIVATE_KEY` | *geplant* | Private Key der GitHub App, am besten als Datei über GITHUB_APP_PRIVATE_KEY_FILE. **Secret.** |
+
+## Betrieb
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `DATABASE_MIGRATE_ON_START` | aktiv | Migrationen beim Start ausführen (Standard: true). Auf false setzen, wenn du qd db migrate selbst ausführst. |
+| `QD_API_URL` | aktiv | Adresse der API, wenn sie nicht unter QD_PUBLIC_URL/api läuft (z. B. Backend auf einer Serverless-Plattform). Daraus entstehen die Callback-URLs der Anmeldung. Beispiel: `https://api.example.org/api` |
+| `CORS_ORIGINS` | aktiv | Kommagetrennte Adressen eines getrennt gehosteten Frontends. Setzt CORS und Cookies mit SameSite=None; Secure. Empfehlung: Frontend und API auf derselben Domain (z. B. app. und api.), weil manche Browser Cookies fremder Websites blockieren. Beispiel: `https://app.example.org` |
+| `TRUST_PROXY` | aktiv | true hinter einem Reverse Proxy (Traefik, Caddy, nginx), damit Client-IPs stimmen. |
+| `LOG_LEVEL` | aktiv | fatal, error, warn, info (Standard), debug oder trace. |
+| `LOG_FORMAT` | *geplant* | json (Standard) oder pretty. |
+| `LOG_DESTINATION` | aktiv | Wohin Logs gehen: stdout (Standard; Docker oder die Plattform sammeln sie) oder file:/pfad. Es gibt keine Telemetrie. Beispiel: `file:/data/quarterdeck.log` |
+| `LOG_REQUESTS` | aktiv | true: eine Zeile je Anfrage (Methode, Pfad, Status, Dauer), nie Inhalte oder Header. |
+| `ENCRYPTION_KEY_PREVIOUS` | *geplant* | Alter Schlüssel während einer Schlüsselrotation. **Secret.** |
+| `USAGE_SYNC_INTERVAL` | *geplant* | Minuten zwischen Verbrauchsabrufen bei Cloud-Anbietern (Standard 60). |
+| `QD_SOURCE_URL` | aktiv | Link zum Quellcode dieser Instanz. Pflicht nach AGPL, wenn du den Code änderst. |
+| `PORT` | aktiv | HTTP-Port des Servers (Standard 8080). |
+
+## Treiber und Anbieter
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `QUEUE_DRIVER` | *geplant* | Hintergrund-Jobs: database (Standard), redis oder memory (nur Entwicklung). |
+| `REDIS_URL` | *geplant* | Pflicht bei QUEUE_DRIVER=redis. **Secret.** Beispiel: `redis://redis:6379` |
+| `MAIL_DRIVER` | *geplant* | E-Mail-Versand: log (nur ins Log; Standard), smtp, postmark, resend. |
+| `MAIL_FROM` | *geplant* | Absender der E-Mails. Beispiel: `Quarterdeck <qd@example.org>` |
+| `SMTP_URL` | *geplant* | SMTP-Zugang, Pflicht bei MAIL_DRIVER=smtp. **Secret.** Beispiel: `smtps://user:pass@smtp.example.org:465` |
+| `MAIL_API_KEY` | *geplant* | API-Key für postmark oder resend. **Secret.** |
+| `STORAGE_DRIVER` | *geplant* | Dateispeicher: local (Standard) oder s3 (jeder S3-kompatible Dienst). |
+| `STORAGE_PATH` | *geplant* | Ordner für STORAGE_DRIVER=local. Standard: /data/files. |
+| `S3_ENDPOINT` | *geplant* | Endpunkt des S3-Dienstes (leer für AWS). |
+| `S3_BUCKET` | *geplant* | Bucket-Name. |
+| `S3_ACCESS_KEY` | *geplant* | Zugriffsschlüssel. |
+| `S3_SECRET_KEY` | *geplant* | Geheimer Schlüssel. **Secret.** |
+| `WEB_PUSH` | *geplant* | Push-Benachrichtigungen im Browser: on oder off (Standard). |
+| `VAPID_PUBLIC_KEY` | *geplant* | Öffentlicher VAPID-Schlüssel für Web Push. |
+| `VAPID_PRIVATE_KEY` | *geplant* | Privater VAPID-Schlüssel für Web Push. **Secret.** |
+
+## Claude-Reviews
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `REVIEW_RUNNER` | *geplant* | Claude-Reviews: off (Standard), docker (Wegwerf-Container je Lauf) oder local (nur Entwicklung). |
+| `CLAUDE_CODE_OAUTH_TOKEN` | *geplant* | Token der eigenen Claude-Subscription aus `claude setup-token`. Pflicht, wenn REVIEW_RUNNER nicht off ist. **Secret.** |
+| `REVIEW_MODEL` | *geplant* | Optionales Modell für Reviews. |
+| `REVIEW_MAX_TURNS` | *geplant* | Höchstzahl an Schritten je Review (Standard 30). |
+| `REVIEW_TIMEOUT_MIN` | *geplant* | Abbruch nach so vielen Minuten (Standard 15). |
+| `REVIEW_CONCURRENCY` | *geplant* | Gleichzeitige Reviews (Standard 1). |
+| `REVIEW_RUNNER_IMAGE` | *geplant* | Container-Image des Runners. |
+
+## Nur als Prozess-Variable
+
+| Schlüssel | Status | Beschreibung |
+| --- | --- | --- |
+| `QD_ENV_FILE` | aktiv | Pfad zur Konfigurationsdatei. Standard: ./quarterdeck.env. Beispiel: `/data/quarterdeck.env` |
+| `QD_WEB_DIR` | aktiv | Ordner mit dem gebauten Frontend, das der Server mit ausliefert. |
+| `<KEY>_FILE` | aktiv | Liest den Wert eines Schlüssels aus einer Datei (Docker- und Kubernetes-Secrets). Nicht zusammen mit dem Schlüssel selbst. Beispiel: `DATABASE_URL_FILE=/run/secrets/db` |
+

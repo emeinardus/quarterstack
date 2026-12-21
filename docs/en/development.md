@@ -1,0 +1,31 @@
+# Development
+
+Requires Node.js 22 and pnpm.
+
+```bash
+pnpm install
+pnpm build            # packages, API, CLI, web app
+pnpm test             # all tests; PostgreSQL too when TEST_POSTGRES_URL is set
+pnpm dev:api          # API on :8080
+pnpm dev:web          # web app on :5173 (proxies /api)
+pnpm docs:generate    # regenerate docs/{de,en}/configuration.md
+```
+
+| Path | Contents |
+| --- | --- |
+| `packages/config` | configuration schema, loading, validation, masking, key documentation |
+| `packages/core` | domain, use cases and ports — no infrastructure, no vendor |
+| `packages/db` | Kysely repositories and migrations (PostgreSQL, SQLite) |
+| `apps/api` | NestJS API, sign-in providers, setup mode, server and serverless entries |
+| `apps/cli` | `qd` |
+| `apps/web` | React web app (PWA, mobile first) |
+| `deploy` | Dockerfiles, Compose |
+| `docs/adr` | architecture decisions |
+
+## Rules
+
+- Ports and adapters: the core never imports an adapter; adapters are chosen from configuration in `apps/api/src/create-app.ts`.
+- Nothing predefined or vendor-specific in the core (ADR 0002).
+- Every configuration key is documented in German and English in `packages/config/src/docs.ts`; a test fails otherwise.
+- Every new feature gets a page or section in `docs/de` and `docs/en`.
+- Code, comments and file names in English; SPDX header `AGPL-3.0-only` in every source file.
