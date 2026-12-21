@@ -3,10 +3,10 @@ import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { CloudUsageService, DigestService } from "@quarterdeck/core";
+import type { CloudUsageService, DigestService, ReviewService } from "@quarterdeck/core";
 import { createApp } from "./create-app";
 import { createLogger, type AppLogger } from "./logger";
-import { CLOUD, DIGEST } from "./tokens";
+import { CLOUD, DIGEST, REVIEWS } from "./tokens";
 import { loadUsagePlugins } from "./usage/plugins";
 import { SetupService } from "./setup/setup.service";
 
@@ -67,6 +67,10 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
   }
   const digest = app.get<DigestService>(DIGEST, { strict: false });
   const cloud = app.get<CloudUsageService>(CLOUD, { strict: false });
+  if (config.REVIEW_RUNNER !== "off") {
+    // Reviews run inside this process: interrupted runs are marked, runs that were waiting go on.
+    await app.get<ReviewService>(REVIEWS, { strict: false }).recover().catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "review recovery failed"));
+  }
   const startScheduler =
     config.SCHEDULER === "internal"
       ? () => {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ApiToken } from "../domain/api-token";
 import type { CloudAccount, CloudSnapshot } from "../domain/cloud";
+import type { ReviewRuleId, ReviewRunId } from "../domain/ids";
+import type { ReviewRule, ReviewRun, ReviewRunStatus } from "../domain/review";
 import type { ApiTokenId, CloudAccountId, SkillId, BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
 import type { Bookmark } from "../domain/bookmark";
@@ -281,3 +283,35 @@ export interface ReleaseActionRepository {
   /** Forgets keys older than `before`. */
   purge(before: Date): Promise<void>;
 }
+
+// ---- reviews ----
+
+export interface ReviewRuleRepository {
+  list(owner: UserId): Promise<ReviewRule[]>;
+  find(owner: UserId, id: ReviewRuleId): Promise<ReviewRule | null>;
+  save(rule: ReviewRule): Promise<void>;
+  remove(owner: UserId, id: ReviewRuleId): Promise<void>;
+}
+
+export interface ReviewRunFilter {
+  repositoryId?: TrackedRepoId;
+  pullNumber?: number;
+  status?: ReviewRunStatus[];
+  limit?: number;
+}
+
+export interface ReviewRunRepository {
+  insert(run: ReviewRun): Promise<void>;
+  find(owner: UserId, id: ReviewRunId): Promise<ReviewRun | null>;
+  list(owner: UserId, filter: ReviewRunFilter): Promise<ReviewRun[]>;
+  /** The newest run of this pull request at this commit that has not failed. */
+  findForCommit(owner: UserId, repositoryId: TrackedRepoId, pullNumber: number, headSha: string): Promise<ReviewRun | null>;
+  /** Changes a run only while it is in one of the `from` states. False when it was in another state. */
+  update(owner: UserId, id: ReviewRunId, from: ReviewRunStatus[], patch: ReviewRunPatch): Promise<boolean>;
+  /** Runs that were queued when the server stopped (any owner), oldest first. */
+  queued(): Promise<ReviewRun[]>;
+  /** Marks runs that were running when the server stopped as failed. Returns how many. */
+  failRunning(error: string, now: Date): Promise<number>;
+}
+
+export type ReviewRunPatch = Partial<Pick<ReviewRun, "status" | "step" | "error" | "report" | "commentable" | "postedEvent" | "postedUrl" | "postedComments" | "postedAt" | "startedAt" | "finishedAt" | "skillName" | "skillVersion">>;

@@ -21,7 +21,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Automatisches Aktualisieren ohne Webhooks | geplant |
 | Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
 | Releases: Übersicht der beobachteten Repositories, Versionsvorschlag aus Conventional Commits, Notes von GitHub, Entwurf oder Veröffentlichung mit Sicherheitsprüfungen | funktioniert |
-| Claude-Reviews | geplant |
+| Claude-Reviews: Regeln je Repository und Branch, eigene Skills als Review-Anweisung, Lauf im Wegwerf-Container oder lokal, Claude nur lesend, auf Wunsch als eine Review gepostet (genehmigt und mergt nie) | funktioniert; braucht einen dauerhaft laufenden Server |
 | Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; anbieterspezifische Plugins noch nicht dabei |
 | Einstellungsseite für Zugänge | geplant |
 

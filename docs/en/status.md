@@ -21,7 +21,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Automatic refresh without webhooks | planned |
 | Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
 | Releases: overview of tracked repositories, version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks | works |
-| Claude reviews | planned |
+| Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server |
 | Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; vendor-specific plugins not included yet |
 | Settings page for credentials | planned |
 

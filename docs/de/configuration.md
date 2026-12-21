@@ -89,13 +89,15 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 
 | Schlüssel | Status | Beschreibung |
 | --- | --- | --- |
-| `REVIEW_RUNNER` | *geplant* | Claude-Reviews: off (Standard), docker (Wegwerf-Container je Lauf) oder local (nur Entwicklung). |
-| `CLAUDE_CODE_OAUTH_TOKEN` | *geplant* | Token der eigenen Claude-Subscription aus `claude setup-token`. Pflicht, wenn REVIEW_RUNNER nicht off ist. **Secret.** |
-| `REVIEW_MODEL` | *geplant* | Optionales Modell für Reviews. |
-| `REVIEW_MAX_TURNS` | *geplant* | Höchstzahl an Schritten je Review (Standard 30). |
-| `REVIEW_TIMEOUT_MIN` | *geplant* | Abbruch nach so vielen Minuten (Standard 15). |
-| `REVIEW_CONCURRENCY` | *geplant* | Gleichzeitige Reviews (Standard 1). |
-| `REVIEW_RUNNER_IMAGE` | *geplant* | Container-Image des Runners. |
+| `REVIEW_RUNNER` | aktiv | Claude-Reviews: off (Standard), docker (Wegwerf-Container je Lauf, empfohlen) oder local (Programm auf dem Server, nicht isoliert). Braucht einen dauerhaft laufenden Server. |
+| `CLAUDE_CODE_OAUTH_TOKEN` | aktiv | Token der eigenen Claude-Subscription aus `claude setup-token`. Pflicht, wenn REVIEW_RUNNER nicht off ist. **Secret.** |
+| `REVIEW_MODEL` | aktiv | Optionales Modell für Reviews. |
+| `REVIEW_MAX_TURNS` | aktiv | Höchstzahl an Schritten je Review (Standard 30). |
+| `REVIEW_TIMEOUT_MIN` | aktiv | Abbruch nach so vielen Minuten (Standard 15). |
+| `REVIEW_CONCURRENCY` | aktiv | Gleichzeitige Reviews (Standard 1). |
+| `REVIEW_RUNNER_IMAGE` | aktiv | Container-Image des Runners (Standard quarterdeck-runner:1). Baue es mit `docker build -t quarterdeck-runner:1 docker/runner`. |
+| `REVIEW_DOCKER_NETWORK` | aktiv | Optional: Docker-Netzwerk des Review-Containers, z. B. ein Netzwerk, das nur die Claude-API erreicht. Leer = Standardnetzwerk. |
+| `REVIEW_CLAUDE_BIN` | aktiv | Programm `claude` für REVIEW_RUNNER=local (Standard `claude`). |
 
 ## Nur als Prozess-Variable
 

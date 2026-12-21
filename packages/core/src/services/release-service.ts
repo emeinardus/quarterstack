@@ -9,14 +9,13 @@ import { GitHubTagTaken, GitHubWriteRefused, type ReleaseClient } from "../ports
 import type { GitHubConnectionRepository, ReleaseActionRepository, TrackedRepoRepository } from "../ports/repositories";
 import { suggestVersion } from "../release-version";
 import { GitHubAccess } from "./github-access";
+import { Idempotency } from "./idempotency";
 
 const RELEASE_LIST = 100;
 const COMMITS_READ = 100;
 const COMMITS_SHOWN = 30;
 const BODY_SHOWN = 20_000;
 const BODY_MAX = 100_000;
-const STALE_CLAIM_MS = 2 * 60_000;
-const KEEP_KEYS_MS = 7 * 24 * 3600_000;
 const STATUS_CONCURRENCY = 4;
 export const OVERVIEW_MAX_REPOS = 40;
 
@@ -97,8 +96,6 @@ export function validBranch(branch: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._/+-]{0,199}$/.test(branch) && !branch.includes("..") && !branch.includes("//") && !branch.endsWith("/") && !branch.endsWith(".lock");
 }
 
-const validKey = (k: string) => /^[A-Za-z0-9._:-]{8,128}$/.test(k);
-
 /**
  * Release overview and creation for tracked repositories. GitHub is the source of truth, so nothing is copied here.
  * Writing is limited to creating a release (as draft or published) and publishing a draft, both only when asked.
@@ -106,16 +103,18 @@ const validKey = (k: string) => /^[A-Za-z0-9._:-]{8,128}$/.test(k);
 export class ReleaseService {
   private readonly access: GitHubAccess;
   private readonly locks = new Map<string, Promise<unknown>>();
+  private readonly idempotency: Idempotency;
 
   constructor(
     private readonly connections: GitHubConnectionRepository,
     private readonly repos: TrackedRepoRepository,
     private readonly client: ReleaseClient,
-    private readonly actions: ReleaseActionRepository,
+    actions: ReleaseActionRepository,
     crypto: Crypto,
     private readonly clock: Clock,
   ) {
     this.access = new GitHubAccess(crypto, clock);
+    this.idempotency = new Idempotency(actions, clock);
   }
 
   /** Latest release, drafts, commits since and a version suggestion for one repository. */
@@ -274,30 +273,9 @@ export class ReleaseService {
     if (releases.some((r) => r.tagName === tag)) throw new DomainError("conflict", `a release for the tag "${tag}" already exists`);
   }
 
-  /** Runs `fn` once per idempotency key; a repeat returns the first answer. */
   private async once(owner: UserId, key: string | undefined, scope: string, fn: () => Promise<ReleaseView>): Promise<ReleaseResult> {
-    if (key === undefined) return { release: await fn(), replayed: false };
-    if (!validKey(key)) throw invalid("Idempotency-Key", "the key must be 8 to 128 characters: letters, digits and . _ : -");
-    const now = this.clock.now();
-    await this.actions.purge(new Date(now.getTime() - KEEP_KEYS_MS));
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (await this.actions.claim(owner, key, scope, now)) break;
-      const existing = await this.actions.find(owner, key);
-      if (!existing) continue;
-      if (existing.scope !== scope) throw new DomainError("conflict", "this Idempotency-Key was used for a different request");
-      if (existing.status === "done" && existing.response) return { release: revive(JSON.parse(existing.response) as ReleaseView), replayed: true };
-      if (now.getTime() - existing.createdAt.getTime() < STALE_CLAIM_MS) throw new DomainError("conflict", "the same request is still being processed");
-      await this.actions.release(owner, key); // an earlier attempt died without answering
-      if (attempt === 1) throw new DomainError("conflict", "the same request is still being processed");
-    }
-    try {
-      const release = await fn();
-      await this.actions.complete(owner, key, JSON.stringify(release));
-      return { release, replayed: false };
-    } catch (err) {
-      await this.actions.release(owner, key);
-      throw err;
-    }
+    const { value, replayed } = await this.idempotency.once(owner, key, scope, fn, revive);
+    return { release: value, replayed };
   }
 
   /** One request at a time per scope (this instance), so a double click cannot pass the checks twice. */

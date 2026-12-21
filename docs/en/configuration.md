@@ -89,13 +89,15 @@ Status *planned*: the value is already validated, but the feature behind it is n
 
 | Key | Status | Description |
 | --- | --- | --- |
-| `REVIEW_RUNNER` | *planned* | Claude reviews: off (default), docker (throwaway container per run) or local (development only). |
-| `CLAUDE_CODE_OAUTH_TOKEN` | *planned* | Token of your own Claude subscription from `claude setup-token`. Required unless REVIEW_RUNNER is off. **Secret.** |
-| `REVIEW_MODEL` | *planned* | Optional model for reviews. |
-| `REVIEW_MAX_TURNS` | *planned* | Maximum turns per review (default 30). |
-| `REVIEW_TIMEOUT_MIN` | *planned* | Abort after this many minutes (default 15). |
-| `REVIEW_CONCURRENCY` | *planned* | Concurrent reviews (default 1). |
-| `REVIEW_RUNNER_IMAGE` | *planned* | Container image of the runner. |
+| `REVIEW_RUNNER` | active | Claude reviews: off (default), docker (throwaway container per run, recommended) or local (program on the server, not isolated). Needs a long-running server. |
+| `CLAUDE_CODE_OAUTH_TOKEN` | active | Token of your own Claude subscription from `claude setup-token`. Required unless REVIEW_RUNNER is off. **Secret.** |
+| `REVIEW_MODEL` | active | Optional model for reviews. |
+| `REVIEW_MAX_TURNS` | active | Maximum turns per review (default 30). |
+| `REVIEW_TIMEOUT_MIN` | active | Abort after this many minutes (default 15). |
+| `REVIEW_CONCURRENCY` | active | Concurrent reviews (default 1). |
+| `REVIEW_RUNNER_IMAGE` | active | Container image of the runner (default quarterdeck-runner:1). Build it with `docker build -t quarterdeck-runner:1 docker/runner`. |
+| `REVIEW_DOCKER_NETWORK` | active | Optional: Docker network of the review container, e.g. one that only reaches the Claude API. Empty = default network. |
+| `REVIEW_CLAUDE_BIN` | active | The `claude` program for REVIEW_RUNNER=local (default `claude`). |
 
 ## Process environment only
 

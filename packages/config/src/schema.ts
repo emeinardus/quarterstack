@@ -109,7 +109,11 @@ export const configSchema = z
     REVIEW_MAX_TURNS: positiveInt.default(30),
     REVIEW_TIMEOUT_MIN: positiveInt.default(15),
     REVIEW_CONCURRENCY: positiveInt.default(1),
-    REVIEW_RUNNER_IMAGE: z.string().default("ghcr.io/quarterdeck/runner:1"),
+    REVIEW_RUNNER_IMAGE: z.string().default("quarterdeck-runner:1"),
+    /** Docker network of the review container; empty uses Docker's default network. */
+    REVIEW_DOCKER_NETWORK: z.string().optional(),
+    /** The `claude` program for REVIEW_RUNNER=local. */
+    REVIEW_CLAUDE_BIN: z.string().default("claude"),
 
     // Operations
     QD_API_URL: url(["http", "https"]).optional(),

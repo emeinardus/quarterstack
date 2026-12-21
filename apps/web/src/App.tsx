@@ -8,6 +8,7 @@ import { GitHub } from "./GitHub";
 import { Knowledge } from "./Knowledge";
 import { Cloud } from "./Cloud";
 import { Releases } from "./Releases";
+import { Reviews } from "./Reviews";
 import { Skills } from "./Skills";
 import { Tokens } from "./Tokens";
 import { More } from "./More";
@@ -86,6 +87,7 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} />;
   if (path.startsWith("/notifications")) return <Notifications apiUrl={apiUrl} />;
   if (path.startsWith("/releases")) return <Releases apiUrl={apiUrl} />;
+  if (path.startsWith("/reviews")) return <Reviews apiUrl={apiUrl} />;
   if (path.startsWith("/cloud")) return <Cloud apiUrl={apiUrl} />;
   if (path.startsWith("/skills")) return <Skills apiUrl={apiUrl} />;
   if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;

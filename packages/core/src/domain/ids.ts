@@ -32,3 +32,5 @@ export type NotificationId = Brand<string, "NotificationId">;
 export type SkillId = Brand<string, "SkillId">;
 export type ApiTokenId = Brand<string, "ApiTokenId">;
 export type CloudAccountId = Brand<string, "CloudAccountId">;
+export type ReviewRuleId = Brand<string, "ReviewRuleId">;
+export type ReviewRunId = Brand<string, "ReviewRunId">;

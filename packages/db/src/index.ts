@@ -20,3 +20,4 @@ export * from "./repositories/skill-repository";
 export * from "./repositories/api-token-repository";
 export * from "./repositories/cloud-repository";
 export * from "./repositories/release-action-repository";
+export * from "./repositories/review-repository";

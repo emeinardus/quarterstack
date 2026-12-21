@@ -272,6 +272,7 @@ export const CATEGORY_LABELS: Record<string, { title: string; text: string }> = 
   assigned: { title: "Dir zugewiesen", text: "Ein Issue oder Pull Request wird deinem GitHub-Konto zugewiesen." },
   daily_digest: { title: "Tagesüberblick", text: "Aufgaben, Zuweisungen und offene Pull Requests, einmal am Tag zu deiner Uhrzeit." },
   usage_warning: { title: "Cloud-Verbrauch", text: "Ein Kontingent deiner Cloud-Konten erreicht 80 % oder 95 % seines Limits." },
+  review_done: { title: "Review fertig", text: "Eine Claude-Review deines Pull Requests ist fertig und wartet auf dich." },
   repository_problem: { title: "Problem mit einem Repository", text: "Ein verfolgtes Repository wurde bei GitHub gelöscht." },
 };
 
@@ -434,4 +435,80 @@ export interface RepoReleaseStatus {
   commits: { sha: string; subject: string }[];
   suggestion: { version: string | null; bump: "major" | "minor" | "patch" | "initial" | "none"; counts: { major: number; minor: number; patch: number }; reason: "no_commits" | "tag_not_a_version" | null };
   error: string | null;
+}
+
+// ---- Claude reviews ----
+
+export interface ReviewFinding {
+  path: string | null;
+  line: number | null;
+  severity: "blocker" | "hint" | "nit";
+  title: string | null;
+  text: string;
+}
+
+export type ReviewRunStatus = "queued" | "running" | "done" | "failed" | "posting" | "posted";
+
+export interface ReviewRunView {
+  id: string;
+  repositoryId: string;
+  repoFullName: string;
+  pullNumber: number;
+  pullTitle: string;
+  ruleId: string | null;
+  skillName: string | null;
+  skillVersion: number | null;
+  headSha: string;
+  baseRef: string;
+  status: ReviewRunStatus;
+  step: string | null;
+  error: string | null;
+  report: { summary: string; findings: ReviewFinding[] } | null;
+  autoPost: boolean;
+  requestChanges: boolean;
+  postedEvent: "COMMENT" | "REQUEST_CHANGES" | null;
+  postedUrl: string | null;
+  postedComments: number | null;
+  postedAt: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface ReviewCandidate {
+  repositoryId: string;
+  repoFullName: string;
+  number: number;
+  title: string;
+  author: string | null;
+  draft: boolean;
+  headRef: string;
+  baseRef: string;
+  headSha: string;
+  url: string;
+  updatedAt: string;
+  rule: { id: string; name: string; autoPost: boolean } | null;
+  lastRun: ReviewRunView | null;
+  outdated: boolean;
+}
+
+export interface ReviewRule {
+  id: string;
+  name: string;
+  repoPattern: string;
+  basePattern: string;
+  skillId: string | null;
+  active: boolean;
+  autoPost: boolean;
+  requestChanges: boolean;
+}
+
+export interface RunnerOverview {
+  kind: "off" | "docker" | "local";
+  ready: boolean;
+  detail: string;
+  version: string | null;
+  pausedUntil: string | null;
+  queued: number;
+  running: number;
 }

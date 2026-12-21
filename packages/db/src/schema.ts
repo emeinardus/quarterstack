@@ -345,7 +345,52 @@ export interface ReleaseActionsTable {
   created_at: Timestamp;
 }
 
+export interface ReviewRulesTable {
+  id: string;
+  owner_id: string;
+  name: string;
+  repo_pattern: string;
+  base_pattern: string;
+  skill_id: string | null;
+  active: number;
+  auto_post: number;
+  request_changes: number;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface ReviewRunsTable {
+  id: string;
+  owner_id: string;
+  repository_id: string;
+  repo_full_name: string;
+  pull_number: number;
+  pull_title: string;
+  rule_id: string | null;
+  skill_id: string | null;
+  skill_name: string | null;
+  skill_version: number | null;
+  head_sha: string;
+  base_ref: string;
+  status: string;
+  step: string | null;
+  error: string | null;
+  report_json: string | null;
+  commentable_json: string | null;
+  auto_post: number;
+  request_changes: number;
+  posted_event: string | null;
+  posted_url: string | null;
+  posted_comments: number | null;
+  posted_at: Timestamp | null;
+  created_at: Timestamp;
+  started_at: Timestamp | null;
+  finished_at: Timestamp | null;
+}
+
 export interface Database {
+  review_rules: ReviewRulesTable;
+  review_runs: ReviewRunsTable;
   release_actions: ReleaseActionsTable;
   cloud_accounts: CloudAccountsTable;
   cloud_snapshots: CloudSnapshotsTable;
