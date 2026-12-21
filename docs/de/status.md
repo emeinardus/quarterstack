@@ -40,7 +40,7 @@ Das gehört zum Plan für 1.0 und fehlt heute.
 - Der GitHub-App-Modus ist gebaut und nur gegen eine Attrappe getestet; zum Nachweis braucht es eine echte GitHub App.
 - Schritte für E-Mail und Claude im Assistenten, Verbindungstests in den Einstellungen.
 - Ein stabiles Release: Images und Assistent gibt es nur als `edge`-Builds.
-- Verbrauchs-Plugins für Anbieter (Vercel, Neon, Cloudflare, AWS).
+- Nachweis der Verbrauchs-Plugins für Vercel, Neon und Cloudflare mit echten Konten; Plugins für AWS und Azure.
 - Lesen und Erfassen ohne Netz, gezeichneter Graph, Standup, Fokus-Block, Snippets.
 - Vertragstests für GitHub, Releases, Reviews, Cloud-Verbrauch und Einstellungen (OpenAPI-Vertrag und Tests für die Kernbereiche gibt es).
 - Wird angenommen, wirkt aber nicht: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`.

@@ -40,7 +40,7 @@ These are part of the plan for 1.0 and are missing today.
 - GitHub App mode is built and tested against a stand-in only; verifying it needs a real GitHub App.
 - E-mail and Claude steps in the wizard, connection tests in the settings.
 - A stable release: images and the setup wizard are published as `edge` builds only.
-- Vendor usage plugins (Vercel, Neon, Cloudflare, AWS).
+- Proof of the Vercel, Neon and Cloudflare usage plugins with real accounts; plugins for AWS and Azure.
 - Offline reading and capture, graph drawing, standup, focus block, snippets.
 - Conformance suite for GitHub, releases, reviews, cloud usage and settings (the OpenAPI contract and the suite for the core areas exist).
 - Without effect even though accepted: `QUEUE_DRIVER`, `REDIS_URL`, `STORAGE_DRIVER`, `S3_*`.

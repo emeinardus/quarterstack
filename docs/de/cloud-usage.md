@@ -18,6 +18,11 @@ Zugangsdaten werden **verschlüsselt** gespeichert (AES-256-GCM mit `ENCRYPTION_
 | --- | --- | --- |
 | **JSON-Endpunkt** (`http-json`) | jeden Dienst mit JSON-API | Adresse, optionaler Header (Name und geheimer Wert, z. B. `Authorization: Bearer …`) und eine Liste der zu lesenden Zahlen: `key \| Bezeichnung \| Einheit \| Pfad \| Limit`. Ein Pfad sieht aus wie `data.usage.bandwidth` oder `items[0].used`. |
 | **Manuell** (`manual`) | Dienste ohne API | Du trägst die Zahlen selbst ein: `key \| Bezeichnung \| Einheit \| Wert \| Limit`. Zum Aktualisieren das Konto bearbeiten. Als Schätzwerte markiert. |
+| **Vercel** (`vercel`) | Vercel-Teams | Zugriffstoken und Team-ID oder -Kurzname. Kosten (aufgeteilt nach Projekt) und Verbrauch je Dienst aus den Abrechnungsdaten. Vercel liefert sie nur in Tarifen mit Abrechnungsdaten. |
+| **Neon** (`neon`) | Neon-Projekte | API-Key und Projekt-IDs. Rechenstunden, Speicher und Datentransfer im laufenden Abrechnungszeitraum von Neon (Neons Zeitraum, nicht der hier eingestellte Tag). Geht auch im Free-Tarif; Neon nennt die Werte ungefähr. |
+| **Cloudflare Workers** (`cloudflare-workers`) | Workers | API-Token (Account Analytics: read) und Account-ID. Requests, Fehler und Subrequests. |
+
+Die drei Anbieter-Plugins sind optional, nichts ist vorausgewählt. Sie sind gegen Attrappen nach der Dokumentation der Anbieter getestet, **noch nicht mit echten Konten**. Für AWS und Azure gibt es kein fertiges Plugin (deren signierte Anfragen brauchen ein eigenes).
 
 Das Plugin „JSON-Endpunkt“ ruft die Adresse mit GET auf, folgt nie Weiterleitungen (ein Schlüssel im Header kann so nie an eine andere Adresse gehen), liest höchstens 1 MB und lehnt private und lokale Adressen sowie ungewöhnliche Ports ab, solange nicht `USAGE_ALLOW_PRIVATE_HOSTS=true` gesetzt ist. Header-Namen, die den Aufbau einer Anfrage ändern (`Host`, `Content-Length`, …), werden abgelehnt.
 
@@ -59,4 +64,4 @@ export const usageProviders = [{
 
 ## Stand
 
-Funktioniert: Konten, verschlüsselte Zugangsdaten, die zwei eingebauten Plugins, Plugin-Laden, Warnungen, Bereiche, die Ansicht. Fertige Plugins für einzelne Anbieter sind noch nicht dabei; bis dahin deckt das Plugin „JSON-Endpunkt“ jeden Anbieter mit einer Verbrauchs-API ab.
+Funktioniert: Konten, verschlüsselte Zugangsdaten, die eingebauten Plugins, Plugin-Laden, Warnungen, Bereiche, die Ansicht. Fertige Plugins für einzelne Anbieter sind noch nicht dabei; bis dahin deckt das Plugin „JSON-Endpunkt“ jeden Anbieter mit einer Verbrauchs-API ab.

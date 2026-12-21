@@ -19,6 +19,12 @@ Credentials are stored **encrypted** (AES-256-GCM with `ENCRYPTION_KEY`). They n
 | **JSON endpoint** (`http-json`) | any service with a JSON API | Address, optional header (name and secret value, e.g. `Authorization: Bearer …`) and a list of numbers to read: `key \| label \| unit \| path \| limit`. A path looks like `data.usage.bandwidth` or `items[0].used`. |
 | **Manual** (`manual`) | services without an API | You enter the numbers: `key \| label \| unit \| value \| limit`. Edit the account to update them. Marked as estimates. |
 
+| **Vercel** (`vercel`) | Vercel teams | Access token and team ID or slug. Cost (with a breakdown by project) and consumption per service from the billing charges. Vercel only provides these on plans with billing data. |
+| **Neon** (`neon`) | Neon projects | API key and project IDs. Compute hours, storage and data transfer of Neon's current billing period (Neon's period, not the day set here). Works on the free plan; Neon calls the figures approximate. |
+| **Cloudflare Workers** (`cloudflare-workers`) | Workers | API token (Account Analytics: read) and account ID. Requests, errors and subrequests. |
+
+The three vendor plugins are optional, nothing is preselected. They are tested against stand-ins built from the vendors' documentation, **not yet against real accounts**. There is no ready-made plugin for AWS or Azure (their signed requests need a plugin of your own).
+
 The JSON endpoint plugin calls the address with GET, never follows redirects (so a key in a header can never go to another address), reads at most 1 MB, and refuses private and local addresses and unusual ports unless `USAGE_ALLOW_PRIVATE_HOSTS=true`. Header names that change how a request is framed (`Host`, `Content-Length`, …) are refused.
 
 ## Warnings
@@ -59,4 +65,4 @@ export const usageProviders = [{
 
 ## Status
 
-Works: accounts, encrypted credentials, the two built-in plugins, plugin loading, warnings, areas, the screen. Ready-made plugins for specific vendors are not included yet; the JSON endpoint plugin covers any vendor with a usage API in the meantime.
+Works: accounts, encrypted credentials, the built-in plugins, plugin loading, warnings, areas, the screen. Other vendors: use the JSON endpoint plugin or write one.

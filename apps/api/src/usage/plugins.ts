@@ -3,6 +3,7 @@ import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 import { UsageProviderRegistry, type UsageProvider } from "@quarterdeck/core";
 import { httpJsonProvider, manualProvider } from "./providers";
+import { cloudflareProvider, neonProvider, vercelProvider } from "./vendors";
 
 const SPEC = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 
@@ -37,6 +38,7 @@ export async function loadUsagePlugins(specs: string[], load: (s: string) => Pro
 
 export function buildUsageRegistry(options: { allowPrivateHosts: boolean; plugins?: UsageProvider[] }): UsageProviderRegistry {
   const registry = new UsageProviderRegistry().register(httpJsonProvider({ allowPrivateHosts: options.allowPrivateHosts })).register(manualProvider());
+  for (const p of [cloudflareProvider(), neonProvider(), vercelProvider()]) registry.register(p);
   for (const p of options.plugins ?? []) registry.register(p);
   return registry;
 }

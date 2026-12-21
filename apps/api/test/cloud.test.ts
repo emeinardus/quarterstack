@@ -67,7 +67,7 @@ describe("cloud API", () => {
   it("lists the built-in provider plugins", async () => {
     const me = await open();
     const r = await me.get("/api/v1/cloud/providers").expect(200);
-    expect(r.body.items.map((p: { id: string }) => p.id)).toEqual(["http-json", "manual"]);
+    expect(r.body.items.map((p: { id: string }) => p.id)).toEqual(["http-json", "manual", "cloudflare-workers", "neon", "vercel"]);
   });
 
   it("reads numbers from a JSON endpoint, hides the header secret and warns", async () => {
@@ -175,7 +175,7 @@ describe("plugins", () => {
       await a.register("plug@example.org");
       return a;
     })();
-    expect((await me.get("/api/v1/cloud/providers")).body.items.map((p: { id: string }) => p.id)).toEqual(["http-json", "manual", "demo"]);
+    expect((await me.get("/api/v1/cloud/providers")).body.items.map((p: { id: string }) => p.id)).toEqual(["http-json", "manual", "cloudflare-workers", "neon", "vercel", "demo"]);
     const v = await me.post("/api/v1/cloud/accounts", { provider: "demo", name: "d", credentials: {} }).expect(201);
     expect(v.body.metrics[0].value).toBe(1);
 
