@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { randomBytes } from "node:crypto";
+import { createECDH, randomBytes } from "node:crypto";
 import { SECRET_KEYS } from "./schema";
 
 /** Generates the secrets an instance creates for itself (never typed in by a person). */
@@ -49,4 +49,13 @@ export function redact<T extends Record<string, unknown>>(obj: T): Record<string
     out[k] = SECRET_KEYS.has(k) && typeof v === "string" ? maskValue(k, v) : v;
   }
   return out;
+}
+
+/** A VAPID key pair for web push: P-256, both parts base64url (public 65 bytes uncompressed, private 32 bytes). */
+export function generateVapidKeys(): { VAPID_PUBLIC_KEY: string; VAPID_PRIVATE_KEY: string } {
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  const priv = ecdh.getPrivateKey();
+  const padded = Buffer.concat([Buffer.alloc(32 - priv.length), priv]);
+  return { VAPID_PUBLIC_KEY: ecdh.getPublicKey().toString("base64url"), VAPID_PRIVATE_KEY: padded.toString("base64url") };
 }

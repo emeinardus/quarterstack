@@ -19,8 +19,9 @@ Benachrichtigungen zu Repositories kommen aus **Webhooks** von GitHub (siehe [Gi
 
 - **In der App:** standardmäßig an. Ein Punkt an *Mehr* zeigt Ungelesenes. Jeder Eintrag lässt sich öffnen (der Link führt zu GitHub) und als gelesen markieren; *Alle gelesen* löscht den Punkt.
 - **Per E-Mail:** standardmäßig aus. Je Kategorie einschaltbar. Braucht einen funktionierenden Mail-Treiber (unten). Die E-Mail geht an die Adresse, mit der du dich angemeldet hast.
+- **Als Push:** standardmäßig aus; erscheint nur, wenn die Instanz Push eingeschaltet hat. Erreicht deine Browser und Handys, auch wenn die App zu ist. Siehe [Push-Nachrichten](push.md).
 
-Eine Kategorie, die in beiden Kanälen aus ist, erzeugt gar nichts.
+Eine Kategorie, die in allen Kanälen aus ist, erzeugt gar nichts.
 
 ## E-Mail einrichten
 

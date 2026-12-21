@@ -9,6 +9,7 @@
 | `qd config check` | Validates the whole configuration and lists every problem. Never prints secrets. |
 | `qd config check --connect` | Also connects to the database and reports pending migrations. |
 | `qd db migrate` | Applies database migrations. |
+| `qd vapid` | Prints a new key pair for web push (`WEB_PUSH`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`), ready for `quarterdeck.env`. See [Push notifications](push.md). |
 | `qd login --url <address> --token <token>` | Checks a personal access token and saves it (mode 600). `QD_URL` and `QD_TOKEN` in the environment take precedence. See [Skills](skills.md). |
 | `qd logout` | Forgets the saved token. |
 | `qd skills list`, `pull <name> --to <folder>`, `push <folder>`, `check <folder>` | Work with your skills from the terminal. |

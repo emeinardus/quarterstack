@@ -255,7 +255,8 @@ export interface NotificationPreferences {
   mailDriver: "log" | "smtp" | "postmark" | "resend";
   mailSends: boolean;
   language: "de" | "en";
-  categories: { category: string; app: boolean; email: boolean }[];
+  push: { enabled: false } | { enabled: true; publicKey: string };
+  categories: { category: string; app: boolean; email: boolean; push: boolean }[];
 }
 
 export interface EmailDelivery {

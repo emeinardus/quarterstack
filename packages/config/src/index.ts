@@ -3,4 +3,5 @@ export * from "./schema";
 export * from "./load";
 export * from "./env-file";
 export * from "./secrets";
+export * from "./vapid";
 export * from "./docs";

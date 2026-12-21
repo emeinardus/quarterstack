@@ -81,9 +81,11 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `S3_BUCKET` | *planned* | Bucket name. |
 | `S3_ACCESS_KEY` | *planned* | Access key. |
 | `S3_SECRET_KEY` | *planned* | Secret key. **Secret.** |
-| `WEB_PUSH` | *planned* | Browser push notifications: on or off (default). |
-| `VAPID_PUBLIC_KEY` | *planned* | Public VAPID key for web push. |
-| `VAPID_PRIVATE_KEY` | *planned* | Private VAPID key for web push. **Secret.** |
+| `WEB_PUSH` | active | Browser push notifications: on or off (default). Needs the VAPID keys; `qd setup` creates them, or `qd vapid`. |
+| `VAPID_PUBLIC_KEY` | active | Public VAPID key for web push (base64url). It is handed to browsers. |
+| `VAPID_PRIVATE_KEY` | active | Private VAPID key for web push (base64url). Made together with the public key; changing it invalidates all subscriptions. **Secret.** |
+| `VAPID_SUBJECT` | active | Contact for the push services, `mailto:` or an https address. Default: QD_PUBLIC_URL. Example: `mailto:you@example.org` |
+| `WEB_PUSH_ENDPOINT_HOSTS` | active | Push services the server may send to (comma-separated, suffixes count; `*` allows any public https service, for example your own UnifiedPush server). Keeps the server from sending to arbitrary addresses. |
 
 ## Claude reviews
 

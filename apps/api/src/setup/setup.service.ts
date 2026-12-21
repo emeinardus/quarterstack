@@ -2,7 +2,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync, copyFileSync } from "node:fs";
 import { HttpException } from "@nestjs/common";
-import { configSchema, generateInstanceSecrets, generateSetupCode, updateEnvFile } from "@quarterdeck/config";
+import { configSchema, generateInstanceSecrets, generateSetupCode, generateVapidKeys, updateEnvFile } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
 
 const MAX_ATTEMPTS = 5;
@@ -14,6 +14,8 @@ export interface SetupInput {
   github?: { mode: "oauth"; clientId: string; clientSecret: string } | { mode: "app"; appId: string; clientId: string; clientSecret: string; privateKey: string; webhookSecret?: string };
   mail?: { driver: "log" | "smtp" | "postmark" | "resend"; from?: string; smtpUrl?: string; apiKey?: string };
   claudeToken?: string;
+  /** Switch on browser push; the VAPID keys are generated here. */
+  push?: boolean;
   /** Sign-in methods; defaults to e-mail and password. */
   auth?: { methods: ("local" | "oidc" | "github")[]; oidc?: { issuer: string; clientId: string; clientSecret: string; displayName?: string } };
 }
@@ -103,6 +105,10 @@ export class SetupService {
         values.OIDC_CLIENT_SECRET = input.auth.oidc.clientSecret;
         if (input.auth.oidc.displayName) values.OIDC_DISPLAY_NAME = input.auth.oidc.displayName;
       }
+    }
+    if (input.push === true) {
+      values.WEB_PUSH = "on";
+      Object.assign(values, generateVapidKeys());
     }
     if (input.claudeToken) {
       values.CLAUDE_CODE_OAUTH_TOKEN = input.claudeToken;

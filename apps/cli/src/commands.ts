@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync, writeFileSync } from "node:fs";
-import { generateInstanceSecrets, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
+import { generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
 import { createDb, migrateToLatest, migrationStatus } from "@quarterdeck/db";
 import { terminalPrompt } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
@@ -115,4 +115,14 @@ export async function setupInteractive(envFile: string, io: Io): Promise<number>
   } finally {
     prompt.close();
   }
+}
+
+/** qd vapid: prints a new VAPID key pair for web push, ready to paste into quarterdeck.env. */
+export function vapid(io: Io): number {
+  const keys = generateVapidKeys();
+  io.out("# Web push keys. Keep the private key secret; changing the keys later cancels all push subscriptions.");
+  io.out("WEB_PUSH=on");
+  io.out(`VAPID_PUBLIC_KEY=${keys.VAPID_PUBLIC_KEY}`);
+  io.out(`VAPID_PRIVATE_KEY=${keys.VAPID_PRIVATE_KEY}`);
+  return 0;
 }

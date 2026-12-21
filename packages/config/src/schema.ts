@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from "zod";
+import { isVapidPrivateKey, isVapidPublicKey } from "./vapid";
 
 const bool = z
   .enum(["true", "false", "1", "0", "on", "off", "yes", "no"])
@@ -100,6 +101,8 @@ export const configSchema = z
     WEB_PUSH: bool.default("off"),
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
+    VAPID_SUBJECT: z.string().optional(),
+    WEB_PUSH_ENDPOINT_HOSTS: z.string().default("fcm.googleapis.com,updates.push.services.mozilla.com,push.services.mozilla.com,push.apple.com,notify.windows.com"),
     DATABASE_MIGRATE_ON_START: bool.default("true"),
 
     // Claude reviews
@@ -153,6 +156,9 @@ export const configSchema = z
     need(["postmark", "resend"].includes(c.MAIL_DRIVER) && !c.MAIL_API_KEY, "MAIL_API_KEY", `required when MAIL_DRIVER=${c.MAIL_DRIVER}`);
     need(c.STORAGE_DRIVER === "s3" && !(c.S3_BUCKET && c.S3_ACCESS_KEY && c.S3_SECRET_KEY), "S3_BUCKET", "S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY are required when STORAGE_DRIVER=s3");
     need(c.WEB_PUSH && !(c.VAPID_PUBLIC_KEY && c.VAPID_PRIVATE_KEY), "VAPID_PRIVATE_KEY", "VAPID keys are required when WEB_PUSH=on");
+    need(!!c.VAPID_PUBLIC_KEY && !isVapidPublicKey(c.VAPID_PUBLIC_KEY), "VAPID_PUBLIC_KEY", "not a VAPID public key (base64url, 65 bytes); create one with `qd vapid`");
+    need(!!c.VAPID_PRIVATE_KEY && !isVapidPrivateKey(c.VAPID_PRIVATE_KEY), "VAPID_PRIVATE_KEY", "not a VAPID private key (base64url, 32 bytes); create one with `qd vapid`");
+    need(!!c.VAPID_SUBJECT && !/^(mailto:[^\s@]+@[^\s@]+|https:\/\/[^\s]+)$/.test(c.VAPID_SUBJECT), "VAPID_SUBJECT", "must be mailto:you@example.org or an https address");
     need(c.REVIEW_RUNNER !== "off" && !c.CLAUDE_CODE_OAUTH_TOKEN, "CLAUDE_CODE_OAUTH_TOKEN", "required when REVIEW_RUNNER is not off (run `claude setup-token`)");
   });
 

@@ -17,6 +17,7 @@ Quarterdeck is in early development. This page lists what works today.
 | GitHub data: pull requests and issues of selected repositories, refresh on demand, issue → task | works |
 | GitHub webhooks: live updates of pull requests and issues, repository renames | works |
 | Notifications: inbox, rules per category, e-mail by SMTP, Resend or Postmark, delivery log | works |
+| Push notifications to browsers and phones (VAPID, devices per person, allowed push services) | works; off by default |
 | Daily digest: summary at your time and time zone, once per day, inbox or e-mail | works |
 | Automatic refresh without webhooks | planned |
 | Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |

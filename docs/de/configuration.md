@@ -81,9 +81,11 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | `S3_BUCKET` | *geplant* | Bucket-Name. |
 | `S3_ACCESS_KEY` | *geplant* | Zugriffsschlüssel. |
 | `S3_SECRET_KEY` | *geplant* | Geheimer Schlüssel. **Secret.** |
-| `WEB_PUSH` | *geplant* | Push-Benachrichtigungen im Browser: on oder off (Standard). |
-| `VAPID_PUBLIC_KEY` | *geplant* | Öffentlicher VAPID-Schlüssel für Web Push. |
-| `VAPID_PRIVATE_KEY` | *geplant* | Privater VAPID-Schlüssel für Web Push. **Secret.** |
+| `WEB_PUSH` | aktiv | Push-Benachrichtigungen im Browser: on oder off (Standard). Braucht die VAPID-Schlüssel; `qd setup` erzeugt sie, oder `qd vapid`. |
+| `VAPID_PUBLIC_KEY` | aktiv | Öffentlicher VAPID-Schlüssel für Web Push (base64url). Wird an Browser weitergegeben. |
+| `VAPID_PRIVATE_KEY` | aktiv | Privater VAPID-Schlüssel für Web Push (base64url). Mit dem öffentlichen Schlüssel erzeugt, nie ändern ohne neue Abos. **Secret.** |
+| `VAPID_SUBJECT` | aktiv | Kontakt für die Push-Dienste, `mailto:` oder https-Adresse. Standard: QD_PUBLIC_URL. Beispiel: `mailto:you@example.org` |
+| `WEB_PUSH_ENDPOINT_HOSTS` | aktiv | Push-Dienste, an die der Server senden darf (Komma-getrennt, Endungen zählen mit; `*` erlaubt jeden öffentlichen https-Dienst, etwa für einen eigenen UnifiedPush-Server). Schutz davor, dass der Server an beliebige Adressen sendet. |
 
 ## Claude-Reviews
 

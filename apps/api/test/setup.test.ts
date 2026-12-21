@@ -81,6 +81,32 @@ describe("setup mode", () => {
     await app.close();
   });
 
+  it("push: generates working VAPID keys and never returns them", async () => {
+    const { envFile, setup, appPromise, dir } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(200);
+    const done = await request(s).post("/api/v1/setup/complete").set("x-setup-token", body.token).send({ publicUrl: "https://qd.example.org", databaseUrl: `sqlite://${dir}/q.db`, push: true }).expect(200);
+    expect(done.body.written).toEqual(expect.arrayContaining(["WEB_PUSH", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]));
+    const file = readFileSync(envFile, "utf8");
+    const priv = /^VAPID_PRIVATE_KEY=(.+)$/m.exec(file)![1]!;
+    expect(JSON.stringify(done.body)).not.toContain(priv);
+    expect(loadConfig({ env: {}, envFile }).status).toBe("ok");
+    await app.close();
+  });
+
+  it("without push nothing about push is written", async () => {
+    const { envFile, setup, appPromise, dir } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(200);
+    await request(s).post("/api/v1/setup/complete").set("x-setup-token", body.token).send({ publicUrl: "https://qd.example.org", databaseUrl: `sqlite://${dir}/q.db` }).expect(200);
+    expect(readFileSync(envFile, "utf8")).not.toMatch(/WEB_PUSH|VAPID/);
+    await app.close();
+  });
+
   it("rejects an incomplete configuration with 422", async () => {
     const { setup, appPromise } = setupApp();
     const app = await appPromise;

@@ -78,9 +78,13 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST` or `GET /internal/usage/run` | `Authorization: Bearer <CRON_SECRET>` | fetches the accounts that are due; `{checked, synced, failed}`; `404` without `CRON_SECRET`, `401` for a wrong one |
 | `GET /notifications?unread=&limit=` | signed in | inbox, newest first, `{items, unread}`; `unread=true` lists only unread; `limit` at most 200 |
 | `POST /notifications/read` | signed in | body `{ids: [...]}` marks those read, `{}` marks all; answers `{unread}` |
-| `GET /notifications/preferences` | signed in | `{mailDriver, mailSends, language, categories: [{category, app, email}]}` |
-| `PATCH /notifications/preferences` | signed in | body `{category, channel: "app"\|"email", enabled}`; answers like the GET |
+| `GET /notifications/preferences` | signed in | `{mailDriver, mailSends, language, push: {enabled, publicKey?}, categories: [{category, app, email, push}]}` |
+| `PATCH /notifications/preferences` | signed in | body `{category, channel: "app"\|"email"\|"push", enabled}`; answers like the GET |
 | `POST /notifications/test-email` | signed in | sends a test mail to your own address; `{sent}` is `false` with `MAIL_DRIVER=log`; `502` with the reason when sending fails |
+| `GET /notifications/push` | signed in | `{enabled, publicKey?, subscriptions: [{id, userAgent, createdAt, lastSuccessAt, failures, fingerprint}]}`; the address and keys of a device are never returned |
+| `POST /notifications/push/subscriptions` | signed in | the browser's subscription `{endpoint, keys: {p256dh, auth}, userAgent?}`; `201` with the device; `422` for an address of a service that is not allowed or bad keys; `409` when push is off or you have 10 devices; the same address again replaces the keys |
+| `DELETE /notifications/push/subscriptions/{id}` | signed in | removes one of your devices (`204`; also when it does not exist) |
+| `POST /notifications/push/test` | signed in | sends a test message to all your devices, `{devices, sent}`; `409` without devices or when push is off |
 | `GET /notifications/deliveries?limit=` | signed in | the last e-mail attempts: `{items: [{status, error, title, createdAt}]}` |
 | `GET /digest` | signed in | the digest settings `{enabled, time, timezone, weekdays, scheduler, catchUpMinutes, mailSends}`; `scheduler` is `internal`, `external` (cron with `CRON_SECRET`) or `off` |
 | `PUT /digest` | signed in | body `{enabled, time: "HH:MM", timezone: "Europe/Berlin", weekdays: [1..7]}` (1 = Monday); `422` for an unknown time zone or time, or no weekday |

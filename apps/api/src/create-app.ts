@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AesGcmCrypto, CloudUsageService, ReleaseService, ReviewService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AuthService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, type PasswordHasher } from "@quarterdeck/core";
-import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { AesGcmCrypto, CloudUsageService, ReleaseService, ReviewService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AuthService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher } from "@quarterdeck/core";
+import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
@@ -24,7 +24,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
+import { REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -43,6 +43,7 @@ import { WebPageFetcher } from "./web/page-fetcher";
 import { DigestController, type DigestInfo } from "./modules/digest.controller";
 import { NotificationsController, type NotificationInfo } from "./modules/notifications.controller";
 import { createMailer } from "./mail/mailers";
+import { WebPushSender, vapidSubject } from "./push/web-push-sender";
 import { FetchGitHubClient } from "./github/client";
 import { FetchReleaseClient } from "./github/release-client";
 import { ReleasesController } from "./modules/releases.controller";
@@ -77,6 +78,8 @@ export interface AppDeps {
   githubOAuth?: GitHubOAuth;
   /** Extra usage providers (plugins from QD_PLUGINS, or fakes in tests). */
   usageProviders?: UsageProvider[];
+  /** Override for tests; defaults to web-push with the VAPID keys (only when WEB_PUSH=on). */
+  pushSender?: PushSender;
 }
 
 /** Composition root: picks controllers and adapters from the runtime state only. */
@@ -119,12 +122,35 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const skillRepo = new SqlSkillRepository(db);
     const skillService = new SkillService(skillRepo, projectRepo, systemClock, index);
     const mailer = deps.mailer ?? createMailer(config, deps.logger);
-    const notificationInfo: NotificationInfo = { mailDriver: config.MAIL_DRIVER, mailSends: config.MAIL_DRIVER !== "log", language: config.NOTIFICATION_LANGUAGE };
-    const notifications = new NotificationService(new SqlNotificationRepository(db), new SqlPreferenceRepository(db), users, mailer, systemClock, {
+    const push =
+      config.WEB_PUSH && config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY
+        ? new PushService(
+            new SqlPushSubscriptionRepository(db),
+            deps.pushSender ?? new WebPushSender({ subject: vapidSubject(config.VAPID_SUBJECT, config.QD_PUBLIC_URL), publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY }),
+            systemClock,
+            { publicKey: config.VAPID_PUBLIC_KEY, allowedHosts: config.WEB_PUSH_ENDPOINT_HOSTS.split(",").map((h) => h.trim()).filter(Boolean) },
+            deps.logger,
+          )
+        : null;
+    const notificationInfo: NotificationInfo = {
+      mailDriver: config.MAIL_DRIVER,
+      mailSends: config.MAIL_DRIVER !== "log",
       language: config.NOTIFICATION_LANGUAGE,
-      mailSends: notificationInfo.mailSends,
-      settingsUrl: `${signin.webUrl.replace(/\/+$/, "")}/notifications`,
-    });
+      push: push ? push.info() : { enabled: false },
+    };
+    const notifications = new NotificationService(
+      new SqlNotificationRepository(db),
+      new SqlPreferenceRepository(db),
+      users,
+      mailer,
+      systemClock,
+      {
+        language: config.NOTIFICATION_LANGUAGE,
+        mailSends: notificationInfo.mailSends,
+        settingsUrl: `${signin.webUrl.replace(/\/+$/, "")}/notifications`,
+      },
+      push,
+    );
     const noteService = new NoteService(new SqlNoteRepository(db), projectRepo, systemClock, index);
     const bookmarks = new BookmarkService(new SqlBookmarkRepository(db), systemClock, deps.pageFetcher !== undefined ? deps.pageFetcher : config.BOOKMARK_FETCH ? new WebPageFetcher({ allowPrivateHosts: config.BOOKMARK_ALLOW_PRIVATE_HOSTS }) : null, index);
     const inbox = new InboxService(new SqlInboxRepository(db), noteService, tasks, bookmarks, systemClock, index);
@@ -182,6 +208,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: DIGEST_INFO, useValue: digestInfo },
       { provide: CRON_SECRET, useValue: cronSecret },
       { provide: NOTIFICATION_INFO, useValue: notificationInfo },
+      { provide: PUSH, useValue: push },
       { provide: WEBHOOK_SECRET, useValue: webhookSecret },
       { provide: GITHUB_CONNECT, useValue: githubOAuth ? new GitHubConnectFlow(githubOAuth, github, `${apiBase}/v1/auth/github/callback`) : null },
       { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { generateInstanceSecrets, maskValue } from "@quarterdeck/config";
+import { generateInstanceSecrets, generateVapidKeys, maskValue } from "@quarterdeck/config";
 import { DATABASES, TARGETS } from "./registry";
 import { SetupAbort, type BackendTarget, type DatabaseOption, type SetupContext } from "./types";
 
@@ -87,11 +87,19 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
   if (methods.length === 0) throw new SetupAbort("At least one sign-in method is needed.");
   values.AUTH_METHODS = methods.join(",");
 
-  // 5. Secrets the instance creates for itself
+  // 5. Push
+  if (await prompt.confirm("Send push notifications to browsers (needs an https address; localhost works too)?", false)) {
+    values.WEB_PUSH = "on";
+    Object.assign(values, generateVapidKeys());
+    const subject = await prompt.ask("Contact for the push services (mailto:you@example.org, empty: the public address)", "");
+    if (subject.trim()) values.VAPID_SUBJECT = subject.trim();
+  }
+
+  // 6. Secrets the instance creates for itself
   Object.assign(values, generateInstanceSecrets());
   if (!github) delete values.GITHUB_WEBHOOK_SECRET;
 
-  // 6. Confirm and apply
+  // 7. Confirm and apply
   prompt.out("\nSummary (secrets masked):");
   prompt.out(`  backend   ${target.label}`);
   prompt.out(`  database  ${database.label}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig, parseEnvFile, updateEnvFile, generateInstanceSecrets, maskValue, generateSetupCode } from "../src";
+import { generateVapidKeys, isVapidPrivateKey, isVapidPublicKey, loadConfig, parseEnvFile, updateEnvFile, generateInstanceSecrets, maskValue, generateSetupCode } from "../src";
 
 const secrets = generateInstanceSecrets();
 const complete = [
@@ -113,5 +113,34 @@ describe("secrets", () => {
   it("does not call documented process variables typos, but still flags real ones", () => {
     const r = load({ "quarterdeck.env": complete }, { QD_WEB_DIR: "/app/web", QD_ENV_FILE: "quarterdeck.env", QD_PUBLICURL: "x" });
     expect(r.warnings.map((w) => w.key)).toEqual(["QD_PUBLICURL"]);
+  });
+});
+
+describe("web push keys", () => {
+  it("generates a valid, different pair each time", () => {
+    const a = generateVapidKeys();
+    const b = generateVapidKeys();
+    expect(isVapidPublicKey(a.VAPID_PUBLIC_KEY)).toBe(true);
+    expect(isVapidPrivateKey(a.VAPID_PRIVATE_KEY)).toBe(true);
+    expect(a.VAPID_PRIVATE_KEY).not.toBe(b.VAPID_PRIVATE_KEY);
+    expect(isVapidPublicKey(a.VAPID_PRIVATE_KEY)).toBe(false);
+    expect(isVapidPrivateKey("short")).toBe(false);
+  });
+
+  it("is off by default and needs both keys when on", () => {
+    expect(load({ "quarterdeck.env": complete }).status).toBe("ok");
+    const missing = load({ "quarterdeck.env": complete + "\nWEB_PUSH=on" });
+    expect(missing.status).toBe("invalid");
+    const keys = generateVapidKeys();
+    const ok = load({ "quarterdeck.env": complete + `\nWEB_PUSH=on\nVAPID_PUBLIC_KEY=${keys.VAPID_PUBLIC_KEY}\nVAPID_PRIVATE_KEY=${keys.VAPID_PRIVATE_KEY}\nVAPID_SUBJECT=mailto:me@example.org` });
+    expect(ok.status).toBe("ok");
+  });
+
+  it("rejects malformed keys and subjects", () => {
+    const keys = generateVapidKeys();
+    const base = complete + `\nWEB_PUSH=on\nVAPID_PUBLIC_KEY=${keys.VAPID_PUBLIC_KEY}\nVAPID_PRIVATE_KEY=${keys.VAPID_PRIVATE_KEY}`;
+    expect(load({ "quarterdeck.env": base + "\nVAPID_SUBJECT=ftp://x" }).status).toBe("invalid");
+    expect(load({ "quarterdeck.env": base.replace(keys.VAPID_PUBLIC_KEY, "nope") }).status).toBe("invalid");
+    expect(load({ "quarterdeck.env": base.replace(keys.VAPID_PRIVATE_KEY, "nope") }).status).toBe("invalid");
   });
 });

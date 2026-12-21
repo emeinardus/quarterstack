@@ -18,6 +18,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [clientSecret, setClientSecret] = useState("");
   const [methods, setMethods] = useState<("local" | "oidc" | "github")[]>(["local"]);
   const [oidc, setOidc] = useState({ issuer: "", clientId: "", clientSecret: "", displayName: "" });
+  const [push, setPush] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -60,6 +61,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           publicUrl,
           databaseUrl,
           ...(clientId && { github: { mode: "oauth", clientId, clientSecret } }),
+          ...(push && { push: true }),
           auth: { methods, ...(methods.includes("oidc") && { oidc: { ...oidc, displayName: oidc.displayName || undefined } }) },
         },
       });
@@ -156,10 +158,13 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         <section className="stack">
           <h1>{done ? "Gespeichert" : "Alles bereit"}</h1>
           <div className="card">
-            {[["Adresse", publicUrl], ["Datenbank", db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? `OAuth-App ${clientId}` : "später in den Einstellungen"], ["Anmeldung", methods.map((m) => ({ local: "E-Mail", oidc: "SSO", github: "GitHub" })[m]).join(", ")]].map(([k, v]) => (
+            {[["Adresse", publicUrl], ["Datenbank", db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? `OAuth-App ${clientId}` : "später in den Einstellungen"], ["Anmeldung", methods.map((m) => ({ local: "E-Mail", oidc: "SSO", github: "GitHub" })[m]).join(", ")], ["Push im Browser", push ? "an, Schlüssel werden erzeugt" : "aus"]].map(([k, v]) => (
               <div key={k} className="row" style={{ padding: "12px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}><span>{k}</span><span className="small muted mono">{v}</span></div>
             ))}
           </div>
+          {!done && (
+            <button type="button" className="opt" aria-pressed={push} onClick={() => setPush(!push)}><span><b>Push-Nachrichten im Browser</b><br /><span className="small muted">Optional. Meldungen auch bei geschlossener App. Braucht eine https-Adresse (localhost geht auch). Die Schlüssel erzeugt Quarterdeck selbst.</span></span></button>
+          )}
           <div className="small muted">{done ? "Quarterdeck startet neu und lädt diese Seite gleich neu." : "Wird nach quarterdeck.env geschrieben (Rechte 600). Secrets erscheinen nie im Browser."}</div>
         </section>
       )}

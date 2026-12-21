@@ -55,7 +55,7 @@ describe("qd setup wizard", () => {
 
   it("own server with SQLite writes a private quarterdeck.env", async () => {
     const envFile = join(dir(), "quarterdeck.env");
-    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, true]);
+    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, false, true]);
     const r = await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile });
     expect(s.left).toEqual([]);
     const file = readFileSync(envFile, "utf8");
@@ -66,6 +66,19 @@ describe("qd setup wizard", () => {
     expect(file).toMatch(/^SESSION_SECRET=.{40,}$/m);
     expect(file).not.toMatch(/GITHUB_WEBHOOK_SECRET/);
     expect(r.values.CORS_ORIGINS).toBeUndefined();
+  });
+
+  it("push: generates the keys and keeps the private one out of the summary", async () => {
+    const envFile = join(dir(), "quarterdeck.env");
+    const s = scripted(["server", "sqlite", "/data/q.db", true, "", true, false, false, true, "mailto:me@example.org", true]);
+    const r = await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile });
+    expect(s.left).toEqual([]);
+    const file = readFileSync(envFile, "utf8");
+    expect(file).toMatch(/^WEB_PUSH=on$/m);
+    expect(file).toMatch(/^VAPID_PUBLIC_KEY=[A-Za-z0-9_-]{87}$/m);
+    expect(file).toMatch(/^VAPID_PRIVATE_KEY=[A-Za-z0-9_-]{43}$/m);
+    expect(file).toMatch(/^VAPID_SUBJECT=mailto:me@example.org$/m);
+    expect(s.out.join("\n")).not.toContain(r.values.VAPID_PRIVATE_KEY);
   });
 
   it("does not offer SQLite on serverless targets", async () => {
@@ -88,7 +101,7 @@ describe("qd setup wizard", () => {
       "vercel", "vtoken", "", "my-api", "someone/quarterdeck", "", "fra1",
       "neon", "ntoken", "", "aws-eu-central-1",
       "https://app.example.org", "",
-      true, false, false,
+      true, false, false, false,
       true,
     ]);
     const r = await runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") });
@@ -113,7 +126,7 @@ describe("qd setup wizard", () => {
 
   it("asks before applying and changes nothing on no", async () => {
     const f = fakeFetch({});
-    const s = scripted(["platform", "https://api.example.org", "postgres", "postgres://u:p@h/db", true, "https://qd.example.org", true, false, false, false]);
+    const s = scripted(["platform", "https://api.example.org", "postgres", "postgres://u:p@h/db", true, "https://qd.example.org", true, false, false, false, false]);
     await expect(runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") })).rejects.toThrow("Nothing was changed");
     expect(f.calls).toEqual([]);
   });

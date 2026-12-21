@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
+import { currentSubscription, deviceLabel, endpointFingerprint, pushSupported, subscribeThisBrowser, type PushInfo } from "./push";
 import { api, CATEGORY_LABELS, errorText, formatTimestamp, safeHref, type AppNotification, type DigestSettings, type EmailDelivery, WEEKDAY_LABELS, type NotificationPreferences } from "./api";
 
 /** Inbox, switches per category and channel, and the e-mail log. */
@@ -10,15 +11,25 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
   const [deliveries, setDeliveries] = useState<EmailDelivery[]>([]);
   const [digest, setDigest] = useState<DigestSettings | null>(null);
   const [preview, setPreview] = useState<{ title: string; body: string; empty: boolean } | null>(null);
+  const [push, setPush] = useState<PushInfo | null>(null);
+  const [thisDevice, setThisDevice] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function load() {
-    const [n, p, d, dg] = await Promise.all([
+    const [n, p, d, dg, pu] = await Promise.all([
       api<{ items: AppNotification[]; unread: number }>(apiUrl, "/v1/notifications"),
       api<NotificationPreferences>(apiUrl, "/v1/notifications/preferences"),
       api<{ items: EmailDelivery[] }>(apiUrl, "/v1/notifications/deliveries"),
       api<DigestSettings>(apiUrl, "/v1/digest"),
+      api<PushInfo>(apiUrl, "/v1/notifications/push"),
     ]);
+    setPush(pu);
+    try {
+      const sub = pushSupported() ? await currentSubscription() : null;
+      setThisDevice(sub ? await endpointFingerprint(sub.endpoint) : null);
+    } catch {
+      setThisDevice(null);
+    }
     setDigest(dg);
     setItems(n.items);
     setUnread(n.unread);
@@ -42,7 +53,26 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
   }
 
   const markRead = (ids?: string[]) => run(() => api(apiUrl, "/v1/notifications/read", { method: "POST", json: ids ? { ids } : {} }));
-  const toggle = (category: string, channel: "app" | "email", enabled: boolean) =>
+  const enablePush = () =>
+    run(async () => {
+      if (!push?.enabled) return;
+      const body = await subscribeThisBrowser(push.publicKey);
+      await api(apiUrl, "/v1/notifications/push/subscriptions", { method: "POST", json: body });
+    }, "Push ist auf diesem Gerät eingeschaltet. Wähle unten, wofür du Push bekommen willst.");
+  const disablePush = (id?: string) =>
+    run(async () => {
+      if (!push?.enabled) return;
+      const mine = push.subscriptions.find((s) => s.fingerprint === thisDevice);
+      const target = id ?? mine?.id;
+      if (target) await api(apiUrl, `/v1/notifications/push/subscriptions/${encodeURIComponent(target)}`, { method: "DELETE" });
+      if (!id || id === mine?.id) await (await currentSubscription())?.unsubscribe();
+    });
+  const testPush = () =>
+    run(async () => {
+      const r = await api<{ devices: number; sent: number }>(apiUrl, "/v1/notifications/push/test", { method: "POST" });
+      if (r.sent === 0) throw new Error("Der Push-Dienst hat die Testnachricht nicht angenommen. Versuche es gleich noch einmal.");
+    }, "Testnachricht abgeschickt. Sie sollte gleich erscheinen.");
+  const toggle = (category: string, channel: "app" | "email" | "push", enabled: boolean) =>
     run(() => api(apiUrl, "/v1/notifications/preferences", { method: "PATCH", json: { category, channel, enabled } }));
   const saveDigest = (next: Partial<DigestSettings>) => {
     if (!digest) return;
@@ -160,6 +190,12 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
                       <input type="checkbox" checked={c.email} onChange={(e) => void toggle(c.category, "email", e.target.checked)} />
                       Per E-Mail
                     </label>
+                    {prefs.push.enabled && (
+                      <label className="row" style={{ minHeight: 44, gap: 8 }}>
+                        <input type="checkbox" checked={c.push} onChange={(e) => void toggle(c.category, "push", e.target.checked)} />
+                        Als Push
+                      </label>
+                    )}
                   </div>
                 </div>
               );
@@ -168,6 +204,46 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
           <div className="row" style={{ marginTop: 12 }}>
             <button type="button" className="btn" onClick={() => void testMail()}>Testmail an mich</button>
           </div>
+        </section>
+      )}
+
+      {push && (
+        <section className="card" style={{ padding: 16 }} aria-label="Push" id="push">
+          <h2 style={{ marginTop: 0 }}>Push auf deinen Geräten</h2>
+          {!push.enabled && <p className="muted small" style={{ margin: 0 }}>Push ist auf dieser Instanz ausgeschaltet. Wer sie betreibt, schaltet es mit <code>WEB_PUSH=on</code> und den VAPID-Schlüsseln ein (<code>qd setup</code> erzeugt sie).</p>}
+          {push.enabled && (
+            <div className="stack">
+              <p className="muted small" style={{ margin: 0 }}>Der Browser zeigt Meldungen auch dann, wenn Quarterdeck nicht offen ist. Was du bekommst, stellst du bei „Wohin?“ ein. Der Inhalt wird verschlüsselt über den Push-Dienst deines Browsers geschickt.</p>
+              {!pushSupported() && <p className="error" role="alert">Dieser Browser kann kein Push. Auf iPhone und iPad geht es erst, wenn du Quarterdeck zum Home-Bildschirm hinzugefügt hast.</p>}
+              {pushSupported() && typeof Notification !== "undefined" && Notification.permission === "denied" && <p className="error" role="alert">Der Browser blockiert Benachrichtigungen für diese Seite. Erlaube sie in den Seiteneinstellungen.</p>}
+              {pushSupported() && (
+                <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                  {thisDevice && push.subscriptions.some((s) => s.fingerprint === thisDevice) ? (
+                    <>
+                      <button type="button" className="btn" onClick={() => void disablePush()}>Auf diesem Gerät ausschalten</button>
+                      <button type="button" className="btn" onClick={() => void testPush()}>Testnachricht</button>
+                    </>
+                  ) : (
+                    <button type="button" className="btn pri" onClick={() => void enablePush()}>Auf diesem Gerät einschalten</button>
+                  )}
+                </div>
+              )}
+              {push.subscriptions.length > 0 && (
+                <div className="stack" aria-label="Geräte">
+                  {push.subscriptions.map((s) => (
+                    <div key={s.id} className="row" style={{ justifyContent: "space-between", borderTop: "1px solid var(--line)", paddingTop: 8, gap: 8 }}>
+                      <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                        {s.userAgent ?? deviceLabel("")}
+                        {s.fingerprint === thisDevice && <span className="chip" style={{ marginLeft: 8 }}>dieses Gerät</span>}
+                        <div className="small muted">seit {formatTimestamp(s.createdAt)}{s.failures > 0 ? ` · ${s.failures} Fehlversuche` : ""}</div>
+                      </div>
+                      <button type="button" className="btn" onClick={() => void disablePush(s.id)}>Entfernen</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 

@@ -282,9 +282,9 @@ describe("notifications endpoints", () => {
     const { a } = await tracking();
     const p = (await a.get("/api/v1/notifications/preferences")).body;
     expect(p).toMatchObject({ mailDriver: "log", mailSends: false, language: "de" });
-    expect(p.categories).toContainEqual({ category: "assigned", app: true, email: false });
+    expect(p.categories).toContainEqual({ category: "assigned", app: true, email: false, push: false });
     const changed = (await a.patch("/api/v1/notifications/preferences", { category: "assigned", channel: "app", enabled: false }).expect(200)).body;
-    expect(changed.categories).toContainEqual({ category: "assigned", app: false, email: false });
+    expect(changed.categories).toContainEqual({ category: "assigned", app: false, email: false, push: false });
     await a.patch("/api/v1/notifications/preferences", { category: "nope", channel: "app", enabled: true }).expect(422);
     await a.patch("/api/v1/notifications/preferences", { category: "assigned", channel: "app", enabled: "yes" }).expect(422);
   });

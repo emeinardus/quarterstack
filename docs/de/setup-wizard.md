@@ -18,7 +18,8 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 2. **Adresse und Datenbank**: öffentliche Adresse (wird erkannt), SQLite mit einem Klick oder PostgreSQL mit Verbindungstest. Session-Secret, Encryption-Key und Webhook-Secret werden erzeugt und nie angezeigt.
 3. **GitHub** (optional): Client-ID und Secret einer OAuth-App. Callback: `<Adresse>/api/v1/github/callback`. Lässt sich später nachholen.
 4. **Anmeldung**: E-Mail und Passwort, OpenID Connect und/oder GitHub. Siehe [Anmeldung](sign-in.md).
-5. **Prüfen und speichern**: schreibt `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück.
+5. **Push** (optional, auf der letzten Seite): Push-Nachrichten im Browser. Die VAPID-Schlüssel werden für dich erzeugt. Siehe [Push-Nachrichten](push.md).
+6. **Prüfen und speichern**: schreibt `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück.
 
 ## Im Terminal: `qd setup`
 
@@ -33,7 +34,8 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 2. **Wo die Daten liegen.** Ebenfalls Plugins (`apps/cli/src/setup/databases`): SQLite-Datei (nur für Ziele mit dauerhafter Festplatte), jedes PostgreSQL per Verbindungsadresse (selbst betrieben, Supabase, Amazon RDS, Azure Database, Neon, …) oder eine neue Neon-Datenbank, angelegt mit deinem Neon-API-Key (bei Serverless-Zielen über den Connection Pooler).
 3. **Wo die Web-App liegt**: vom Backend unter einer Adresse mit ausgeliefert oder getrennt gehostet (dann werden auch API-Adresse und `CORS_ORIGINS` gesetzt).
 4. **Anmeldung**: E-Mail und Passwort, OpenID Connect, GitHub; der Assistent nennt die Callback-URLs zum Eintragen.
-5. **Zusammenfassung**: alle Werte, Secrets maskiert. Vor deiner Bestätigung wird nichts geschrieben oder gesendet.
+5. **Push**: Push-Nachrichten im Browser (optional); die VAPID-Schlüssel werden für dich erzeugt. Siehe [Push-Nachrichten](push.md).
+6. **Zusammenfassung**: alle Werte, Secrets maskiert. Vor deiner Bestätigung wird nichts geschrieben oder gesendet.
 
 Tokens für Vercel oder Neon werden nur während des Laufs genutzt und nicht gespeichert.
 

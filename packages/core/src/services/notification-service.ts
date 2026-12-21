@@ -3,6 +3,8 @@ import { DEFAULT_CHANNELS, NOTIFICATION_CATEGORIES, NOTIFICATION_CHANNELS, type 
 import { ulid, type NotificationId, type UserId } from "../domain/ids";
 import { invalid, notFound, upstream } from "../errors";
 import type { Clock, Mailer } from "../ports/infrastructure";
+import type { PushDelivery } from "../ports/push";
+import { pushPayload } from "./push-service";
 import type { NotificationRepository, PreferenceRepository, UserRepository } from "../ports/repositories";
 import { renderNotificationMail, texts, type Language } from "./mail-templates";
 
@@ -19,6 +21,7 @@ export interface PreferenceRow {
   category: NotificationCategory;
   app: boolean;
   email: boolean;
+  push: boolean;
 }
 
 /** Creates notifications, decides where they go and keeps the inbox. */
@@ -30,12 +33,14 @@ export class NotificationService implements Notifier {
     private readonly mailer: Mailer,
     private readonly clock: Clock,
     private readonly settings: NotificationSettings,
+    /** Null when WEB_PUSH is off. */
+    private readonly push: PushDelivery | null = null,
   ) {}
 
   /** Same key twice creates nothing the second time, so a repeated webhook delivery is harmless. */
   async notify(userId: UserId, input: NotificationInput): Promise<void> {
     const channels = await this.channelsFor(userId, input.category);
-    if (!channels.app && !channels.email) return;
+    if (!channels.app && !channels.email && !channels.push) return;
     const n: Notification = {
       id: ulid() as NotificationId,
       userId,
@@ -50,6 +55,7 @@ export class NotificationService implements Notifier {
     };
     if (!(await this.notifications.insert(n))) return;
     if (channels.email) await this.email(n);
+    if (channels.push && this.push) await this.push.deliver(userId, pushPayload(n));
   }
 
   async list(owner: UserId, opts: { unreadOnly?: boolean; limit?: number } = {}) {
@@ -67,7 +73,7 @@ export class NotificationService implements Notifier {
   async preferences(owner: UserId): Promise<PreferenceRow[]> {
     const stored = await this.prefs.list(owner);
     const value = (category: NotificationCategory, channel: NotificationChannel) => stored.find((s) => s.category === category && s.channel === channel)?.enabled ?? DEFAULT_CHANNELS[channel];
-    return NOTIFICATION_CATEGORIES.map((category) => ({ category, app: value(category, "app"), email: value(category, "email") }));
+    return NOTIFICATION_CATEGORIES.map((category) => ({ category, app: value(category, "app"), email: value(category, "email"), push: value(category, "push") }));
   }
 
   async setPreference(owner: UserId, category: string, channel: string, enabled: unknown): Promise<PreferenceRow[]> {
@@ -97,7 +103,7 @@ export class NotificationService implements Notifier {
 
   private async channelsFor(userId: UserId, category: NotificationCategory) {
     const row = (await this.preferences(userId)).find((p) => p.category === category)!;
-    return { app: row.app, email: row.email };
+    return { app: row.app, email: row.email, push: row.push && this.push !== null };
   }
 
   private async email(n: Notification): Promise<void> {

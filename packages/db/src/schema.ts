@@ -205,6 +205,18 @@ export interface ConfigAuditTable {
   created_at: Timestamp;
 }
 
+export interface PushSubscriptionsTable {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: Timestamp;
+  last_success_at: Timestamp | null;
+  failures: number;
+}
+
 export interface NotificationsTable {
   id: string;
   user_id: string;
@@ -419,6 +431,7 @@ export interface Database {
   notifications: NotificationsTable;
   notification_preferences: NotificationPreferencesTable;
   email_deliveries: EmailDeliveriesTable;
+  push_subscriptions: PushSubscriptionsTable;
   digest_settings: DigestSettingsTable;
   digest_runs: DigestRunsTable;
   config_audit: ConfigAuditTable;

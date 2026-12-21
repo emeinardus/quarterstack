@@ -18,7 +18,8 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 2. **Address and database**: public address (detected), SQLite with one click or PostgreSQL with a connection test. Session secret, encryption key and webhook secret are generated and never shown.
 3. **GitHub** (optional): client id and secret of an OAuth app. Callback: `<address>/api/v1/github/callback`. Can be added later.
 4. **Sign-in**: e-mail and password, OpenID Connect and/or GitHub. See [Sign-in](sign-in.md).
-5. **Review and save**: writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode.
+5. **Push** (optional, on the last page): browser push messages. The VAPID keys are created for you. See [Push notifications](push.md).
+6. **Review and save**: writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode.
 
 ## In the terminal: `qd setup`
 
@@ -33,7 +34,8 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 2. **Where the data lives.** Also plugins (`apps/cli/src/setup/databases`): SQLite file (only for targets with a persistent disk), any PostgreSQL by connection string (self-hosted, Supabase, Amazon RDS, Azure Database, Neon, …), or a new Neon database created with your Neon API key (pooled connection for serverless targets).
 3. **Where the web app is**: served by the backend under one address, or hosted separately (then API address and `CORS_ORIGINS` are set too).
 4. **Sign-in**: e-mail and password, OpenID Connect, GitHub; the wizard prints the callback URLs to register.
-5. **Summary**: all values with secrets masked. Nothing is written or sent before you confirm.
+5. **Push**: browser push messages (optional); the VAPID keys are created for you. See [Push notifications](push.md).
+6. **Summary**: all values with secrets masked. Nothing is written or sent before you confirm.
 
 Tokens for Vercel or Neon are used only during the run and are not stored.
 

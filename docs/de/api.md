@@ -78,9 +78,13 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `POST` oder `GET /internal/usage/run` | `Authorization: Bearer <CRON_SECRET>` | ruft fällige Konten ab; `{checked, synced, failed}`; `404` ohne `CRON_SECRET`, `401` bei falschem |
 | `GET /notifications?unread=&limit=` | angemeldet | Posteingang, neueste zuerst, `{items, unread}`; `unread=true` nur Ungelesenes; `limit` höchstens 200 |
 | `POST /notifications/read` | angemeldet | Body `{ids: [...]}` markiert diese als gelesen, `{}` alle; Antwort `{unread}` |
-| `GET /notifications/preferences` | angemeldet | `{mailDriver, mailSends, language, categories: [{category, app, email}]}` |
-| `PATCH /notifications/preferences` | angemeldet | Body `{category, channel: "app"\|"email", enabled}`; Antwort wie beim GET |
+| `GET /notifications/preferences` | angemeldet | `{mailDriver, mailSends, language, push: {enabled, publicKey?}, categories: [{category, app, email, push}]}` |
+| `PATCH /notifications/preferences` | angemeldet | Body `{category, channel: "app"\|"email"\|"push", enabled}`; Antwort wie beim GET |
 | `POST /notifications/test-email` | angemeldet | schickt eine Testmail an die eigene Adresse; `{sent}` ist bei `MAIL_DRIVER=log` `false`; `502` mit Grund, wenn der Versand scheitert |
+| `GET /notifications/push` | angemeldet | `{enabled, publicKey?, subscriptions: [{id, userAgent, createdAt, lastSuccessAt, failures, fingerprint}]}`; Adresse und Schlüssel eines Geräts werden nie zurückgegeben |
+| `POST /notifications/push/subscriptions` | angemeldet | die Anmeldung des Browsers `{endpoint, keys: {p256dh, auth}, userAgent?}`; `201` mit dem Gerät; `422` bei der Adresse eines nicht erlaubten Dienstes oder falschen Schlüsseln; `409`, wenn Push aus ist oder du 10 Geräte hast; dieselbe Adresse noch einmal ersetzt die Schlüssel |
+| `DELETE /notifications/push/subscriptions/{id}` | angemeldet | entfernt eines deiner Geräte (`204`; auch wenn es nicht existiert) |
+| `POST /notifications/push/test` | angemeldet | schickt eine Testnachricht an alle deine Geräte, `{devices, sent}`; `409` ohne Geräte oder bei ausgeschaltetem Push |
 | `GET /notifications/deliveries?limit=` | angemeldet | die letzten Mail-Versuche: `{items: [{status, error, title, createdAt}]}` |
 | `GET /digest` | angemeldet | die Einstellungen des Tagesüberblicks `{enabled, time, timezone, weekdays, scheduler, catchUpMinutes, mailSends}`; `scheduler` ist `internal`, `external` (Cron mit `CRON_SECRET`) oder `off` |
 | `PUT /digest` | angemeldet | Body `{enabled, time: "HH:MM", timezone: "Europe/Berlin", weekdays: [1..7]}` (1 = Montag); `422` bei unbekannter Zeitzone oder Uhrzeit oder ohne Wochentag |

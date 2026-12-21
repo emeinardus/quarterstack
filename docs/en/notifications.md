@@ -19,8 +19,9 @@ Notifications about repositories come from GitHub **webhooks** (see [GitHub conn
 
 - **In the app:** on by default. A dot on *More* shows unread notifications. Each entry can be opened (the link goes to GitHub) and marked read; *Mark all read* clears the dot.
 - **By e-mail:** off by default. Turn it on per category. Needs a working mail driver (below). E-mail goes to the address you signed up with.
+- **As push:** off by default; only shown when the instance has push switched on. Reaches your browsers and phones when the app is closed. See [Push notifications](push.md).
 
-A category switched off in both channels creates nothing at all.
+A category switched off in all channels creates nothing at all.
 
 ## Setting up e-mail
 

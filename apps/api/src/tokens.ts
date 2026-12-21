@@ -30,3 +30,5 @@ export const API_TOKENS = Symbol("API_TOKENS");
 export const CLOUD = Symbol("CLOUD");
 export const RELEASES = Symbol("RELEASES");
 export const REVIEWS = Symbol("REVIEWS");
+
+export const PUSH = Symbol("PUSH");

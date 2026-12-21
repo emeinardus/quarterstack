@@ -43,12 +43,12 @@ describe.each(dialects)("notifications on %s", (_n, url) => {
 
   it("starts with the inbox on and e-mail off", async () => {
     expect(await service.preferences(a)).toEqual([
-      { category: "pull_request_opened", app: true, email: false },
-      { category: "assigned", app: true, email: false },
-      { category: "repository_problem", app: true, email: false },
-      { category: "daily_digest", app: true, email: false },
-      { category: "usage_warning", app: true, email: false },
-      { category: "review_done", app: true, email: false },
+      { category: "pull_request_opened", app: true, email: false, push: false },
+      { category: "assigned", app: true, email: false, push: false },
+      { category: "repository_problem", app: true, email: false, push: false },
+      { category: "daily_digest", app: true, email: false, push: false },
+      { category: "usage_warning", app: true, email: false, push: false },
+      { category: "review_done", app: true, email: false, push: false },
     ]);
     await service.notify(a, input("k1"));
     const { items, unread } = await service.list(a);
@@ -127,7 +127,7 @@ describe.each(dialects)("notifications on %s", (_n, url) => {
     await expect(service.setPreference(a, "assigned", "pigeon", true)).rejects.toMatchObject({ type: "validation" });
     await expect(service.setPreference(a, "assigned", "app", "yes")).rejects.toMatchObject({ type: "validation" });
     const rows = await service.setPreference(a, "assigned", "email", false);
-    expect(rows.find((r) => r.category === "assigned")).toMatchObject({ app: true, email: false });
+    expect(rows.find((r) => r.category === "assigned")).toMatchObject({ app: true, email: false, push: false });
   });
 
   it("sends a test mail to the person's own address", async () => {
