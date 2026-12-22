@@ -387,11 +387,22 @@ describe("the repository", () => {
     writeFileSync("quarterdeck.yaml", files["quarterdeck.yaml"]!);
     writeFileSync("get.sh", files[".github/get-qd.sh"]!);
     mkdirSync("bin");
-    writeFileSync("bin/gh", `#!/bin/sh\necho "$@" > args\nprintf program > qd.cjs\necho "$(printf \${FAKE:-program} | sha256sum | cut -d' ' -f1)  qd.cjs" > SHA256SUMS\n`);
+    writeFileSync(
+      "bin/gh",
+      `#!/bin/sh
+echo "$@" >> args
+case "$*" in
+  *releases/tags*qd.cjs*) echo url/program ;;
+  *releases/tags*) echo url/sums ;;
+  *url/program*) printf program ;;
+  *url/sums*) echo "$(printf \${FAKE:-program} | sha256sum | cut -d' ' -f1)  qd.cjs" ;;
+esac
+`,
+    );
     chmodSync("bin/gh", 0o755);
     const run = (more = {}) => execFileSync("sh", ["get.sh"], { env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, ...more }, stdio: "pipe" });
     run();
-    expect(readFileSync("args", "utf8")).toContain("release download v1.4.0 --repo someone/fork");
+    expect(readFileSync("args", "utf8")).toContain("api repos/someone/fork/releases/tags/v1.4.0");
     expect(() => run({ FAKE: "other" })).toThrow();
   });
 

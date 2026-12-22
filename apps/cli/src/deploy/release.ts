@@ -65,7 +65,8 @@ function open(read: (name: string) => Promise<Uint8Array>): Promise<Release> {
 export async function fetchRelease(source: string, version: string, { http, token, api = "https://api.github.com" }: GitHubAccess): Promise<Release> {
   const tag = tagOf(version);
   const res = await http(`${api}/repos/${source}/releases/tags/${tag}`, { headers: githubHeaders(token) });
-  if (res.status === 404 || res.status === 401) {
+  if (res.status === 401) throw new DeployError("GitHub does not accept the token in QUARTERDECK_TOKEN. It may have expired; create a new one and save it under the same name.");
+  if (res.status === 404) {
     throw new DeployError(`Version ${version} was not found in ${source}. If that repository is private, the secret QUARTERDECK_TOKEN needs a token that may read it.`);
   }
   if (!res.ok) throw new DeployError(`Reading the release ${tag} of ${source} failed (HTTP ${res.status}).`);

@@ -19,7 +19,11 @@ value() { sed -nE "s/^$1:[[:space:]]*[\\"']?([^\\"'[:space:]#]+).*/\\1/p" quarte
 version=$(value version)
 source=$(value source)
 [ "$version" = edge ] && tag=edge || tag="v$version"
-gh release download "$tag" --repo "\${source:-__SOURCE__}" --pattern qd.cjs --pattern SHA256SUMS --clobber
+release="repos/\${source:-__SOURCE__}/releases/tags/$tag"
+for file in qd.cjs SHA256SUMS; do
+  url=$(gh api "$release" --jq ".assets[] | select(.name == \\"$file\\") | .url")
+  gh api "$url" -H "Accept: application/octet-stream" > "$file"
+done
 grep ' qd.cjs$' SHA256SUMS | sha256sum --check --quiet -
 `;
 
