@@ -4,7 +4,7 @@ import { join } from "node:path";
 import express, { type Express } from "express";
 import type { Runtime } from "../runtime";
 import { publicMeta } from "./meta.controller";
-import { APP_CONTENT_SECURITY_POLICY } from "./security-headers";
+import { appContentSecurityPolicy } from "./security-headers";
 
 /** Serves the built web app and its runtime config.json. The web bundle has no build-time environment. */
 export function mountFrontend(app: Express, runtime: Runtime) {
@@ -15,7 +15,9 @@ export function mountFrontend(app: Express, runtime: Runtime) {
 
   const dir = runtime.webDir;
   if (!dir || !existsSync(join(dir, "index.html"))) return;
-  const csp = (res: express.Response) => res.setHeader("content-security-policy", APP_CONTENT_SECURITY_POLICY);
+  // An API address of its own (QD_API_URL) has to be reachable from the page.
+  const policy = appContentSecurityPolicy(runtime.mode === "ready" && runtime.config.QD_API_URL ? new URL(runtime.config.QD_API_URL).origin : undefined);
+  const csp = (res: express.Response) => res.setHeader("content-security-policy", policy);
   app.use(express.static(dir, { index: false, maxAge: "1h", setHeaders: (res, path) => path.endsWith(".html") && csp(res) }));
   app.get(/^(?!\/api\/|\/healthz|\/readyz).*/, (_req, res) => {
     csp(res);

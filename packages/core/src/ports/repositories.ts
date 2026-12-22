@@ -183,6 +183,8 @@ export interface TrackedRepoFilter {
   connectionId?: GitHubConnectionId;
 }
 
+export type TrackedRepoPatch = Partial<Omit<TrackedRepo, "id" | "ownerId" | "connectionId" | "githubId" | "createdAt">>;
+
 export interface TrackedRepoRepository {
   list(owner: UserId, filter?: TrackedRepoFilter): Promise<TrackedRepo[]>;
   findById(owner: UserId, id: TrackedRepoId): Promise<TrackedRepo | null>;
@@ -190,6 +192,8 @@ export interface TrackedRepoRepository {
   /** Everyone who tracks this repository (webhooks are not tied to a person). */
   listByGitHubId(githubId: string): Promise<TrackedRepo[]>;
   save(repo: TrackedRepo): Promise<void>;
+  /** Changes only these fields of a repository that is still tracked: what else happened to it meanwhile stays. False when it is gone. */
+  patch(id: TrackedRepoId, changes: TrackedRepoPatch): Promise<boolean>;
   delete(owner: UserId, id: TrackedRepoId): Promise<void>;
 }
 

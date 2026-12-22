@@ -70,7 +70,9 @@ export class OidcLoginProvider implements LoginProvider {
 
   private async client() {
     const oc = await import("openid-client");
-    this.config ??= oc.discovery(new URL(this.issuer), this.clientId, this.clientSecret);
+    // The operator chose http for the issuer, for example a provider inside of the same network.
+    const plain = new URL(this.issuer).protocol === "http:";
+    this.config ??= oc.discovery(new URL(this.issuer), this.clientId, this.clientSecret, undefined, plain ? { execute: [oc.allowInsecureRequests] } : undefined);
     this.config.catch(() => (this.config = null));
     return { oc, config: (await this.config) as Awaited<ReturnType<typeof oc.discovery>> };
   }

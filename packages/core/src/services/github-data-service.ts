@@ -59,13 +59,14 @@ export class GitHubDataService {
       const options = { since: repo.syncedAt ? new Date(repo.syncedAt.getTime() - OVERLAP_MS) : undefined, maxPages: SYNC_MAX_PAGES };
       const pulls = await this.fetch(() => this.client.listPullRequests(token, repo.fullName, options));
       const issues = await this.fetch(() => this.client.listIssues(token, repo.fullName, options));
+      if (!(await this.repos.findById(owner, repositoryId))) throw notFound("repository"); // removed while GitHub was asked
       await this.data.upsertPullRequests(repo.id, pulls.items);
       await this.data.upsertIssues(repo.id, issues.items);
-      await this.repos.save({ ...repo, syncedAt: startedAt, syncError: null, accessOk: true, accessCheckedAt: startedAt });
+      await this.repos.patch(repo.id, { syncedAt: startedAt, syncError: null, accessOk: true, accessCheckedAt: startedAt });
       return { repositoryId: repo.id, fullName: repo.fullName, pullRequests: pulls.items.length, issues: issues.items.length, truncated: pulls.truncated || issues.truncated, syncedAt: startedAt };
     } catch (err) {
       const message = errorMessage(err);
-      await this.repos.save({ ...repo, syncError: message, ...(err instanceof LostAccess && { accessOk: false, accessCheckedAt: startedAt }) });
+      await this.repos.patch(repo.id, { syncError: message, ...(err instanceof LostAccess && { accessOk: false, accessCheckedAt: startedAt }) });
       throw err instanceof DomainError ? err : new DomainError("upstream", message);
     }
   }
@@ -85,7 +86,7 @@ export class GitHubDataService {
       const remote = await this.access.call(() => this.client.getRepository(this.access.token(connection), repo.fullName));
       const ok = remote?.id === repo.githubId;
       const next: TrackedRepo = { ...repo, accessOk: ok, accessCheckedAt: now, ...(!ok && { syncError: LOST }) };
-      await this.repos.save(next);
+      await this.repos.patch(repo.id, { private: repo.private, accessOk: ok, accessCheckedAt: now, ...(!ok && { syncError: LOST }) });
       return ok ? next : null;
     } catch {
       return null; // the next refresh brings what was missed

@@ -51,7 +51,7 @@ export class GitHubWebhookService {
         await this.tell(repo, "issue", change.action, change.issue, before);
       } else if (!REPOSITORY_ACTIONS.has(change.action)) continue;
       else if (change.action === "deleted") {
-        await this.repos.save({ ...repo, syncError: "the repository was deleted on GitHub", webhookAt: now });
+        await this.repos.patch(repo.id, { syncError: "the repository was deleted on GitHub", webhookAt: now });
         if (this.notify) {
           const t = texts(await languageOf(this.notify, repo.ownerId)).repositoryDeleted(repo.fullName);
           await this.notify.notifier.notify(repo.ownerId, { category: "repository_problem", dedupKey: `repo-deleted:${repo.id}`, ...t, link: null });
@@ -59,10 +59,10 @@ export class GitHubWebhookService {
         continue;
       } else {
         const r = change.repo;
-        await this.repos.save({ ...repo, fullName: r.fullName, ownerLogin: r.owner, name: r.name, private: r.private, archived: r.archived, defaultBranch: r.defaultBranch, webhookAt: now });
+        await this.repos.patch(repo.id, { fullName: r.fullName, ownerLogin: r.owner, name: r.name, private: r.private, archived: r.archived, defaultBranch: r.defaultBranch, webhookAt: now });
         continue;
       }
-      await this.repos.save({ ...repo, webhookAt: now });
+      await this.repos.patch(repo.id, { webhookAt: now });
     }
     return reached;
   }

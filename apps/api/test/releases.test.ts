@@ -273,6 +273,9 @@ describe("creating releases", () => {
     // the key belongs to one request only
     const other = await a.post(`/api/v1/releases/repos/${site}`, { tagName: "v3.0.1", draft: false }).set("idempotency-key", "same-key-1").expect(409);
     expect(other.body.detail).toContain("different request");
+    // saving a draft and publishing it are two requests, also with the same tag
+    await a.post(`/api/v1/releases/repos/${site}`, { tagName: "v3.1.0", draft: true }).set("idempotency-key", "same-key-2").expect(201);
+    await a.post(`/api/v1/releases/repos/${site}`, { tagName: "v3.1.0", draft: false }).set("idempotency-key", "same-key-2").expect(409);
   });
 
   it("creates exactly one release for parallel requests", async () => {

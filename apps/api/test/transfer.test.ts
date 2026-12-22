@@ -107,6 +107,30 @@ describe("export and import", () => {
     }
   });
 
+  it.each(targets.map(([n, url]) => [n, url === "sqlite::memory:" ? `sqlite://${mkdtempSync(join(tmpdir(), "qd-live-"))}/live.db` : url]))("exports one moment of a running %s instance", async (_n, url) => {
+    const { db } = await seeded();
+    const live = await fresh(url as string);
+    await importLines(live, await collect(db), { keyFingerprint: "k1" });
+    // Another connection, like the server next to `qd db export`.
+    const where = url!.startsWith("sqlite") ? url! : (await sql<{ d: string }>`select current_database() as d`.execute(live.kysely)).rows[0]!.d;
+    const server = createDb(where.startsWith("sqlite") ? where : Object.assign(new URL(url!), { pathname: `/${where}` }).toString());
+    const lines: string[] = [];
+    let added = false;
+    for await (const l of exportLines(live, { version: "test", keyFingerprint: "k1" })) {
+      lines.push(l);
+      if (added || JSON.parse(l).t !== "tasks") continue;
+      added = true; // the projects are written already: this one is too late, and so is its note
+      const now = new Date().toISOString();
+      const owner = (await server.kysely.selectFrom("users").select("id").executeTakeFirstOrThrow()).id;
+      await server.kysely.insertInto("projects").values({ id: "late", owner_id: owner, name: "Late", description: null, status: "active", area_id: null, start_date: null, target_date: null, created_at: now, updated_at: now } as never).execute();
+      await server.kysely.insertInto("notes").values({ id: "late", owner_id: owner, project_id: "late", title: "Late", title_key: "late", body: "", daily_date: null, created_at: now, updated_at: now } as never).execute();
+    }
+    expect(added).toBe(true);
+    const target = await fresh("sqlite::memory:");
+    await importLines(target, lines, { keyFingerprint: "k1" });
+    await Promise.all([target.close(), live.close(), server.close()]);
+  });
+
   it("refuses a database that already has data, and changes nothing", async () => {
     const { db } = await seeded();
     const lines = await collect(db);

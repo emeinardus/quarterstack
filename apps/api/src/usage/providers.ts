@@ -16,8 +16,8 @@ const FORBIDDEN_HEADERS = new Set(["host", "content-length", "content-type", "tr
 export function httpJsonProvider(options: { allowPrivateHosts: boolean }): UsageProvider {
   const fields: UsageProviderField[] = [
     { key: "url", label: "Address (URL) that returns JSON", secret: false, required: true, help: "https://… ; the server calls it with GET. Put no key in the address; use the header below." },
-    { key: "headerName", label: "Header name (optional)", secret: false, required: false, help: "e.g. Authorization or X-Api-Key" },
-    { key: "headerValue", label: "Header value (optional)", secret: true, required: false, help: "e.g. Bearer <token>; stored encrypted, never shown again" },
+    { key: "headerName", label: "Header name", secret: false, required: false, help: "e.g. Authorization or X-Api-Key" },
+    { key: "headerValue", label: "Header value", secret: true, required: false, help: "e.g. Bearer <token>; stored encrypted, never shown again" },
     { key: "metrics", label: "Numbers to read", secret: false, required: true, multiline: true, help: "One per line: key | label | unit | path | limit (limit optional). Path like data.usage.bandwidth or items[0].used" },
   ];
   async function read(c: Record<string, string>): Promise<UsageReport> {

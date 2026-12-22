@@ -17,7 +17,11 @@ export class GitHubAccess {
 
   token(c: GitHubConnection): string {
     if (this.expired(c)) throw new DomainError("conflict", "the GitHub token has expired, connect the account again");
-    return this.crypto.decrypt(c.token);
+    try {
+      return this.crypto.decrypt(c.token);
+    } catch {
+      throw new DomainError("conflict", "the stored GitHub token cannot be read (was ENCRYPTION_KEY changed?), connect the account again");
+    }
   }
 
   /** Runs a call to GitHub; failures leave as errors that are safe to show. */

@@ -7,7 +7,7 @@ import type { ExternalIdentity, PasswordHasher } from "@quarterdeck/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { setupCodeOf } from "./helpers";
-import { GitHubLoginProvider, type LoginProvider } from "../src/auth/login-providers";
+import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "../src/auth/login-providers";
 
 const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
 
@@ -42,6 +42,26 @@ async function signIn(a: ReturnType<typeof request.agent>, code = "") {
   const cb = new URL(start.headers.location!);
   return a.get(cb.pathname + cb.search).expect(302);
 }
+
+describe("OpenID Connect discovery", () => {
+  it("works with an http issuer, and an unreachable one leads back to the sign-in page", async () => {
+    const { createServer } = await import("node:http");
+    const idp = createServer((_q, r) => {
+      const issuer = `http://127.0.0.1:${(idp.address() as { port: number }).port}`;
+      r.setHeader("content-type", "application/json");
+      r.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/jwks`, response_types_supported: ["code"], subject_types_supported: ["public"], id_token_signing_alg_values_supported: ["RS256"] }));
+    });
+    await new Promise<void>((r) => idp.listen(0, "127.0.0.1", r));
+    const issuer = `http://127.0.0.1:${(idp.address() as { port: number }).port}`;
+    const make = async () => (await build({ AUTH_METHODS: "local,oidc", OIDC_ISSUER: issuer, OIDC_CLIENT_ID: "x", OIDC_CLIENT_SECRET: "y" }, [new OidcLoginProvider(issuer, "x", "y", "openid", "Company SSO")])).getHttpServer();
+    const ok = await request(await make()).get("/api/v1/auth/oidc/start").expect(302);
+    expect(ok.headers.location).toContain(`${issuer}/auth?`);
+    await app!.close();
+    await new Promise((r) => idp.close(r));
+    const gone = await request(await make()).get("/api/v1/auth/oidc/start?redirect=http://localhost:5173/").expect(302);
+    expect(gone.headers.location).toMatch(/^http:\/\/localhost:5173\/\?login_error=Company\+SSO\+could/);
+  });
+});
 
 describe("external sign-in", () => {
   it("creates the first account through the provider and returns to the web app", async () => {

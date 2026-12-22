@@ -107,11 +107,18 @@ export async function* exportLines(db: Db, meta: { version: string; keyFingerpri
     keyFingerprint: meta.keyFingerprint,
   };
   yield JSON.stringify(header);
-  for (const table of TRANSFER_TABLES) {
-    const rows = await db.kysely.selectFrom(table as never).selectAll().execute();
-    for (const row of rows as Record<string, unknown>[]) {
-      yield JSON.stringify({ t: table, r: Object.fromEntries(Object.entries(row).map(([k, v]) => [k, jsonValue(v)])) });
+  // One transaction, so a running server cannot add a task between the tables whose project is not in the file.
+  const begin = db.kysely.startTransaction();
+  const trx = await (db.dialect === "postgres" ? begin.setIsolationLevel("repeatable read") : begin).execute();
+  try {
+    for (const table of TRANSFER_TABLES) {
+      const rows = await trx.selectFrom(table as never).selectAll().execute();
+      for (const row of rows as Record<string, unknown>[]) {
+        yield JSON.stringify({ t: table, r: Object.fromEntries(Object.entries(row).map(([k, v]) => [k, jsonValue(v)])) });
+      }
     }
+  } finally {
+    await trx.rollback().execute(); // only read
   }
 }
 

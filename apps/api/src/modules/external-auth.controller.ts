@@ -46,7 +46,14 @@ export class ExternalAuthController {
       if (this.auth.isFirstAccountCode(code)) flow.mayBeFirst = true;
       else this.limiter.fail(key);
     }
-    const url = await provider.authorizationUrl({ state: flow.state, codeVerifier: flow.verifier, redirectUri: this.redirectUri(id) });
+    let url: string;
+    try {
+      url = await provider.authorizationUrl({ state: flow.state, codeVerifier: flow.verifier, redirectUri: this.redirectUri(id) });
+    } catch {
+      const back = new URL(flow.redirect);
+      back.searchParams.set("login_error", `${provider.label} could not be reached, please try again later`);
+      return res.redirect(302, back.toString());
+    }
     // Lax so the cookie comes back on the provider's top-level redirect to the callback.
     res.cookie(FLOW_COOKIE, sealFlow(flow, this.settings.secret), { httpOnly: true, secure: this.cookies.secure, sameSite: "lax", path: "/api/v1/auth", maxAge: 10 * 60_000 });
     return res.redirect(302, url);

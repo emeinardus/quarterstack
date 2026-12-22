@@ -15,16 +15,16 @@ export function securityHeaders(https: boolean) {
 }
 
 /**
- * Policy for the pages of the web app: only its own scripts and styles run, it talks only to the server it came from,
+ * Policy for the pages of the web app: only its own scripts and styles run, it talks only to the server it came from (or the API address the operator set),
  * and it cannot be framed. Inline styles stay allowed because the app sets a few style attributes.
  */
-export const APP_CONTENT_SECURITY_POLICY = [
+export const appContentSecurityPolicy = (apiOrigin?: string) => [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'none'",

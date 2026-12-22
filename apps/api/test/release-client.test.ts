@@ -34,14 +34,28 @@ describe("FetchReleaseClient", () => {
 
   it("lists commits since a tag newest first, or the latest commits without one, and treats a missing tag as null", async () => {
     const { c, seen } = client((s) =>
-      s.url.includes("/compare/") ? (s.url.includes("gone") ? json({ message: "Not Found" }, { status: 404 }) : json({ total_commits: 150, commits: [{ sha: "a1", commit: { message: "old" } }, { sha: "b2", commit: { message: "new" } }] })) : json([{ sha: "c3", commit: { message: "latest" } }]),
+      s.url.includes("/compare/") ? (s.url.includes("gone") ? json({ message: "Not Found" }, { status: 404 }) : json({ total_commits: 2, commits: [{ sha: "a1", commit: { message: "old" } }, { sha: "b2", commit: { message: "new" } }] })) : json([{ sha: "c3", commit: { message: "latest" } }]),
     );
     const since = await c.commitsSince("t", "o/r", "v1.0.0", "main", 100);
     expect(seen[0]!.url).toBe("/repos/o/r/compare/v1.0.0...main?per_page=100");
-    expect(since).toEqual({ commits: [{ sha: "b2", message: "new" }, { sha: "a1", message: "old" }], total: 150 });
+    expect(since).toEqual({ commits: [{ sha: "b2", message: "new" }, { sha: "a1", message: "old" }], total: 2 });
     expect(await c.commitsSince("t", "o/r", "gone", "main", 100)).toBeNull();
     expect(await c.commitsSince("t", "o/r", null, "main", 50)).toEqual({ commits: [{ sha: "c3", message: "latest" }], total: 1 });
     expect(seen[2]!.url).toBe("/repos/o/r/commits?sha=main&per_page=50");
+  });
+
+  it("reads the newest commits of a long comparison, which GitHub puts on its last pages", async () => {
+    for (const total of [101, 150, 200, 250]) {
+      const all = Array.from({ length: total }, (_, i) => ({ sha: `s${i + 1}`, commit: { message: `c${i + 1}` } }));
+      const { c, seen } = client((s) => {
+        const page = Number(new URL(s.url, "http://x").searchParams.get("page") ?? 1);
+        return json({ total_commits: total, commits: all.slice((page - 1) * 100, page * 100) });
+      });
+      const since = (await c.commitsSince("t", "o/r", "v1.0.0", "main", 100))!;
+      expect(since.total).toBe(total);
+      expect(since.commits.map((x) => x.sha)).toEqual(all.slice(-100).map((x) => x.sha).reverse());
+      expect(seen.length).toBeLessThanOrEqual(3);
+    }
   });
 
   it("checks tags and branches, with slashes in the path", async () => {

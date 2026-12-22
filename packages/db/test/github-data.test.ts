@@ -195,6 +195,25 @@ describe.each(dialects)("GitHub pull requests and issues on %s", (_name, url) =>
     expect((await github.listRepositories(a)).find((r) => r.id === lone.id)!.syncError).toBeNull();
   });
 
+  it("keeps what happens to a repository while GitHub is asked", async () => {
+    const repo = (await github.listRepositories(a)).find((r) => r.fullName === "ana/lone")!;
+    const list = client.listPullRequests.bind(client);
+    const during = async (what: () => Promise<unknown>) => {
+      client.listPullRequests = async (t, f, o) => (await what(), list(t, f, o));
+      try {
+        return await data.sync(a, repo.id).catch((e) => e);
+      } finally {
+        client.listPullRequests = list;
+      }
+    };
+    const project = await projects.create(a, { name: "During" });
+    await during(() => github.link(a, repo.id, project.id));
+    expect((await github.listRepositories(a)).find((r) => r.id === repo.id)).toMatchObject({ projectId: project.id, syncError: null });
+    expect(await during(() => github.unselect(a, repo.id))).toMatchObject({ type: "not_found" });
+    expect((await github.listRepositories(a)).some((r) => r.id === repo.id)).toBe(false);
+    await github.select(a, repo.connectionId, ["ana/lone"]);
+  });
+
   it("applies a webhook for everyone who tracks the repository, and never with older data", async () => {
     const webhooks = new GitHubWebhookService(new SqlTrackedRepoRepository(db), new SqlGitHubDataRepository(db), clock, async (r) => r);
     const bConn = (await github.connect(b, { token: "t2", scopes: "repo" })).id;

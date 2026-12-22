@@ -15,13 +15,18 @@ export interface Db {
 }
 
 /** Chooses the dialect from the URL scheme: postgres://, postgresql:// or sqlite://. */
-export function createDb(url: string, options: { serverless?: boolean } = {}): Db {
+export function createDb(url: string, options: { serverless?: boolean; onConnectionLost?: (err: Error) => void } = {}): Db {
   const scheme = url.slice(0, url.indexOf(":"));
   if (scheme === "postgres" || scheme === "postgresql") {
     // Loaded lazily so SQLite-only installs never need the pg driver at runtime.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Pool } = require("pg") as typeof import("pg");
-    const kysely = new Kysely<Database>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: url, max: options.serverless ? 2 : 10, idleTimeoutMillis: options.serverless ? 5_000 : 30_000 }) }) });
+    const pool = new Pool({ connectionString: url, max: options.serverless ? 2 : 10, idleTimeoutMillis: options.serverless ? 5_000 : 30_000 });
+    // Databases restart, fail over or go to sleep. Without listeners a lost connection would end the process; the pool
+    // opens a new one for the next query. The pool speaks for idle connections, the client for those in use.
+    pool.on("error", (err) => options.onConnectionLost?.(err));
+    pool.on("connect", (client) => client.on("error", () => undefined));
+    const kysely = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
     return { kysely, dialect: "postgres", ts: (d) => d, close: () => kysely.destroy() };
   }
   if (scheme === "sqlite") {

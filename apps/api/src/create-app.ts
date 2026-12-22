@@ -176,7 +176,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const inbox = new InboxService(new SqlInboxRepository(db), noteService, tasks, bookmarks, systemClock, index);
     const digest = new DigestService(new SqlDigestRepository(db), taskRepo, new SqlGitHubDataRepository(db), connections, notifications, systemClock, { language: config.NOTIFICATION_LANGUAGE, languageFor, webUrl: signin.webUrl }, deps.logger);
     const cronSecret = config.CRON_SECRET ?? null;
-    const digestInfo: DigestInfo = { scheduler: config.SCHEDULER === "internal" ? "internal" : cronSecret ? "external" : "off", mailSends: notificationInfo.mailSends };
+    const digestInfo: DigestInfo = { scheduler: config.SCHEDULER === "internal" && !deps.runtime.platformOwnsEnv ? "internal" : cronSecret ? "external" : "off", mailSends: notificationInfo.mailSends };
     const webhookSecret = config.GITHUB_WEBHOOK_SECRET ?? null;
     const githubSettings: GitHubSettings = {
       configured: !!githubOAuth,
@@ -218,7 +218,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
           { open: (owner) => githubData.pullRequests(owner, { state: ["open"] }, 100) },
           { exists: async (owner, id) => (await skillRepo.findById(owner, id)) !== null, bundle: (owner, id, version) => skillService.bundle(owner, id, version) },
           deps.reviewGitHub ?? new FetchReviewClient(githubUrls),
-          deps.reviewWorkspaces ?? new GitReviewWorkspaces(githubUrls),
+          deps.reviewWorkspaces ?? new GitReviewWorkspaces(githubUrls, config.REVIEW_WORK_DIR),
           deps.reviewRunner ?? reviewRunnerFor(config),
           notifications,
           new SqlReleaseActionRepository(db),

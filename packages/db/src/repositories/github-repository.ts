@@ -7,6 +7,7 @@ import type {
   TrackedRepo,
   TrackedRepoFilter,
   TrackedRepoId,
+  TrackedRepoPatch,
   TrackedRepoRepository,
   UserId,
 } from "@quarterdeck/core";
@@ -106,6 +107,29 @@ export class SqlTrackedRepoRepository implements TrackedRepoRepository {
     };
     const { id: _id, owner_id: _o, created_at: _c, ...changes } = row;
     await this.db.kysely.insertInto("github_repositories").values(row).onConflict((oc) => oc.column("id").doUpdateSet(changes)).execute();
+  }
+
+  async patch(id: TrackedRepoId, c: TrackedRepoPatch): Promise<boolean> {
+    const at = (d: Date | null) => (d ? this.db.ts(d) : null);
+    const r = await this.db.kysely
+      .updateTable("github_repositories")
+      .set({
+        ...(c.fullName !== undefined && { full_name: c.fullName }),
+        ...(c.ownerLogin !== undefined && { owner_login: c.ownerLogin }),
+        ...(c.name !== undefined && { name: c.name }),
+        ...(c.private !== undefined && { is_private: c.private ? 1 : 0 }),
+        ...(c.archived !== undefined && { archived: c.archived ? 1 : 0 }),
+        ...(c.defaultBranch !== undefined && { default_branch: c.defaultBranch }),
+        ...(c.projectId !== undefined && { project_id: c.projectId }),
+        ...(c.syncedAt !== undefined && { synced_at: at(c.syncedAt) }),
+        ...(c.syncError !== undefined && { sync_error: c.syncError }),
+        ...(c.webhookAt !== undefined && { webhook_at: at(c.webhookAt) }),
+        ...(c.accessOk !== undefined && { access_ok: c.accessOk ? 1 : 0 }),
+        ...(c.accessCheckedAt !== undefined && { access_checked_at: at(c.accessCheckedAt) }),
+      })
+      .where("id", "=", id)
+      .executeTakeFirst();
+    return Number(r.numUpdatedRows ?? 0) > 0;
   }
 
   async delete(owner: UserId, id: TrackedRepoId): Promise<void> {

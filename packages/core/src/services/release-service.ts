@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createHash } from "node:crypto";
 import type { GitHubConnection } from "../domain/github";
 import type { TrackedRepoId, UserId } from "../domain/ids";
 import type { RemoteRelease, VersionSuggestion } from "../domain/release";
@@ -225,15 +226,18 @@ export class ReleaseService {
     if (!validBranch(target)) throw invalid("targetCommitish", "the branch name is not valid");
     const draft = input.draft ?? true;
     const prerelease = input.prerelease ?? false;
-    const scope = `create:${repo.id}:${tagName}`;
+    const makeLatest = (input.makeLatest ?? true) && !prerelease;
+    const lock = `create:${repo.id}:${tagName}`;
+    // The whole request belongs to the key: publishing with the key of a saved draft is another request.
+    const scope = `${lock}:${createHash("sha256").update(JSON.stringify([target, name, body, draft, prerelease, makeLatest])).digest("hex").slice(0, 32)}`;
 
     return this.once(owner, idempotencyKey, scope, () =>
-      this.locked(scope, async () => {
+      this.locked(lock, async () => {
         if (!(await this.call(() => this.client.branchExists(token, repo.fullName, target)))) throw invalid("targetCommitish", `the branch "${target}" does not exist`);
         await this.requireFreeTag(token, repo.fullName, tagName);
         try {
           const created = await this.call(() =>
-            this.client.createRelease(token, repo.fullName, { tagName, targetCommitish: target, name, body, draft, prerelease, makeLatest: (input.makeLatest ?? true) && !prerelease }),
+            this.client.createRelease(token, repo.fullName, { tagName, targetCommitish: target, name, body, draft, prerelease, makeLatest }),
           );
           return view(created);
         } catch (err) {

@@ -9,7 +9,7 @@ import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { GitHubOAuth } from "../src/github/oauth";
 import { DIGEST } from "../src/tokens";
-import { agent } from "./helpers";
+import { agent, readyApp } from "./helpers";
 
 const hasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
 const WH = "whsec_0123456789abcdef0123";
@@ -87,6 +87,21 @@ describe("digest settings", () => {
     await b.register("bo@example.org");
     expect((await b.get("/api/v1/digest")).body.enabled).toBe(false);
     await request(app!.getHttpServer()).get("/api/v1/digest").expect(401);
+  });
+});
+
+describe("scheduler", () => {
+  it("a serverless platform never claims to have one of its own", async () => {
+    const at = async (config: Record<string, unknown>) => {
+      const { app: a } = await readyApp("open", { platformOwnsEnv: true, config });
+      const me = agent(a);
+      await me.register("ana@example.org");
+      const { scheduler } = (await me.get("/api/v1/digest").expect(200)).body;
+      await a.close();
+      return scheduler;
+    };
+    expect(await at({})).toBe("off");
+    expect(await at({ CRON_SECRET: "c".repeat(24) })).toBe("external");
   });
 });
 

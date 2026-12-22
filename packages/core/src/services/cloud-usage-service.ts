@@ -13,6 +13,7 @@ import { text } from "./validation";
 export const MAX_CLOUD_ACCOUNTS = 50;
 const MAX_FIELD = 4000;
 const PROVIDER_TIMEOUT_MS = 20_000;
+const UNREADABLE = "the stored credentials cannot be read (was ENCRYPTION_KEY changed?); enter them again";
 
 export interface CloudAccountInput {
   provider: string;
@@ -152,7 +153,7 @@ export class CloudUsageService {
       next.limits = this.checkLimits(Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== null)) as Record<string, number>);
     }
     if (patch.credentials && Object.keys(patch.credentials).length > 0) {
-      const stored = this.credentialsOf(account);
+      const stored = this.credentialsOf(account) ?? {}; // unreadable: everything has to be entered again
       assertSameDestination(provider, stored, patch.credentials);
       const merged: Record<string, string> = { ...stored };
       for (const [k, v] of Object.entries(patch.credentials)) {
@@ -206,10 +207,11 @@ export class CloudUsageService {
   private async refresh(account: CloudAccount): Promise<CloudAccountView> {
     const provider = this.registry.get(account.provider);
     const now = this.clock.now();
-    const credentials = this.credentialsOf(account);
+    const credentials = this.credentialsOf(account) ?? {};
     const previous = (await this.accounts.snapshots([account.id]))[0] ?? null;
     let snap: CloudSnapshot;
     try {
+      if (!this.credentialsOf(account)) throw new Error(UNREADABLE);
       const period = billingPeriod(now, account.periodStartDay);
       const report = await withTimeout(provider.fetchUsage(credentials, period), PROVIDER_TIMEOUT_MS);
       snap = { accountId: account.id, attemptedAt: now, fetchedAt: now, periodFrom: period.from, periodTo: period.to, approximate: report.approximate, metrics: cleanMetrics(report.metrics), error: null };
@@ -244,7 +246,8 @@ export class CloudUsageService {
 
   private view(a: CloudAccount, s: CloudSnapshot | null): CloudAccountView {
     const provider = this.registry.list().find((p) => p.id === a.provider);
-    const stored = this.credentialsOf(a);
+    const readable = this.credentialsOf(a);
+    const stored = readable ?? {};
     const credentials: CloudAccountView["credentials"] = {};
     for (const f of provider?.fields ?? []) credentials[f.key] = { secret: f.secret, set: stored[f.key] !== undefined && stored[f.key] !== "", value: f.secret ? null : (stored[f.key] ?? null) };
     return {
@@ -264,7 +267,7 @@ export class CloudUsageService {
       periodFrom: s?.periodFrom ?? null,
       periodTo: s?.periodTo ?? null,
       approximate: s?.approximate ?? false,
-      error: s?.error ?? null,
+      error: readable ? (s?.error ?? null) : UNREADABLE,
       metrics: (s?.metrics ?? []).map((m) => {
         const effectiveLimit = a.limits[m.key] ?? m.limit ?? null;
         return { ...m, effectiveLimit, percent: usagePercent({ value: m.value, limit: effectiveLimit ?? undefined }) };
@@ -272,8 +275,13 @@ export class CloudUsageService {
     };
   }
 
-  private credentialsOf(a: CloudAccount): Record<string, string> {
-    return JSON.parse(this.crypto.decrypt(a.credentials)) as Record<string, string>;
+  /** Null when they cannot be decrypted, for example after a move to an instance with another ENCRYPTION_KEY. */
+  private credentialsOf(a: CloudAccount): Record<string, string> | null {
+    try {
+      return JSON.parse(this.crypto.decrypt(a.credentials)) as Record<string, string>;
+    } catch {
+      return null;
+    }
   }
 
   private provider(id: string): UsageProvider {

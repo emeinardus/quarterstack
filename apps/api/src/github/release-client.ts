@@ -82,9 +82,19 @@ export class FetchReleaseClient implements ReleaseClient {
     const res = await this.send(token, "GET", `${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}?per_page=${per}`, undefined, { on404: "null" });
     if (res.status === 404) return null;
     const body = (await res.json()) as { total_commits?: number; ahead_by?: number; commits?: ApiCommit[] };
-    // The compare endpoint lists oldest first.
-    const commits = (body.commits ?? []).map(toCommit).reverse();
-    return { commits, total: body.total_commits ?? body.ahead_by ?? commits.length };
+    // The compare endpoint lists oldest first, also across its pages: the newest commits are on the last two.
+    let rows = body.commits ?? [];
+    const total = body.total_commits ?? body.ahead_by ?? rows.length;
+    const last = Math.ceil(total / per);
+    if (last > 1) {
+      const page = async (n: number) => {
+        const r = await this.send(token, "GET", `${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}?per_page=${per}&page=${n}`);
+        return ((await r.json()) as { commits?: ApiCommit[] }).commits ?? [];
+      };
+      const [before, end] = await Promise.all([last === 2 ? rows : page(last - 1), page(last)]);
+      rows = [...before, ...end].slice(-per);
+    }
+    return { commits: rows.map(toCommit).reverse(), total };
   }
 
   async tagExists(token: string, fullName: string, tag: string): Promise<boolean> {

@@ -116,6 +116,25 @@ describe("cloud API", () => {
     }
   });
 
+  it("an account whose credentials cannot be read any more stays visible and can be repaired or removed", async () => {
+    const { app: a, db } = await readyApp("open", { config: { CRON_SECRET: "c".repeat(30) } });
+    app = a;
+    const me = agent(a);
+    await me.register("cloud@example.org");
+    const metrics = { metrics: "disk | Disk | GB | 40 | 50" };
+    const { id } = (await me.post("/api/v1/cloud/accounts", { provider: "manual", name: "Hoster", credentials: metrics }).expect(201)).body;
+    // What an import with another ENCRYPTION_KEY leaves behind; the last fetch is long ago.
+    await db.kysely.updateTable("cloud_accounts").set({ credentials_ciphertext: Buffer.alloc(40).toString("base64") }).execute();
+    await db.kysely.updateTable("cloud_snapshots").set({ attempted_at: "2026-01-01T00:00:00.000Z" }).execute();
+    await me.get("/api/v1/dashboard").expect(200);
+    expect((await me.get("/api/v1/cloud/accounts").expect(200)).body.items[0]).toMatchObject({ name: "Hoster", error: expect.stringMatching(/cannot be read/), metrics: [{ value: 40 }] });
+    const cron = () => request(a.getHttpServer()).post("/api/v1/internal/usage/run").set("authorization", `Bearer ${"c".repeat(30)}`);
+    expect((await cron()).body).toEqual({ checked: 1, synced: 0, failed: 1 });
+    expect((await cron()).body).toEqual({ checked: 1, synced: 0, failed: 0 }); // not again every minute
+    expect((await me.patch(`/api/v1/cloud/accounts/${id}`, { credentials: metrics }).expect(200)).body.error).toBeNull();
+    await me.del(`/api/v1/cloud/accounts/${id}`).expect(204);
+  });
+
   it("tracks numbers you enter yourself", async () => {
     const me = await open();
     const r = await me.post("/api/v1/cloud/accounts", { provider: "manual", name: "Hoster", credentials: { metrics: "disk | Disk | GB | 40 | 50" } }).expect(201);

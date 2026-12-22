@@ -131,9 +131,8 @@ export class GitHubService {
   async link(owner: UserId, id: TrackedRepoId, projectId: ProjectId | null): Promise<TrackedRepo> {
     const repo = await this.requireRepo(owner, id);
     if (projectId && !(await this.projects.findById(owner, projectId))) throw invalid("projectId", "project not found");
-    const updated = { ...repo, projectId };
-    await this.repos.save(updated);
-    return updated;
+    if (!(await this.repos.patch(id, { projectId }))) throw notFound("repository");
+    return { ...repo, projectId };
   }
 
   private info(c: GitHubConnection): GitHubConnectionInfo {

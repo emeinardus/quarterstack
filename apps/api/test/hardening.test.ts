@@ -76,6 +76,9 @@ describe("headers", () => {
     const page = await agent(app).get("/projects");
     expect(page.headers["content-security-policy"]).toContain("script-src 'self'");
     expect(page.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(page.headers["content-security-policy"]).toContain("connect-src 'self';");
+    const apart = await readyApp("open", { webDir: dir, config: { QD_PUBLIC_URL: "https://qd.example.org", QD_API_URL: "https://api.example.org/api" } });
+    expect((await agent(apart.app).get("/projects")).headers["content-security-policy"]).toContain("connect-src 'self' https://api.example.org;");
     const plain = await readyApp("open", { config: { QD_PUBLIC_URL: "http://localhost:8080" } });
     expect((await agent(plain.app).get("/api/v1/meta")).headers["strict-transport-security"]).toBeUndefined();
   });

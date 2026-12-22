@@ -52,7 +52,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
   const config = loaded.config;
   const log = createLogger(config.LOG_LEVEL, config.LOG_DESTINATION);
   for (const w of loaded.warnings) log.warn({ key: w.key }, w.message);
-  const db = createDb(config.DATABASE_URL, { serverless: options.platformOwnsEnv });
+  const db = createDb(config.DATABASE_URL, { serverless: options.platformOwnsEnv, onConnectionLost: (err) => log.warn({ code: (err as NodeJS.ErrnoException).code ?? err.name }, "lost a database connection; the next query opens a new one") });
   if (config.DATABASE_MIGRATE_ON_START) {
     // Kysely's migrator takes a lock, so concurrent cold starts migrate only once.
     const result = await migrateToLatest(db);
