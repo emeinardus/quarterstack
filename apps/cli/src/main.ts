@@ -4,12 +4,13 @@ import { conformanceCommand } from "./conformance/command";
 import { demoCommand } from "./demo";
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
 import type { Fetch } from "./setup/types";
-import { configCheck, configInit, dbExport, dbImport, dbMigrate, keysRotate, setupInteractive, userFirstCode, userResetLink, vapid, type Io } from "./commands";
+import { configCheck, configInit, dbExport, dbImport, dbMigrate, keysRotate, setupFromEnvironment, setupInteractive, userFirstCode, userResetLink, vapid, type Io } from "./commands";
 
 const HELP = `qd – Quarterdeck command line
 
 Usage:
   qd setup                    Set up an instance: backend target, database, web app, sign-in
+  qd setup --non-interactive  The same without questions, with values from environment variables
   qd config init              Create quarterdeck.env with generated secrets
   qd config check [--connect] Validate the configuration, optionally test connections
   qd db migrate               Apply database migrations
@@ -34,7 +35,12 @@ async function run(argv: string[]): Promise<number> {
   const [cmd, sub, ...rest] = argv;
   const envFile = process.env.QD_ENV_FILE ?? "quarterdeck.env";
   if (cmd === "--version" || cmd === "-v") return io.out("0.1.0"), 0;
-  if (cmd === "setup") return setupInteractive(envFile, io);
+  if (cmd === "setup") {
+    const options = argv.slice(1);
+    if (options.length === 0) return setupInteractive(envFile, io);
+    if (options.length === 1 && options[0] === "--non-interactive") return setupFromEnvironment(envFile, io);
+    return io.err("Usage: qd setup [--non-interactive]"), 1;
+  }
   if (cmd === "config" && sub === "init") return configInit(envFile, io);
   if (cmd === "config" && sub === "check") return configCheck(io, rest.includes("--connect"));
   if (cmd === "db" && sub === "migrate") return dbMigrate(io);

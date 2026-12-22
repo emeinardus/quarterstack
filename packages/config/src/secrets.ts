@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createECDH, randomBytes } from "node:crypto";
-import { SECRET_KEYS } from "./schema";
+import { configSchema, SECRET_KEYS } from "./schema";
+import { isVapidPrivateKey, isVapidPublicKey } from "./vapid";
 
 /** Generates the secrets an instance creates for itself (never typed in by a person). */
 export function generateInstanceSecrets(): Record<string, string> {
@@ -9,6 +10,22 @@ export function generateInstanceSecrets(): Record<string, string> {
     ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     GITHUB_WEBHOOK_SECRET: randomBytes(32).toString("hex"),
   };
+}
+
+/** Losing one of these locks people out, makes stored tokens unreadable or ends every push subscription. */
+export const INSTANCE_KEYS = ["SESSION_SECRET", "ENCRYPTION_KEY", "GITHUB_WEBHOOK_SECRET", "CRON_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] as const;
+
+/** `values` with the instance's own keys as they already are: `known` holds what is stored, `elsewhere` names keys set outside of the file. */
+export function keepInstanceKeys(values: Record<string, string>, known: Record<string, string | undefined>, elsewhere: Iterable<string> = []): Record<string, string> {
+  const out = { ...values };
+  const pair = isVapidPublicKey(known.VAPID_PUBLIC_KEY ?? "") && isVapidPrivateKey(known.VAPID_PRIVATE_KEY ?? "");
+  for (const key of INSTANCE_KEYS) {
+    if (key.startsWith("VAPID_") && !pair) continue; // half a pair is worth nothing
+    const valid = known[key] && configSchema.innerType().shape[key].safeParse(known[key]).success;
+    if (key in out && valid) out[key] = known[key]!;
+  }
+  for (const key of elsewhere) if ((INSTANCE_KEYS as readonly string[]).includes(key)) delete out[key];
+  return out;
 }
 
 /** Human-friendly one-time setup code, e.g. 7KQ4-M2XD-9PLA (no ambiguous characters). */

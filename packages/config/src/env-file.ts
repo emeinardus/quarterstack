@@ -13,19 +13,20 @@ export function parseEnvFile(text: string): EnvMap {
     const m = LINE.exec(raw);
     if (!m) continue;
     const key = m[1]!;
-    let value = (m[2] ?? "").trim();
-    if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
-      value = value.slice(1, -1).replace(/\\n/g, "\n").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-    } else if (value.startsWith("'") && value.endsWith("'") && value.length >= 2) {
-      value = value.slice(1, -1);
-    } else {
-      // Strip trailing inline comments for unquoted values.
-      const hash = value.search(/\s#/);
-      if (hash >= 0) value = value.slice(0, hash).trim();
-    }
-    out[key] = value;
+    out[key] = readValue((m[2] ?? "").trim());
   }
   return out;
+}
+
+/** A quoted value ends at its closing quote; whatever follows can only be a comment. */
+function readValue(raw: string): string {
+  const double = /^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/.exec(raw);
+  // One pass, so an escaped backslash in front of an "n" stays a backslash and an "n".
+  if (double) return double[1]!.replace(/\\(n|"|\\)/g, (_, c: string) => (c === "n" ? "\n" : c));
+  const single = /^'([^']*)'\s*(?:#.*)?$/.exec(raw);
+  if (single) return single[1]!;
+  const comment = raw.search(/(^|\s)#/);
+  return comment < 0 ? raw : raw.slice(0, comment).trim();
 }
 
 function quote(value: string): string {

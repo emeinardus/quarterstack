@@ -127,6 +127,8 @@ export const configSchema = z
     REVIEW_RUNNER_IMAGE: z.string().default("quarterdeck-runner:1"),
     /** Docker network of the review container; empty uses Docker's default network. */
     REVIEW_DOCKER_NETWORK: z.string().optional(),
+    /** Where checkouts for reviews are made; needed when Quarterdeck itself runs in a container. */
+    REVIEW_WORK_DIR: z.string().regex(/^\/[^:]*$/, "must be an absolute path without a colon").optional(),
     /** The `claude` program for REVIEW_RUNNER=local. */
     REVIEW_CLAUDE_BIN: z.string().default("claude"),
 

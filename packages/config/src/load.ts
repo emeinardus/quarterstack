@@ -25,7 +25,9 @@ export interface LoadOptions {
   fileExists?: (path: string) => boolean;
 }
 
-const KNOWN_KEYS = new Set(Object.keys(configSchema._def.schema.shape));
+/** Every key of the configuration. */
+export const CONFIG_KEYS: readonly string[] = Object.keys(configSchema._def.schema.shape);
+const KNOWN_KEYS = new Set(CONFIG_KEYS);
 
 /**
  * Loads the instance configuration.

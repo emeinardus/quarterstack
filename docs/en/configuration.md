@@ -101,6 +101,7 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `REVIEW_CONCURRENCY` | active | Concurrent reviews (default 1). |
 | `REVIEW_RUNNER_IMAGE` | active | Container image of the runner (default quarterdeck-runner:1). Build it with `docker build -t quarterdeck-runner:1 docker/runner`. |
 | `REVIEW_DOCKER_NETWORK` | active | Optional: Docker network of the review container, e.g. one that only reaches the Claude API. Empty = default network. |
+| `REVIEW_WORK_DIR` | active | Directory for the checkouts of reviews (default: the temporary directory). Required when Quarterdeck itself runs in a container and REVIEW_RUNNER=docker: a directory of the host, mounted under the same path. Example: `/srv/quarterdeck-reviews` |
 | `REVIEW_CLAUDE_BIN` | active | The `claude` program for REVIEW_RUNNER=local (default `claude`). |
 
 ## Process environment only

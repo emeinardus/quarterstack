@@ -101,6 +101,7 @@ Status *geplant*: Der Wert wird schon geprüft, die Funktion dahinter ist aber n
 | `REVIEW_CONCURRENCY` | aktiv | Gleichzeitige Reviews (Standard 1). |
 | `REVIEW_RUNNER_IMAGE` | aktiv | Container-Image des Runners (Standard quarterdeck-runner:1). Baue es mit `docker build -t quarterdeck-runner:1 docker/runner`. |
 | `REVIEW_DOCKER_NETWORK` | aktiv | Optional: Docker-Netzwerk des Review-Containers, z. B. ein Netzwerk, das nur die Claude-API erreicht. Leer = Standardnetzwerk. |
+| `REVIEW_WORK_DIR` | aktiv | Verzeichnis für die Checkouts der Reviews (Standard: temporäres Verzeichnis). Pflicht, wenn Quarterdeck selbst in einem Container läuft und REVIEW_RUNNER=docker ist: ein Verzeichnis des Hosts, das unter demselben Pfad eingehängt ist. Beispiel: `/srv/quarterdeck-reviews` |
 | `REVIEW_CLAUDE_BIN` | aktiv | Programm `claude` für REVIEW_RUNNER=local (Standard `claude`). |
 
 ## Nur als Prozess-Variable

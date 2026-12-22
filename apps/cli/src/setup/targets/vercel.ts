@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SECRET_KEYS } from "@quarterdeck/config";
+import { INSTANCE_KEYS, SECRET_KEYS } from "@quarterdeck/config";
 import { readJson, SetupAbort, type BackendTarget, type SetupContext } from "../types";
 
 const API = "https://api.vercel.com";
@@ -30,6 +30,7 @@ export const vercel: BackendTarget = {
   label: "Vercel (creates the project and deploys, needs a Vercel token)",
   serverless: true,
   servesWebApp: false,
+  keepsRunning: false,
   async prepare({ prompt }) {
     prompt.out("Create a token at https://vercel.com/account/tokens");
     const token = await prompt.secret("Vercel token");
@@ -68,6 +69,12 @@ export async function applyVercel(s: VercelState, values: Record<string, string>
     await readJson(existing, "Reading the Vercel project");
     project = await readJson(await call("PATCH", `/v9/projects/${encodeURIComponent(s.project)}${q(s.teamId)}`, settings), "Updating the Vercel project");
     prompt.out(`Updated Vercel project ${s.project}.`);
+    // Set up again: the values cannot be read back, and new ones would make the stored tokens unreadable.
+    const set = await readJson(await call("GET", `/v10/projects/${project.id}/env${q(s.teamId)}`), "Reading the environment variables");
+    const production = new Set(((set.envs ?? []) as { key: string; target?: string | string[] }[]).filter((e) => [e.target ?? []].flat().includes("production")).map((e) => e.key));
+    const kept = INSTANCE_KEYS.filter((k) => production.has(k) && k in values);
+    for (const k of kept) delete values[k];
+    if (kept.length) prompt.out(`Kept as they are on Vercel: ${kept.join(", ")}.`);
   }
 
   // Production only: a preview is built from code nobody reviewed yet and must not get the real database and keys.

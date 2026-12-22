@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync, copyFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { HttpException } from "@nestjs/common";
 import { firstAccountCode } from "@quarterdeck/core";
-import { configSchema, generateInstanceSecrets, generateSetupCode, generateVapidKeys, loadConfig, updateEnvFile } from "@quarterdeck/config";
+import { generateInstanceSecrets, generateSetupCode, generateVapidKeys, keepInstanceKeys, loadConfig, updateEnvFile } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
 
 const MAX_ATTEMPTS = 5;
@@ -31,6 +32,7 @@ export class SetupService {
   private failures = 0;
   private lockedUntil = 0;
   private completed = false;
+  private saving = false;
 
   constructor(
     private readonly envFile: string,
@@ -56,6 +58,11 @@ export class SetupService {
     return token;
   }
 
+  /** Where a SQLite file can live on this machine: next to the configuration file (/data in the Docker image). */
+  get sqliteUrl(): string {
+    return `sqlite://${resolve(dirname(this.envFile))}/quarterdeck.db`;
+  }
+
   assertToken(token: string | undefined) {
     if (this.completed) throw new HttpException({ error: "Not Found" }, 404);
     if (!token || !this.tokens.has(token)) throw new HttpException({ error: "Unauthorized", message: "unlock setup first" }, 401);
@@ -75,9 +82,20 @@ export class SetupService {
     }
   }
 
-  /** Validates the full configuration, writes quarterdeck.env atomically and returns the keys written (never values), and the code for the first account. */
-  complete(input: SetupInput): { written: string[]; firstAccountCode: string | null } {
-    const values: Record<string, string> = {
+  /** Saves at most once at a time: a second click must not write other keys than the first. */
+  async complete(input: SetupInput): Promise<{ written: string[]; firstAccountCode: string | null }> {
+    if (this.saving) throw new HttpException({ error: "Conflict", message: "the configuration is being saved already" }, 409);
+    this.saving = true;
+    try {
+      return await this.save(input);
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  /** Validates the full configuration, tries the database, writes quarterdeck.env atomically and returns the keys written (never values), and the code for the first account. */
+  private async save(input: SetupInput): Promise<{ written: string[]; firstAccountCode: string | null }> {
+    let values: Record<string, string> = {
       QD_PUBLIC_URL: input.publicUrl,
       DATABASE_URL: input.databaseUrl,
       ...generateInstanceSecrets(),
@@ -115,24 +133,31 @@ export class SetupService {
       values.REVIEW_RUNNER = "docker";
     }
 
-    const parsed = configSchema.safeParse(values);
-    if (!parsed.success) {
-      throw new HttpException(
-        { error: "Unprocessable Entity", message: parsed.error.issues.map((i) => `${String(i.path[0])}: ${i.message}`).join("; ") },
-        422,
-      );
-    }
+    const exists = existsSync(this.envFile);
+    const previous = exists ? readFileSync(this.envFile, "utf8") : "# Quarterdeck configuration, written by the setup wizard.\n# The single place for this instance's secrets and URLs.\n\n";
+    // Keys this instance has already stay: tokens in the database are encrypted with them.
+    const before = loadConfig({ envFile: this.envFile });
+    const elsewhere = Object.entries(before.sources).filter(([, from]) => from === "env" || from === "secret-file").map(([key]) => key);
+    values = keepInstanceKeys(values, before.status === "setup" ? before.values : {}, elsewhere);
+    const next = updateEnvFile(previous, values);
 
-    const previous = existsSync(this.envFile) ? readFileSync(this.envFile, "utf8") : "# Quarterdeck configuration, written by the setup wizard.\n# The single place for this instance's secrets and URLs.\n\n";
-    if (existsSync(this.envFile)) copyFileSync(this.envFile, this.envFile + ".bak");
+    // Checked as the next start will read it, together with what the file and the environment hold already.
+    const checked = loadConfig({ envFile: this.envFile, readFile: (p) => (p === this.envFile ? next : readFileSync(p, "utf8")), fileExists: (p) => p === this.envFile || existsSync(p) });
+    if (checked.status !== "ok") {
+      const missing = checked.status === "setup" ? checked.missing.map((key) => `${key}: missing`) : [];
+      throw new HttpException({ error: "Unprocessable Entity", message: [...missing, ...checked.errors.map((e) => `${e.key}: ${e.message}`)].join("; ") }, 422);
+    }
+    // Afterwards the wizard is gone, so an address the server cannot use would lock everybody out.
+    const db = await this.testDatabase(checked.config.DATABASE_URL);
+    if (!db.ok) throw new HttpException({ error: "Unprocessable Entity", message: `DATABASE_URL: ${db.error}` }, 422);
+
+    if (exists) copyFileSync(this.envFile, this.envFile + ".bak");
     const tmp = `${this.envFile}.tmp-${process.pid}`;
-    writeFileSync(tmp, updateEnvFile(previous, values), { mode: 0o600 });
+    writeFileSync(tmp, next, { mode: 0o600 });
     renameSync(tmp, this.envFile);
     this.completed = true;
     this.tokens.clear();
-    // Read back: a value from the environment wins over the file.
-    const loaded = loadConfig({ envFile: this.envFile });
-    return { written: Object.keys(values), firstAccountCode: loaded.status === "ok" ? firstAccountCode(loaded.config.SESSION_SECRET) : null };
+    return { written: Object.keys(values), firstAccountCode: firstAccountCode(checked.config.SESSION_SECRET) };
   }
 }
 

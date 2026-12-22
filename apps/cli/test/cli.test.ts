@@ -1,11 +1,11 @@
-import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "@quarterdeck/config";
 import { firstAccountCode } from "@quarterdeck/core";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
-import { configCheck, configInit, dbExport, dbImport, userFirstCode } from "../src/commands";
+import { configCheck, configInit, dbExport, dbImport, setupFromEnvironment, userFirstCode } from "../src/commands";
 
 function io() {
   const lines: string[] = [];
@@ -88,5 +88,31 @@ describe("qd db export and import", () => {
     expect(await dbImport(second.io, out, b.load)).toBe(1);
     expect(second.lines.join("\n")).toMatch(/Nothing was imported: .*not empty/);
     expect(await dbImport(io().io, join(a.dir, "missing"), b.load)).toBe(1);
+  });
+});
+
+describe("qd setup --non-interactive", () => {
+  it("writes the values of the environment, generates and keeps the instance's keys, and refuses what would not start", () => {
+    const dir = mkdtempSync(join(tmpdir(), "qd-ni-"));
+    const file = join(dir, "quarterdeck.env");
+    const a = io();
+    expect(setupFromEnvironment(file, a.io, { QD_PUBLIC_URL: "https://qd.example.org" })).toBe(1);
+    expect(a.lines.join("\n")).toMatch(/DATABASE_URL\s+missing/);
+    expect(existsSync(file)).toBe(false);
+
+    const secret = join(dir, "smtp");
+    writeFileSync(secret, "smtp://u:pw@mail.example.org");
+    const env = { QD_PUBLIC_URL: "https://qd.example.org", DATABASE_URL: `sqlite://${dir}/q.db`, MAIL_DRIVER: "smtp", SMTP_URL_FILE: secret, PORT: "8080", PATH: "/bin" };
+    expect(setupFromEnvironment(file, a.io, env)).toBe(0);
+    const first = loadConfig({ env: {}, envFile: file });
+    expect(first.status === "ok" && first.config).toMatchObject({ MAIL_DRIVER: "smtp", SMTP_URL: "smtp://u:pw@mail.example.org" });
+    expect(readFileSync(file, "utf8")).not.toMatch(/PORT=|PATH=|u:pw/);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+
+    expect(setupFromEnvironment(file, a.io, { LOG_LEVEL: "debug", SMTP_URL: "smtp://other.example.org" })).toBe(0);
+    const second = loadConfig({ env: {}, envFile: file });
+    if (first.status !== "ok" || second.status !== "ok") throw new Error("not ok");
+    expect(second.config).toMatchObject({ LOG_LEVEL: "debug", SMTP_URL: "smtp://other.example.org", ENCRYPTION_KEY: first.config.ENCRYPTION_KEY, SESSION_SECRET: first.config.SESSION_SECRET });
+    expect(a.lines.join("\n")).not.toContain(first.config.ENCRYPTION_KEY);
   });
 });

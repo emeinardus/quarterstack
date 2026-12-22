@@ -1,7 +1,8 @@
 import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseEnvFile } from "@quarterdeck/config";
 import { firstAccountCode } from "@quarterdeck/core";
 import { runWizard } from "../src/setup/wizard";
 import { TARGETS, DATABASES } from "../src/setup/registry";
@@ -127,6 +128,63 @@ describe("qd setup wizard", () => {
     expect(deploy.body.gitSource).toEqual({ type: "github", repoId: 42, ref: "main" });
     // nothing is sent before the summary was confirmed: the last answer was the confirmation
     expect(s.out.join("\n")).not.toContain("vtoken");
+  });
+
+  it("run again on the same server keeps the instance's own keys and leaves a backup", async () => {
+    const envFile = join(dir(), "quarterdeck.env");
+    const answers = ["server", "sqlite", "", true, "", true, false, false, true, "", "log", false, true];
+    const go = async () => {
+      const s = scripted([...answers]);
+      await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile });
+      expect(s.left).toEqual([]);
+      return { file: parseEnvFile(readFileSync(envFile, "utf8")), out: s.out.join("\n") };
+    };
+    const first = await go();
+    expect(first.file.DATABASE_URL).toBe(`sqlite://${dirname(envFile)}/quarterdeck.db`);
+    expect(first.out).not.toContain("set up already");
+    const second = await go();
+    for (const k of ["SESSION_SECRET", "ENCRYPTION_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]) expect(second.file[k], k).toBe(first.file[k]);
+    expect(second.out).toContain("set up already");
+    expect(parseEnvFile(readFileSync(`${envFile}.bak`, "utf8"))).toEqual(first.file);
+  });
+
+  it("a Vercel project that exists keeps its keys; the wizard switches the scheduler off", async () => {
+    const run = async (envs: object[]) => {
+      const f = fakeFetch({
+        "GET https://api.vercel.com/v9/projects/my-api": () => [200, { id: "prj_1" }],
+        "PATCH https://api.vercel.com/v9/projects/my-api": () => [200, { id: "prj_1" }],
+        "GET https://api.vercel.com/v10/projects/prj_1/env": () => [200, { envs }],
+        "POST https://api.vercel.com/v10/projects/prj_1/env": () => [201, {}],
+      });
+      const s = scripted(["vercel", "vtoken", "", "my-api", "someone/quarterdeck", "", "", "postgres", "postgres://u:p@h/db", "https://my-web.vercel.app", "", true, false, false, false, "log", true]);
+      const r = await runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") });
+      return { sent: Object.fromEntries(f.calls.find((c) => c.method === "POST")!.body.map((e: any) => [e.key, e.value])), out: s.out.join("\n"), r };
+    };
+    const fresh = await run([{ key: "SESSION_SECRET", target: ["preview"] }]);
+    expect(fresh.sent.SCHEDULER).toBe("off");
+    expect(fresh.sent.CRON_SECRET.length).toBeGreaterThanOrEqual(24);
+    expect(fresh.out).toContain("https://my-api.vercel.app/api/v1/internal/digest/run");
+    expect(fresh.out).toContain(fresh.sent.CRON_SECRET);
+    expect(fresh.out).toContain("count as different websites"); // two names under vercel.app
+    const again = await run(["SESSION_SECRET", "ENCRYPTION_KEY", "CRON_SECRET"].map((key) => ({ key, target: ["production"] })));
+    for (const k of ["SESSION_SECRET", "ENCRYPTION_KEY", "CRON_SECRET"]) expect(again.sent).not.toHaveProperty(k);
+    expect(again.sent.QD_PUBLIC_URL).toBe("https://my-web.vercel.app");
+    expect(again.out).toContain("same as before");
+  });
+
+  it("asks again for an address that is none, and completes the API address", async () => {
+    const s = scripted(["server", "sqlite", "/data/q.db", false, "app.example.org", "https://app.example.org/", "https://api.example.org", true, false, false, false, "log", false, true]);
+    const r = await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile: join(dir(), "q.env") });
+    expect(s.left).toEqual([]);
+    expect(r.values).toMatchObject({ QD_PUBLIC_URL: "https://app.example.org", QD_API_URL: "https://api.example.org/api" });
+    expect(s.out.join("\n")).toContain('"app.example.org" is not an address');
+  });
+
+  it("one address for app and API needs no API address, whatever the platform calls the backend", async () => {
+    const s = scripted(["platform", "https://x.run.example", "postgres", "postgres://u:p@h/db", true, "https://qd.example.org", true, false, false, false, "log", true]);
+    const r = await runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile: join(dir(), "q.env") });
+    expect(r.values.QD_API_URL).toBeUndefined();
+    expect(r.values.SCHEDULER).toBeUndefined();
   });
 
   it("asks before applying and changes nothing on no", async () => {

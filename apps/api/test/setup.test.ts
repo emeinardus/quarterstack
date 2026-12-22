@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { firstAccountCode } from "@quarterdeck/core";
-import { loadConfig } from "@quarterdeck/config";
+import { generateInstanceSecrets, loadConfig } from "@quarterdeck/config";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { SetupService } from "../src/setup/setup.service";
@@ -107,6 +107,40 @@ describe("setup mode", () => {
     const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(200);
     await request(s).post("/api/v1/setup/complete").set("x-setup-token", body.token).send({ publicUrl: "https://qd.example.org", databaseUrl: `sqlite://${dir}/q.db` }).expect(200);
     expect(readFileSync(envFile, "utf8")).not.toMatch(/WEB_PUSH|VAPID/);
+    await app.close();
+  });
+
+  it("suggests a SQLite file next to the configuration and saves only with a database that works", async () => {
+    const { envFile, setup, appPromise, dir, wasRestarted } = setupApp();
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(200);
+    expect(body).toMatchObject({ sqliteUrl: `sqlite://${dir}/quarterdeck.db`, restarts: false });
+    const send = (databaseUrl: string) => request(s).post("/api/v1/setup/complete").set("x-setup-token", body.token).send({ publicUrl: "https://qd.example.org", databaseUrl });
+    const bad = await send("sqlite:///dev/null/q.db").expect(422);
+    expect(bad.body.detail).toMatch(/^DATABASE_URL: /);
+    expect(existsSync(envFile)).toBe(false);
+    expect((await send(body.sqliteUrl).expect(200)).body.restarting).toBe(false);
+    await new Promise((r) => setTimeout(r, 350));
+    expect(wasRestarted()).toBe(true);
+    await app.close();
+  });
+
+  it("keeps the keys an instance has already and checks leftovers in the file", async () => {
+    const { envFile, setup, appPromise, dir } = setupApp();
+    const old = generateInstanceSecrets();
+    writeFileSync(envFile, `SESSION_SECRET=${old.SESSION_SECRET}\nENCRYPTION_KEY=${old.ENCRYPTION_KEY}\nMAIL_DRIVER=smtp\n`);
+    const app = await appPromise;
+    await app.init();
+    const s = app.getHttpServer();
+    const { body } = await request(s).post("/api/v1/setup/unlock").send({ code: setup.code }).expect(200);
+    const send = (extra: object) => request(s).post("/api/v1/setup/complete").set("x-setup-token", body.token).send({ publicUrl: "https://qd.example.org", databaseUrl: `sqlite://${dir}/q.db`, ...extra });
+    expect((await send({}).expect(422)).body.detail).toContain("SMTP_URL");
+    await send({ mail: { driver: "log" } }).expect(200);
+    const now = loadConfig({ env: {}, envFile });
+    expect(now.status === "ok" && now.config).toMatchObject({ SESSION_SECRET: old.SESSION_SECRET, ENCRYPTION_KEY: old.ENCRYPTION_KEY });
+    expect(readFileSync(`${envFile}.bak`, "utf8")).toContain("MAIL_DRIVER=smtp");
     await app.close();
   });
 

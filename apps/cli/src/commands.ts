@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, createWriteStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
+import { CONFIG_KEYS, generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, parseEnvFile, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
 import { AccountService, AesGcmCrypto, firstAccountCode, RESET_MINUTES, systemClock } from "@quarterdeck/core";
 import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
 import { terminalPrompt } from "./setup/terminal";
@@ -193,6 +193,40 @@ export async function setupInteractive(envFile: string, io: Io): Promise<number>
   } finally {
     prompt.close();
   }
+}
+
+/**
+ * qd setup --non-interactive: writes quarterdeck.env from the environment variables of this process. Missing instance
+ * secrets are generated, existing ones stay. Nothing is written unless an instance would start with the result.
+ */
+export function setupFromEnvironment(envFile: string, io: Io, env: NodeJS.ProcessEnv = process.env): number {
+  const text = existsSync(envFile) ? readFileSync(envFile, "utf8") : "# Quarterdeck configuration, written by qd setup --non-interactive\n";
+  const file = parseEnvFile(text);
+  const given: Record<string, string> = {};
+  for (const key of CONFIG_KEYS) {
+    if (key === "PORT") continue; // belongs to the process, the image sets it
+    const path = env[`${key}_FILE`];
+    if (env[key]) Object.assign(given, { [key]: env[key] }, file[`${key}_FILE`] && { [`${key}_FILE`]: "" });
+    else if (path) Object.assign(given, { [`${key}_FILE`]: path }, file[key] && { [key]: "" });
+  }
+  const all: Record<string, string> = { ...file, ...given };
+  const has = (key: string) => !!(all[key] || all[`${key}_FILE`]);
+  const { GITHUB_WEBHOOK_SECRET, ...required } = generateInstanceSecrets();
+  const generated = Object.entries({ ...required, ...(has("GITHUB_CLIENT_ID") && { GITHUB_WEBHOOK_SECRET: GITHUB_WEBHOOK_SECRET! }) }).filter(([k]) => !has(k));
+  const next = updateEnvFile(text, { ...given, ...Object.fromEntries(generated) });
+  const r = loadConfig({ env: {}, envFile, readFile: (p) => (p === envFile ? next : readFileSync(p, "utf8")), fileExists: (p) => p === envFile || existsSync(p) });
+  if (r.status !== "ok") {
+    if (r.status === "setup") for (const k of r.missing) io.err(`✗ ${k.padEnd(24)} missing: set it in the environment`);
+    for (const e of r.errors) io.err(`✗ ${e.key.padEnd(24)} ${e.message}`);
+    io.err("Nothing was written.");
+    return 1;
+  }
+  if (existsSync(envFile)) copyFileSync(envFile, `${envFile}.bak`);
+  writeFileSync(envFile, next, { mode: 0o600 });
+  io.out(`Wrote ${envFile} (mode 600): ${[...Object.keys(given).filter((k) => given[k]), ...generated.map(([k]) => k)].sort().join(", ")}`);
+  io.out(`The first account becomes admin and needs this Setup-Code: ${firstAccountCode(r.config.SESSION_SECRET)}`);
+  io.out("If the instance runs already, restart it.");
+  return 0;
 }
 
 /** qd vapid: prints a new VAPID key pair for web push, ready to paste into quarterdeck.env. */

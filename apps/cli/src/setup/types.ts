@@ -36,6 +36,8 @@ export interface BackendTarget {
   serverless: boolean;
   /** Whether the target can also serve the web app itself. */
   servesWebApp: boolean;
+  /** Whether the process keeps running there, so the built-in scheduler works. Otherwise a cron has to call the instance. */
+  keepsRunning: boolean;
   /** Asks target-specific questions and returns what the target will do. */
   prepare(ctx: SetupContext): Promise<PreparedTarget>;
 }
@@ -43,7 +45,14 @@ export interface BackendTarget {
 export interface PreparedTarget {
   /** The API base address the backend will have, if known in advance. */
   apiUrl?: string;
-  /** Applies the finished configuration (writes a file, calls a platform API, ...). Returns lines to show. */
+  /** What is configured there already. The instance's own keys in it are kept: stored tokens are encrypted with them. */
+  existing?: Record<string, string>;
+  /** Keys that are set there in a way the wizard must not repeat, for example through X_FILE. */
+  setElsewhere?: string[];
+  /**
+   * Applies the finished configuration (writes a file, calls a platform API, ...). Returns lines to show.
+   * Takes keys out of `values` that the target already has and that must stay as they are.
+   */
   apply(values: Record<string, string>, ctx: SetupContext): Promise<string[]>;
 }
 

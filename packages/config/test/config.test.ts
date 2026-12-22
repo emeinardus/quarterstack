@@ -1,5 +1,6 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { generateVapidKeys, isVapidPrivateKey, isVapidPublicKey, loadConfig, parseEnvFile, updateEnvFile, generateInstanceSecrets, maskValue, generateSetupCode } from "../src";
+import { generateVapidKeys, isVapidPrivateKey, isVapidPublicKey, loadConfig, parseEnvFile, updateEnvFile, generateInstanceSecrets, keepInstanceKeys, maskValue, generateSetupCode } from "../src";
 
 const secrets = generateInstanceSecrets();
 const complete = [
@@ -34,6 +35,31 @@ describe("env file", () => {
   it("updates keys in place and appends new ones", () => {
     const out = updateEnvFile("# head\nA=1\nB=2\n", { B: "two words", C: "3" });
     expect(out).toBe('# head\nA=1\nB="two words"\nC=3\n');
+  });
+});
+
+describe("env file edge cases", () => {
+  it("gives every value back as it was written", () => {
+    for (const v of ["a\\nb", "a\\\\nb", 'x"y', "p\\new#1", "two\nlines", "it's", "#start", " lead", "a #b"]) expect(parseEnvFile(updateEnvFile("", { K: v })).K).toBe(v);
+  });
+
+  it("reads a comment after an empty or a quoted value as a comment", () => {
+    expect(parseEnvFile('A=            # generated\nB="Q <a@b.c>"   # sender\nC=\'x\' # y\nD=a#b')).toEqual({ A: "", B: "Q <a@b.c>", C: "x", D: "a#b" });
+  });
+
+  it("the example file starts in setup mode, naming only what has to be filled in", () => {
+    const r = loadConfig({ env: {}, envFile: join(__dirname, "../../../quarterdeck.env.example") });
+    expect(r.status === "setup" && r.missing).toEqual(["SESSION_SECRET", "ENCRYPTION_KEY"]);
+    expect(r.status === "setup" && r.errors).toEqual([]);
+  });
+});
+
+describe("keepInstanceKeys", () => {
+  it("keeps valid keys, replaces broken ones and leaves out those set elsewhere", () => {
+    const fresh = generateInstanceSecrets();
+    const known = { SESSION_SECRET: secrets.SESSION_SECRET, ENCRYPTION_KEY: "short" };
+    const kept = keepInstanceKeys({ ...fresh, MAIL_DRIVER: "log" }, known, ["GITHUB_WEBHOOK_SECRET", "MAIL_DRIVER"]);
+    expect(kept).toEqual({ SESSION_SECRET: secrets.SESSION_SECRET, ENCRYPTION_KEY: fresh.ENCRYPTION_KEY, MAIL_DRIVER: "log" });
   });
 });
 

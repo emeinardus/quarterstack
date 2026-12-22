@@ -3,6 +3,9 @@ import { Body, Controller, Headers, HttpCode, Inject, Post } from "@nestjs/commo
 import { SETUP } from "../tokens";
 import type { SetupInput, SetupService } from "./setup.service";
 
+/** Without a process manager somebody has to start the server again by hand. */
+const restarts = process.env.QD_SUPERVISED === "1";
+
 /** Only mounted in setup mode. All routes except unlock need the token returned by unlock. */
 @Controller("api/v1/setup")
 export class SetupController {
@@ -14,7 +17,7 @@ export class SetupController {
   @Post("unlock")
   @HttpCode(200)
   unlock(@Body() body: { code?: string }) {
-    return { token: this.setup.unlock(String(body?.code ?? "")) };
+    return { token: this.setup.unlock(String(body?.code ?? "")), sqliteUrl: this.setup.sqliteUrl, restarts };
   }
 
   @Post("test/db")
@@ -26,11 +29,11 @@ export class SetupController {
 
   @Post("complete")
   @HttpCode(200)
-  complete(@Headers("x-setup-token") token: string | undefined, @Body() body: SetupInput) {
+  async complete(@Headers("x-setup-token") token: string | undefined, @Body() body: SetupInput) {
     this.setup.assertToken(token);
-    const result = this.setup.complete(body);
-    // Restart after the response is flushed; Docker's restart policy brings the instance back in normal mode.
+    const result = await this.setup.complete(body);
+    // The process ends after the response is flushed; a process manager such as Docker brings it back in normal mode.
     setTimeout(this.onComplete, 300);
-    return { ...result, restarting: true };
+    return { ...result, restarting: restarts };
   }
 }
