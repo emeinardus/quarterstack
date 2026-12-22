@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api, type SearchHit, type Snippet } from "./api";
+import { copyText } from "./browser";
 import { t } from "./i18n";
 import { COMMANDS, hitHref, matchCommands, type Command } from "./palette";
 
@@ -54,7 +55,7 @@ export function CommandPalette({ apiUrl, open, onClose }: { apiUrl: string; open
 
   function pick(c: Command) {
     if (!c.copy) return location.assign(c.href);
-    navigator.clipboard.writeText(c.copy).then(onClose, () => location.assign(c.href));
+    copyText(c.copy).then(onClose, () => location.assign(c.href));
   }
 
   return (

@@ -6,6 +6,7 @@ import { Markdown } from "./Markdown";
 import { NoteGraph } from "./NoteGraph";
 import { api, ApiError, errorText, type Note, type NoteLinks, type Page, type Project, type SearchHit } from "./api";
 import { locale, t } from "./i18n";
+import { hitHref } from "./palette";
 
 const KIND: Record<SearchHit["kind"], string> = { project: t("Project", "Projekt"), task: t("Task", "Aufgabe"), note: t("Note", "Notiz"), bookmark: t("Bookmark", "Lesezeichen"), inbox: "Inbox", skill: "Skill" };
 type Tab = "notes" | "inbox" | "bookmarks";
@@ -27,6 +28,8 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
   const [tag, setTag] = useState<string | null>(params.get("tag"));
   const [openId, setOpenId] = useState<string | null>(params.get("note"));
   const [openNote, setOpenNote] = useState<Note | null>(null);
+  /** The bookmark or inbox entry a search result pointed at. */
+  const [found, setFound] = useState<string | null>(params.get("item"));
   const [inboxOpen, setInboxOpen] = useState(0);
   const [title, setTitle] = useState("");
   const [q, setQ] = useState("");
@@ -159,10 +162,9 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
     e.preventDefault();
     setQ("");
     if (h.kind === "note") open(h.id);
-    else if (h.kind === "bookmark") pickTab("bookmarks");
-    else if (h.kind === "inbox") pickTab("inbox");
-    else if (h.kind === "skill") location.assign(`/skills?skill=${h.id}`);
-    else location.assign(h.kind === "project" ? "/projects" : "/tasks");
+    else if (h.kind === "bookmark") (setFound(h.id), pickTab("bookmarks"));
+    else if (h.kind === "inbox") (setFound(h.id), pickTab("inbox"));
+    else location.assign(hitHref(h));
   };
 
   return (
@@ -175,7 +177,7 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         <div className="card" role="region" aria-label={t("Search results", "Suchergebnisse")}>
           {hits.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("Nothing found.", "Nichts gefunden.")}</p>}
           {hits.map((h) => (
-            <a key={`${h.kind}-${h.id}`} className="hit" href={h.kind === "note" ? `/knowledge?note=${h.id}` : "/knowledge"} onClick={(e) => goHit(e, h)}>
+            <a key={`${h.kind}-${h.id}`} className="hit" href={hitHref(h)} onClick={(e) => goHit(e, h)}>
               <span className="row"><span className="chip">{KIND[h.kind]}</span><span>{h.title}</span></span>
               {h.snippet && <span className="small muted">{h.snippet}</span>}
             </a>
@@ -192,8 +194,8 @@ export function Knowledge({ apiUrl }: { apiUrl: string }) {
         ))}
       </div>
 
-      {tab === "inbox" && <Inbox apiUrl={apiUrl} projects={projects} onChanged={load} onOpenNote={open} />}
-      {tab === "bookmarks" && <Bookmarks apiUrl={apiUrl} onChanged={load} />}
+      {tab === "inbox" && <Inbox key={found} found={found} apiUrl={apiUrl} projects={projects} onChanged={load} onOpenNote={open} />}
+      {tab === "bookmarks" && <Bookmarks key={found} found={found} apiUrl={apiUrl} onChanged={load} />}
 
       {tab === "notes" && (
         <div className="split">

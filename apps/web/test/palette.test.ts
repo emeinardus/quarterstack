@@ -10,6 +10,9 @@ describe("command palette", () => {
 
   it("links search results to their page", () => {
     expect(hitHref({ kind: "note", id: "n1" })).toBe("/knowledge?note=n1");
-    expect(hitHref({ kind: "task", id: "t1" })).toBe("/tasks");
+    expect(hitHref({ kind: "task", id: "t1" })).toBe("/tasks?task=t1");
+    expect(hitHref({ kind: "project", id: "p1" })).toBe("/projects?project=p1");
+    expect(hitHref({ kind: "bookmark", id: "b1" })).toBe("/knowledge?tab=bookmarks&item=b1");
+    expect(hitHref({ kind: "inbox", id: "i1" })).toBe("/knowledge?tab=inbox&item=i1");
   });
 });

@@ -2,7 +2,7 @@
 // Reading and capturing without a network: the last answers are kept on the device, captures wait in a queue.
 
 /** Only what a person reads on the go. Never settings, tokens or credentials. */
-const KEEP = /^\/v1\/(meta|auth\/status|dashboard|projects|tasks|notes|inbox|bookmarks|snippets)(\/|\?|$)/;
+const KEEP = /^\/v1\/(meta|auth\/status|dashboard|projects|areas|tasks|notes|inbox|bookmarks|snippets)(\/|\?|$)/;
 const DB = "qd-offline";
 const STORE = "captures";
 
@@ -121,24 +121,65 @@ export const queue = (entry: Queued) => store("readwrite", (s) => s.add(entry));
 export const queued = () => store<Queued[]>("readonly", (s) => s.getAll() as IDBRequest<Queued[]>);
 export const unqueue = (id: number) => store("readwrite", (s) => s.delete(id));
 
+/** The same limit as the server's for one inbox entry. */
+const INBOX_MAX = 10_000;
+
+/** What becomes of an entry: sent; stop (no network, signed out, server trouble: later); or what replaces it. */
+type Outcome = "sent" | "stop" | "keep" | Queued[];
+
+/** The server will never take this entry as it is: its project is gone, or it is too long. */
+const isRefused = (e: unknown) => {
+  const status = (e as { status?: number }).status ?? 0;
+  return status >= 400 && status < 500 && ![401, 403, 408, 425, 429].includes(status);
+};
+
+async function deliver(entry: Queued, post: (path: string, json: unknown) => Promise<unknown>): Promise<Outcome> {
+  try {
+    await post(entry.path, entry.json);
+    return "sent";
+  } catch (e) {
+    if (!isRefused(e)) return "stop";
+  }
+  // Nothing written down gets lost: it goes to the inbox instead, in several entries if it is long.
+  const { title, body, text } = entry.json as { title?: string; body?: string; text?: string };
+  const whole = Array.from((text ?? [title, body].filter(Boolean).join("\n")).trim());
+  const size = INBOX_MAX / 2; // counted in characters; the server counts an emoji twice
+  if (whole.length === 0 || (entry.path === "/v1/inbox" && whole.length <= size)) return "keep";
+  const parts: Queued[] = [];
+  for (let i = 0; i < whole.length; i += size) parts.push({ userId: entry.userId, path: "/v1/inbox", json: { text: whole.slice(i, i + size).join("") } });
+  return parts;
+}
+
+/** Only one tab at a time: every open tab notices that the network is back. */
+async function alone(work: () => Promise<number>): Promise<number> {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return work();
+  return locks.request("qd-flush", { ifAvailable: true }, (lock) => (lock ? work() : 0));
+}
+
 let sending = false;
-/**
- * Sends what was captured offline, oldest first. `send` returns false to stop and keep the entry for later.
- */
-export async function flush(userId: string, send: (entry: Queued) => Promise<boolean>): Promise<number> {
+/** Sends what was captured offline, oldest first. An entry the server refuses does not hold up the others. */
+export async function flush(userId: string, post: (path: string, json: unknown) => Promise<unknown>, box = { queue, queued, unqueue }): Promise<number> {
   if (sending) return 0;
   sending = true;
-  let sent = 0;
   try {
-    for (const entry of (await queued()).filter((e) => e.userId === userId)) {
-      if (!(await send(entry))) break;
-      await unqueue(entry.id!);
-      sent++;
-    }
+    return await alone(async () => {
+      let sent = 0;
+      const waiting = (await box.queued()).filter((e) => e.userId === userId);
+      while (waiting.length > 0) {
+        const entry = waiting.shift()!;
+        const outcome = await deliver(entry, post);
+        if (outcome === "stop") break;
+        if (outcome === "keep") continue;
+        if (outcome === "sent") sent++;
+        else for (const part of outcome.reverse()) waiting.unshift({ ...part, id: Number(await box.queue(part)) });
+        await box.unqueue(entry.id!);
+      }
+      return sent;
+    });
   } catch {
-    // no IndexedDB: nothing was queued
+    return 0; // no IndexedDB: nothing was queued
   } finally {
     sending = false;
   }
-  return sent;
 }

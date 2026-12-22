@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type InboxItem, type Note, type Project } from "./api";
+import { scrollHere } from "./browser";
 import { locale, t } from "./i18n";
 
 const KIND: Record<InboxItem["kind"], string> = { thought: t("Thought", "Gedanke"), link: "Link", snippet: t("Snippet", "Schnipsel") };
 const DONE: Record<NonNullable<InboxItem["handledAs"]>, string> = { note: t("became a note", "wurde Notiz"), task: t("became a task", "wurde Aufgabe"), bookmark: t("became a bookmark", "wurde Lesezeichen"), archived: t("archived", "archiviert") };
 
 /** Capture first, sort later: everything that arrives lands here and becomes a note, a task or a bookmark. */
-export function Inbox({ apiUrl, projects, onChanged, onOpenNote }: { apiUrl: string; projects: Project[]; onChanged: () => Promise<void>; onOpenNote: (id: string) => void }) {
+export function Inbox({ apiUrl, found, projects, onChanged, onOpenNote }: { apiUrl: string; found: string | null; projects: Project[]; onChanged: () => Promise<void>; onOpenNote: (id: string) => void }) {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [text, setText] = useState("");
   const [showDone, setShowDone] = useState(false);
@@ -17,11 +18,18 @@ export function Inbox({ apiUrl, projects, onChanged, onOpenNote }: { apiUrl: str
   const load = useCallback(async () => {
     const r = await api<{ items: InboxItem[] }>(apiUrl, `/v1/inbox?limit=100${showDone ? "&handled=true" : ""}`);
     setItems(r.items);
+    return r.items;
   }, [apiUrl, showDone]);
 
   useEffect(() => {
     load().catch((e) => setError(errorText(e)));
   }, [load]);
+
+  // A search also finds what was sorted already.
+  useEffect(() => {
+    if (found) load().then((list) => !list.some((i) => i.id === found) && setShowDone(true), () => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [found]);
 
   /** Runs one action, then refreshes this list and the counters around it. */
   async function run(action: () => Promise<unknown>) {
@@ -61,7 +69,7 @@ export function Inbox({ apiUrl, projects, onChanged, onOpenNote }: { apiUrl: str
       <div className="card">
         {items.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{showDone ? t("Nothing sorted yet.", "Noch nichts sortiert.") : t("The inbox is empty.", "Die Inbox ist leer.")}</p>}
         {items.map((it) => (
-          <div key={it.id} className="item">
+          <div key={it.id} className={it.id === found ? "item found" : "item"} ref={it.id === found ? scrollHere : undefined}>
             <div className="row" style={{ justifyContent: "space-between" }}>
               <span className="chip">{KIND[it.kind]}</span>
               <span className="small muted">{new Date(it.createdAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}</span>

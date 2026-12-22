@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type ReviewCandidate, type ReviewFinding, type ReviewRule, type ReviewRunView, type RunnerOverview, type SkillSummary } from "./api";
+import { copyText, newKey } from "./browser";
 import { t } from "./i18n";
 
 const STEPS: Record<string, string> = {
@@ -100,8 +101,8 @@ function PullCard({ apiUrl, c, canStart, open, onToggle, reload }: { apiUrl: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One key per commit, so a double click or a retry cannot start two reviews of the same state.
-  const key = useRef({ sha: c.headSha, id: crypto.randomUUID() });
-  if (key.current.sha !== c.headSha) key.current = { sha: c.headSha, id: crypto.randomUUID() };
+  const key = useRef({ sha: c.headSha, id: newKey() });
+  if (key.current.sha !== c.headSha) key.current = { sha: c.headSha, id: newKey() };
   const run = c.lastRun;
   const current = !!run && !c.outdated;
 
@@ -110,6 +111,7 @@ function PullCard({ apiUrl, c, canStart, open, onToggle, reload }: { apiUrl: str
     setError(null);
     try {
       await api(apiUrl, "/v1/reviews/runs", { method: "POST", json: { repositoryId: c.repositoryId, number: c.number }, headers: { "idempotency-key": key.current.id } });
+      key.current.id = newKey(); // answered: the next click is a new request, for example after a failed review
       await reload();
     } catch (e) {
       setError(errorText(e));
@@ -118,7 +120,7 @@ function PullCard({ apiUrl, c, canStart, open, onToggle, reload }: { apiUrl: str
     }
   }
 
-  const label = ACTIVE(run) && current ? t("running …", "läuft …") : run?.status === "failed" && current ? t("Try again", "Noch einmal") : current && run ? t("Review again", "Erneut prüfen") : c.outdated ? t("Review new state", "Neuen Stand prüfen") : t("Start review", "Review starten");
+  const label = ACTIVE(run) && current ? t("running …", "läuft …") : run?.status === "failed" && current ? t("Try again", "Noch einmal") : c.outdated ? t("Review new state", "Neuen Stand prüfen") : t("Start review", "Review starten");
   return (
     <div className="card editor stack">
       <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
@@ -136,7 +138,8 @@ function PullCard({ apiUrl, c, canStart, open, onToggle, reload }: { apiUrl: str
       {c.outdated && run && <div className="small muted">{t(`There are new commits: the last review is about ${short(run.headSha)}, the pull request is at ${short(c.headSha)}.`, `Es gibt neue Commits: die letzte Review betrifft ${short(run.headSha)}, der Pull Request steht bei ${short(c.headSha)}.`)}</div>}
       {error && <div className="error" role="alert">{error}</div>}
       <div className="row">
-        <button type="button" className="btn pri" disabled={!canStart || busy || (ACTIVE(run) && current)} onClick={() => void start()}>{busy ? t("Starting …", "Startet …") : label}</button>
+        {/* A finished review of this very commit exists: a second one would say the same. */}
+        {(!current || run?.status === "failed" || ACTIVE(run)) && <button type="button" className="btn pri" disabled={!canStart || busy || (ACTIVE(run) && current)} onClick={() => void start()}>{busy ? t("Starting …", "Startet …") : label}</button>}
         {run?.report && <button type="button" className="btn" onClick={onToggle}>{open ? t("Close review", "Review schließen") : t("View review", "Review ansehen")}</button>}
       </div>
       {open && run?.report && <Report apiUrl={apiUrl} run={run} reload={reload} />}
@@ -168,7 +171,7 @@ function Report({ apiUrl, run, reload }: { apiUrl: string; run: ReviewRunView; r
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(markdown(run));
+      await copyText(markdown(run));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

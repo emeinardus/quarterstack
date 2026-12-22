@@ -19,6 +19,9 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const today = localToday();
+  /** The task a search result pointed at. It may be done, or belong to an archived project. */
+  const [foundId] = useState(() => new URLSearchParams(location.search).get("task"));
+  const [found, setFound] = useState<Task | null>(null);
 
   const load = useCallback(async () => {
     const [t, p, d] = await Promise.all([
@@ -31,7 +34,9 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
     setDone(d.items);
     setProjectId((cur) => (p.items.some((x) => x.id === cur) ? cur : (p.items[0]?.id ?? "")));
     setLoaded(true);
-  }, [apiUrl, showDone]);
+    // Read by its id, so it is there even when the lists do not hold it. It may be deleted.
+    if (foundId) setFound(await api<Task>(apiUrl, `/v1/tasks/${encodeURIComponent(foundId)}`).catch(() => null));
+  }, [apiUrl, showDone, foundId]);
 
   useEffect(() => {
     load().catch((e) => setError(errorText(e)));
@@ -61,7 +66,7 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
   const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? "";
 
   const row = (t: Task) => (
-    <TaskRow key={t.id} task={t} today={today} projects={projects} projectName={projectName(t.projectId)} onPatch={(j) => patch(t.id, j)} onDelete={() => remove(t.id)} />
+    <TaskRow key={t.id} open={t === found} task={t} today={today} projects={projects} projectName={projectName(t.projectId)} onPatch={(j) => patch(t.id, j)} onDelete={() => remove(t.id)} />
   );
 
   return (
@@ -88,6 +93,13 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
 
       {error && <div className="error" role="alert">{error}</div>}
 
+      {found && (
+        <section className="stack" style={{ gap: 8 }} aria-label={t("From the search", "Aus der Suche")}>
+          <h2>{t("From the search", "Aus der Suche")}</h2>
+          <div className="card found">{row(found)}</div>
+        </section>
+      )}
+
       {loaded && tasks.length === 0 && projects.length > 0 && <p className="muted">{t("Nothing open. Well done.", "Nichts offen. Gut so.")}</p>}
       {BUCKETS.map(({ id, title: heading }) => {
         const list = tasks.filter((t) => bucketOf(t, today) === id).sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || b.id.localeCompare(a.id));
@@ -108,8 +120,8 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
   );
 }
 
-function TaskRow({ task, today, projects, projectName, onPatch, onDelete }: {
-  task: Task; today: string; projects: Project[]; projectName: string; onPatch: (j: Partial<Task>) => void; onDelete: () => void;
+function TaskRow({ task, open, today, projects, projectName, onPatch, onDelete }: {
+  task: Task; open: boolean; today: string; projects: Project[]; projectName: string; onPatch: (j: Partial<Task>) => void; onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(task);
   useEffect(() => setDraft(task), [task]);
@@ -119,7 +131,7 @@ function TaskRow({ task, today, projects, projectName, onPatch, onDelete }: {
   return (
     <div className="task">
       <input type="checkbox" aria-label={t(`${task.title} done`, `${task.title} erledigt`)} checked={isDone} onChange={() => onPatch({ status: isDone ? "open" : "done" })} />
-      <details>
+      <details open={open || undefined}>
         <summary>
           <span className={isDone ? "done" : undefined}>{task.title}</span>
           <span className="small muted">

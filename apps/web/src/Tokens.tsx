@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type AccessToken } from "./api";
+import { copyText } from "./browser";
 import { t } from "./i18n";
 
 const SCOPE = { skills: t("skills only", "nur Skills"), full: t("everything", "alles") } as const;
@@ -54,7 +55,7 @@ export function Tokens({ apiUrl }: { apiUrl: string }) {
   async function copy() {
     if (!fresh) return;
     try {
-      await navigator.clipboard.writeText(fresh);
+      await copyText(fresh);
       setCopied(true);
     } catch {
       setCopied(false);

@@ -92,6 +92,8 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
   const [cleared, setCleared] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Shown next to the save button: the top of this long page is out of sight then. */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [restarting, setRestarting] = useState(false);
@@ -107,7 +109,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
   const count = Object.keys(changes.set).length + changes.clear.length;
 
   async function save() {
-    setError(null);
+    setSaveError(null);
     setSaved(false);
     setBusy(true);
     try {
@@ -117,7 +119,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
       setCleared(new Set());
       setSaved(true);
     } catch (e) {
-      setError(errorText(e));
+      setSaveError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -238,9 +240,10 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
       })}
       {data.writable && (
         <div className="card editor row savebar" style={{ justifyContent: "space-between" }}>
+          {saveError && <div className="error" role="alert" style={{ flexBasis: "100%", overflowWrap: "anywhere" }}>{saveError}</div>}
           <span className="small">{count === 0 ? t("No changes", "Keine Änderungen") : t(`${count} change${count === 1 ? "" : "s"}`, `${count} Änderung${count === 1 ? "" : "en"}`)}</span>
           <span className="row" style={{ gap: 8 }}>
-            {count > 0 && <button className="btn" type="button" onClick={() => { setDrafts({}); setCleared(new Set()); }}>{t("Discard", "Verwerfen")}</button>}
+            {count > 0 && <button className="btn" type="button" onClick={() => { setDrafts({}); setCleared(new Set()); setSaveError(null); }}>{t("Discard", "Verwerfen")}</button>}
             <button className="btn pri" type="button" disabled={busy || count === 0} onClick={() => void save()}>{t("Save", "Speichern")}</button>
           </span>
         </div>

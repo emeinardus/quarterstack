@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { api, ApiError } from "./api";
 import { t } from "./i18n";
 import { FIRST_CODE } from "./Auth";
@@ -8,6 +8,15 @@ import { LanguageSwitch } from "./LanguageSwitch";
 const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub", t("Sign-in", "Anmeldung"), t("E-mail and reviews", "E-Mail und Reviews"), t("Check and save", "Prüfen und speichern")];
 const LAST = STEPS.length - 1;
 
+/** The same rule as for QD_PUBLIC_URL on the server. */
+export function isAddress(value: string): boolean {
+  try {
+    return /^https?:\/\//i.test(value.trim()) && !!new URL(value.trim()).hostname;
+  } catch {
+    return false;
+  }
+}
+
 /** First-run wizard. Talks only to /api/v1/setup/*, which exists only while the instance is unconfigured. */
 export function Setup({ apiUrl }: { apiUrl: string }) {
   const [step, setStep] = useState(0);
@@ -15,6 +24,9 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [code, setCode] = useState("");
   const [publicUrl, setPublicUrl] = useState(location.origin);
   const [db, setDb] = useState<"sqlite" | "postgres">("sqlite");
+  // The server knows where a file can live: /data in the Docker image, elsewhere next to its configuration.
+  const [sqlitePath, setSqlitePath] = useState("/data/quarterdeck.db");
+  const [restarts, setRestarts] = useState(true);
   const [pgUrl, setPgUrl] = useState("");
   const [dbStatus, setDbStatus] = useState<string | null>(null);
   const [clientId, setClientId] = useState("");
@@ -30,8 +42,9 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const databaseUrl = db === "sqlite" ? "sqlite:///data/quarterdeck.db" : pgUrl;
+  const databaseUrl = db === "sqlite" ? `sqlite://${sqlitePath.trim()}` : pgUrl;
   const headers = { "x-setup-token": token };
+  const base = publicUrl.trim().replace(/\/+$/, "");
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -47,8 +60,10 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
 
   const unlock = () =>
     run(async () => {
-      const r = await api<{ token: string }>(apiUrl, "/v1/setup/unlock", { method: "POST", json: { code } });
+      const r = await api<{ token: string; sqliteUrl: string; restarts: boolean }>(apiUrl, "/v1/setup/unlock", { method: "POST", json: { code } });
       setToken(r.token);
+      setSqlitePath(r.sqliteUrl.replace(/^sqlite:\/\//, ""));
+      setRestarts(r.restarts);
       setStep(1);
     });
 
@@ -65,7 +80,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         method: "POST",
         headers,
         json: {
-          publicUrl,
+          publicUrl: publicUrl.trim(),
           databaseUrl,
           ...(clientId && { github: app ? { mode: "app", clientId, clientSecret, ...(appSlug && { appSlug }) } : { mode: "oauth", clientId, clientSecret } }),
           ...(mail.driver !== "log" && { mail: { driver: mail.driver, from: mail.from, ...(mail.driver === "smtp" ? { smtpUrl: mail.secret } : { apiKey: mail.secret }) } }),
@@ -94,11 +109,26 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   // GitHub is optional here; it can be connected later in the settings.
   const oidcComplete = !methods.includes("oidc") || (!!oidc.issuer && !!oidc.clientId && !!oidc.clientSecret);
   const githubOk = !methods.includes("github") || !!clientId;
-  const canNext = [code.length >= 12, db === "sqlite" || !!dbStatus, !!clientId === !!clientSecret, methods.length > 0 && oidcComplete && githubOk, mail.driver === "log" || (!!mail.from && !!mail.secret), true][step];
+  const canNext = [code.length >= 12, isAddress(publicUrl) && (db === "sqlite" ? sqlitePath.trim().startsWith("/") : !!dbStatus), !!clientId === !!clientSecret, methods.length > 0 && oidcComplete && githubOk, mail.driver === "log" || (!!mail.from && !!mail.secret), true][step];
+  /** What went wrong on one step says nothing about the next. */
+  const go = (to: number) => {
+    setError(null);
+    setStep(to);
+  };
+  /** Enter does what the main button does; before a PostgreSQL address was tested, that is the test. */
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy || done) return;
+    if (step === 1 && db === "postgres" && pgUrl && !dbStatus) void testDb();
+    else if (!canNext) return;
+    else if (step === 0) void unlock();
+    else if (step === LAST) void complete();
+    else go(step + 1);
+  }
   const toggle = (m: "local" | "oidc" | "github") => setMethods(methods.includes(m) ? methods.filter((x) => x !== m) : [...methods, m]);
 
   return (
-    <div className="wizard">
+    <form className="wizard" onSubmit={submit} noValidate>
       <div className="brand"><span className="logo">q/</span>Quarterdeck<span className="chip" style={{ marginLeft: "auto" }}>{t("Setup", "Einrichtung")}</span></div>
       <LanguageSwitch />
       <div className="stack" style={{ gap: 8 }}>
@@ -119,12 +149,15 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       {step === 1 && (
         <section className="stack">
           <h1>{t("Where does Quarterdeck run?", "Wo läuft Quarterdeck?")}</h1>
-          <div className="field"><label htmlFor="url">{t("Public address", "Öffentliche Adresse")}</label><input id="url" className="mono" value={publicUrl} onChange={(e) => setPublicUrl(e.target.value)} /></div>
+          <div className="field"><label htmlFor="url">{t("Public address", "Öffentliche Adresse")}</label><input id="url" className="mono" value={publicUrl} aria-invalid={!isAddress(publicUrl)} aria-describedby="url-help" onChange={(e) => setPublicUrl(e.target.value)} />{!isAddress(publicUrl) && <span id="url-help" className="small error" role="alert">{t("An address starts with http:// or https://, for example https://quarterdeck.example.org", "Eine Adresse beginnt mit http:// oder https://, zum Beispiel https://quarterdeck.example.org")}</span>}</div>
           <div className="field">
             <label>{t("Database", "Datenbank")}</label>
             <button type="button" className="opt" aria-pressed={db === "sqlite"} onClick={() => setDb("sqlite")}><span><b>SQLite</b> <span className="chip">{t("recommended to start", "empfohlen zum Start")}</span><br /><span className="small muted">{t("One file in the volume. Can be moved to PostgreSQL later by export and import.", "Eine Datei im Volume. Später per Export und Import auf PostgreSQL umziehbar.")}</span></span></button>
             <button type="button" className="opt" aria-pressed={db === "postgres"} onClick={() => { setDb("postgres"); setDbStatus(null); }}><span><b>PostgreSQL</b><br /><span className="small muted">{t("Your own server or managed, for example Neon.", "Eigener Server oder Managed, z. B. Neon.")}</span></span></button>
           </div>
+          {db === "sqlite" && (
+            <div className="field"><label htmlFor="sq">{t("File on the server", "Datei auf dem Server")}</label><input id="sq" className="mono" value={sqlitePath} onChange={(e) => setSqlitePath(e.target.value)} /></div>
+          )}
           {db === "postgres" && (
             <>
               <div className="field"><label htmlFor="pg">{t("Connection URL", "Verbindungs-URL")}</label><input id="pg" className="mono" type="password" value={pgUrl} onChange={(e) => { setPgUrl(e.target.value); setDbStatus(null); }} placeholder="postgres://user:pass@host:5432/quarterdeck" /></div>
@@ -145,7 +178,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           </div>
           {app && <div className="field"><label htmlFor="slug">{t("Name in the app’s address (optional)", "Name in der Adresse der App (optional)")}</label><input id="slug" className="mono" placeholder="my-quarterdeck" value={appSlug} onChange={(e) => setAppSlug(e.target.value)} /></div>}
           <div className="small">{t("At", "Unter")} <a href={app ? "https://github.com/settings/apps/new" : "https://github.com/settings/applications/new"} target="_blank" rel="noreferrer">{app ? "github.com/settings/apps/new" : "github.com/settings/applications/new"}</a> {t("enter:", "eintragen:")}</div>
-          <div className="code">{`Homepage URL   ${publicUrl}\nCallback URL   ${publicUrl}/api/v1/github/callback`}</div>
+          <div className="code">{`Homepage URL   ${base}\nCallback URL   ${base}/api/v1/auth/github/callback`}</div>
           <div className="field"><label htmlFor="cid">Client-ID</label><input id="cid" className="mono" value={clientId} onChange={(e) => setClientId(e.target.value)} /></div>
           <div className="field"><label htmlFor="cs">Client-Secret</label><input id="cs" className="mono" type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} /></div>
         </section>
@@ -160,7 +193,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           {methods.includes("oidc") && (
             <div className="card stack" style={{ padding: 16 }}>
               <div className="small">{t("Enter this redirect URI at the provider:", "Redirect-URI beim Anbieter eintragen:")}</div>
-              <div className="code">{`${publicUrl}/api/v1/auth/oidc/callback`}</div>
+              <div className="code">{`${base}/api/v1/auth/oidc/callback`}</div>
               <div className="field"><label htmlFor="oi">Issuer-URL</label><input id="oi" className="mono" placeholder="https://id.example.org/realms/main" value={oidc.issuer} onChange={(e) => setOidc({ ...oidc, issuer: e.target.value })} /></div>
               <div className="field"><label htmlFor="oc">Client-ID</label><input id="oc" className="mono" value={oidc.clientId} onChange={(e) => setOidc({ ...oidc, clientId: e.target.value })} /></div>
               <div className="field"><label htmlFor="os">Client-Secret</label><input id="os" className="mono" type="password" value={oidc.clientSecret} onChange={(e) => setOidc({ ...oidc, clientSecret: e.target.value })} /></div>
@@ -191,7 +224,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
             </>
           )}
           <div className="field"><label htmlFor="ct">{t("Claude token for pull request reviews (optional)", "Claude-Token für Pull-Request-Reviews (optional)")}</label><input id="ct" className="mono" type="password" value={claudeToken} onChange={(e) => setClaudeToken(e.target.value)} /></div>
-          <div className="small muted">{t("Get it with “claude setup-token”. Reviews then run in Docker containers, so the server needs access to Docker.", "Erzeugt mit „claude setup-token“. Reviews laufen dann in Docker-Containern, der Server braucht also Zugriff auf Docker.")}</div>
+          <div className="small muted">{t("Get it with “claude setup-token”. Reviews then run in Docker containers: the server needs access to Docker and the runner image, see “Claude reviews” in the documentation.", "Erzeugt mit „claude setup-token“. Reviews laufen dann in Docker-Containern: Der Server braucht Zugriff auf Docker und das Runner-Image, siehe „Claude-Reviews“ in der Dokumentation.")}</div>
         </section>
       )}
 
@@ -206,18 +239,16 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           {!done && (
             <button type="button" className="opt" aria-pressed={push} onClick={() => setPush(!push)}><span><b>{t("Push messages in the browser", "Push-Nachrichten im Browser")}</b><br /><span className="small muted">{t("Optional. Messages even with the app closed. Needs an https address (localhost works too). Quarterdeck generates the keys itself.", "Optional. Meldungen auch bei geschlossener App. Braucht eine https-Adresse (localhost geht auch). Die Schlüssel erzeugt Quarterdeck selbst.")}</span></span></button>
           )}
-          <div className="small muted">{done ? t("Quarterdeck restarts and reloads this page in a moment.", "Quarterdeck startet neu und lädt diese Seite gleich neu.") : t("Written to quarterdeck.env (mode 600). Secrets never appear in the browser.", "Wird nach quarterdeck.env geschrieben (Rechte 600). Secrets erscheinen nie im Browser.")}</div>
+          <div className="small muted">{done ? (restarts ? t("Quarterdeck restarts and reloads this page in a moment.", "Quarterdeck startet neu und lädt diese Seite gleich neu.") : t("The server has stopped. Start it again the way you did before; this page then reloads by itself.", "Der Server ist beendet. Starte ihn wieder so wie zuvor; diese Seite lädt sich dann von selbst neu.")) : t("Written to quarterdeck.env (mode 600). Secrets never appear in the browser.", "Wird nach quarterdeck.env geschrieben (Rechte 600). Secrets erscheinen nie im Browser.")}</div>
         </section>
       )}
 
       {error && <div className="error" role="alert">{error}</div>}
 
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <button type="button" className="btn" disabled={step <= 1 || busy || done} onClick={() => setStep(step - 1)}>{t("Back", "Zurück")}</button>
-        {step === 0 && <button type="button" className="btn pri" disabled={!canNext || busy} onClick={unlock}>{t("Next", "Weiter")}</button>}
-        {step > 0 && step < LAST && <button type="button" className="btn pri" disabled={!canNext || busy} onClick={() => setStep(step + 1)}>{t("Next", "Weiter")}</button>}
-        {step === LAST && <button type="button" className="btn pri" disabled={busy || done} onClick={complete}>{t("Save and restart", "Speichern und neu starten")}</button>}
+        <button type="button" className="btn" disabled={step <= 1 || busy || done} onClick={() => go(step - 1)}>{t("Back", "Zurück")}</button>
+        <button key={step === LAST ? "save" : "next"} type="submit" className="btn pri" disabled={!canNext || busy || done}>{step === LAST ? (restarts ? t("Save and restart", "Speichern und neu starten") : t("Save", "Speichern")) : t("Next", "Weiter")}</button>
       </div>
-    </div>
+    </form>
   );
 }

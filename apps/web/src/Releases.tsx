@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type ReleaseView, type RepoReleaseStatus, type TrackedRepo } from "./api";
+import { newKey } from "./browser";
 import { locale, t } from "./i18n";
 
 const BUMP: Record<string, string> = { major: "Major", minor: "Minor", patch: "Patch", initial: t("First release", "Erstes Release") };
@@ -105,7 +106,7 @@ function RepoCard({ apiUrl, repo, status, open, onToggle, reload }: { apiUrl: st
     setBusy(d.id);
     setMessage(null);
     try {
-      await api(apiUrl, `/v1/releases/repos/${repo.id}/releases/${d.id}/publish`, { method: "POST", json: {}, headers: { "idempotency-key": crypto.randomUUID() } });
+      await api(apiUrl, `/v1/releases/repos/${repo.id}/releases/${d.id}/publish`, { method: "POST", json: {}, headers: { "idempotency-key": newKey() } });
       await reload();
       setMessage(t(`${d.tagName} was published.`, `${d.tagName} wurde veröffentlicht.`));
     } catch (e) {
@@ -187,8 +188,8 @@ function ReleaseForm({ apiUrl, repo, status, onDone }: { apiUrl: string; repo: T
   const [latest, setLatest] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"notes" | "draft" | "publish" | null>(null);
-  // One key per form, so a double click or a retry of the same submission cannot create two releases.
-  const key = useRef(crypto.randomUUID());
+  // One key per submission, so a double click or a retry of it cannot create two releases. Anything changed is a new one.
+  const key = useRef({ of: "", id: "" });
 
   async function notes() {
     setError(null);
@@ -209,7 +210,10 @@ function ReleaseForm({ apiUrl, repo, status, onDone }: { apiUrl: string; repo: T
     setError(null);
     setBusy(draft ? "draft" : "publish");
     try {
-      await api(apiUrl, `/v1/releases/repos/${repo.id}`, { method: "POST", json: { tagName: tag, targetCommitish: target, name: title || undefined, body, draft, prerelease: pre, makeLatest: latest }, headers: { "idempotency-key": key.current } });
+      const json = { tagName: tag, targetCommitish: target, name: title || undefined, body, draft, prerelease: pre, makeLatest: latest };
+      const of = JSON.stringify(json);
+      if (key.current.of !== of) key.current = { of, id: newKey() };
+      await api(apiUrl, `/v1/releases/repos/${repo.id}`, { method: "POST", json, headers: { "idempotency-key": key.current.id } });
       await onDone(draft ? t(`Draft ${tag} was saved on GitHub.`, `Entwurf ${tag} wurde auf GitHub gespeichert.`) : t(`${tag} was published.`, `${tag} wurde veröffentlicht.`));
     } catch (err) {
       setError(errorText(err));

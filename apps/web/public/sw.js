@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Service worker: keeps the app itself for offline use (never the API, the app handles that), shows web push messages.
-const CACHE = "qd-shell-v2";
+const CACHE = "qd-shell-v3";
+/** The page and the scripts and styles it names: the first visit loaded them before this worker was in place. */
+async function precache() {
+  const cache = await caches.open(CACHE);
+  const page = await fetch("/", { cache: "no-cache" });
+  if (!page.ok) throw new Error(`start page: ${page.status}`);
+  const files = [...(await page.clone().text()).matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  await cache.addAll([...files, "/manifest.webmanifest", "/icon.svg"]);
+  await cache.put("/", page);
+}
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg"])));
+  e.waitUntil(precache());
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("qd-shell-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

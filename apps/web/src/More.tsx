@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { User } from "./api";
 import { t } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Everything that does not have a tab of its own. */
-export function More({ apiUrl }: { apiUrl: string }) {
+export function More({ apiUrl, user, onLogout }: { apiUrl: string; user: User; onLogout: () => void }) {
   const items = [
     { href: "/tasks", title: t("Tasks", "Aufgaben"), text: t("All open and finished tasks", "Alle offenen und erledigten Aufgaben") },
     { href: "/standup", title: "Standup", text: t("What you did, ready to paste", "Was du gemacht hast, zum Einfügen") },
@@ -31,6 +32,10 @@ export function More({ apiUrl }: { apiUrl: string }) {
         ))}
       </div>
       <LanguageSwitch apiUrl={apiUrl} />
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <span className="small muted" style={{ overflowWrap: "anywhere" }}>{user.name} · {user.email}</span>
+        <button type="button" className="btn" onClick={onLogout}>{t("Sign out", "Abmelden")}</button>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Page, type Project, type Snippet } from "./api";
+import { copyText } from "./browser";
 import { t } from "./i18n";
 
 const EMPTY = { id: "", title: "", command: "", projectId: "" };
@@ -38,7 +39,7 @@ export function Snippets({ apiUrl }: { apiUrl: string }) {
     });
   }
 
-  const copy = (s: Snippet) => navigator.clipboard.writeText(s.command).then(() => setCopied(s.id), () => setError(t("Copying was blocked by the browser.", "Der Browser hat das Kopieren blockiert.")));
+  const copy = (s: Snippet) => copyText(s.command).then(() => setCopied(s.id), () => setError(t("Copying was blocked by the browser.", "Der Browser hat das Kopieren blockiert.")));
 
   return (
     <div className="stack">

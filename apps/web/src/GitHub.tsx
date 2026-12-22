@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, errorText, formatTimestamp, type GitHubConnection, type GitHubStatus, type Page, type Project, type RemoteRepo, type TrackedRepo } from "./api";
 import { filterRepos, groupByOwner } from "./githubRepos";
+import { copyText, newKey } from "./browser";
 import { t } from "./i18n";
 
 const MAX_AT_ONCE = 50;
 
 /** Connect GitHub accounts, choose repositories and assign them to projects. */
-export function GitHub({ apiUrl }: { apiUrl: string }) {
+export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
   const [status, setStatus] = useState<GitHubStatus | null>(null);
   const [tracked, setTracked] = useState<TrackedRepo[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -126,7 +127,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
         </section>
       )}
 
-      {tracked.length > 0 && <WebhookHelp webhook={status.webhook} />}
+      {tracked.length > 0 && <WebhookHelp apiUrl={apiUrl} admin={admin} webhook={status.webhook} />}
 
       <section className="stack" aria-label={t("Chosen repositories", "Ausgewählte Repositories")}>
         <div className="row" style={{ justifyContent: "space-between" }}>
@@ -158,7 +159,7 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
                   <option value="">{t("No project", "Kein Projekt")}</option>
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <button type="button" className="btn" onClick={() => void run(() => api(apiUrl, `/v1/github/repositories/${r.id}`, { method: "DELETE" }))} aria-label={t(`Remove ${r.fullName}`, `${r.fullName} entfernen`)}>{t("Remove", "Entfernen")}</button>
+                <button type="button" className="btn" onClick={() => confirm(t(`Remove “${r.fullName}”? Its copied pull requests and issues and its reviews are deleted here; nothing changes on GitHub.`, `„${r.fullName}“ entfernen? Die kopierten Pull Requests und Issues und die Reviews dazu werden hier gelöscht; bei GitHub ändert sich nichts.`)) && void run(() => api(apiUrl, `/v1/github/repositories/${r.id}`, { method: "DELETE" }))} aria-label={t(`Remove ${r.fullName}`, `${r.fullName} entfernen`)}>{t("Remove", "Entfernen")}</button>
               </div>
             </div>
           ))}
@@ -168,13 +169,41 @@ export function GitHub({ apiUrl }: { apiUrl: string }) {
   );
 }
 
-/** How to switch on live updates. The secret itself is never shown; it lives in the instance's settings. */
-function WebhookHelp({ webhook }: { webhook: { enabled: boolean; url: string } }) {
-  const [copied, setCopied] = useState(false);
+/** How to switch on live updates. A stored secret is never shown; an admin makes a new one here and sees it once. */
+function WebhookHelp({ apiUrl, admin, webhook }: { apiUrl: string; admin: boolean; webhook: { enabled: boolean; url: string } }) {
+  const [copied, setCopied] = useState<"url" | "secret" | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const copy = (what: "url" | "secret", text: string) => copyText(text).then(() => setCopied(what), () => setError(t("The browser refused to copy.", "Kopieren wurde vom Browser verweigert.")));
+
+  async function renew() {
+    if (webhook.enabled && !confirm(t("Make a new webhook secret? Webhooks you set up already need the new one, too.", "Neues Webhook-Secret erzeugen? Bereits eingerichtete Webhooks brauchen dann auch das neue."))) return;
+    setError(null);
+    const fresh = newKey(32);
+    try {
+      await api(apiUrl, "/v1/settings", { method: "PUT", json: { set: { GITHUB_WEBHOOK_SECRET: fresh } } });
+      setSecret(fresh);
+      setCopied(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  const make = admin ? (
+    <button type="button" className="btn" onClick={() => void renew()}>{t("Make a new secret", "Neues Secret erzeugen")}</button>
+  ) : null;
+  const shown = secret && (
+    <div className="stack" role="status">
+      <code style={{ overflowWrap: "anywhere" }}>{secret}</code>
+      <span className="small">{t("Copy it now, it is not shown again. It counts after a restart:", "Kopiere es jetzt, es wird nicht wieder angezeigt. Es gilt nach einem Neustart:")} <a href="/settings">{t("Settings", "Einstellungen")}</a></span>
+      <div><button type="button" className="btn" onClick={() => void copy("secret", secret)}>{copied === "secret" ? t("Copied", "Kopiert") : t("Copy secret", "Secret kopieren")}</button></div>
+    </div>
+  );
   return (
     <details className="card" style={{ padding: 16 }}>
       <summary style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>{t("Live updates with a webhook (optional)", "Live-Updates mit Webhook (optional)")}</summary>
-      {webhook.enabled ? (
+      {webhook.enabled || secret ? (
         <div className="stack" style={{ marginTop: 8 }}>
           <p className="muted small" style={{ margin: 0 }}>
             {t("Without a webhook the data is as fresh as the last fetch. With one, GitHub sends changes right away. Add it on GitHub: Repository → Settings → Webhooks → Add webhook.", "Ohne Webhook sind die Daten so aktuell wie der letzte Abruf. Mit Webhook schickt GitHub Änderungen sofort. Eintragen bei GitHub: Repository → Settings → Webhooks → Add webhook.")}
@@ -182,25 +211,34 @@ function WebhookHelp({ webhook }: { webhook: { enabled: boolean; url: string } }
           <dl className="stack small" style={{ margin: 0 }}>
             <div><dt className="muted">Payload URL</dt><dd style={{ margin: 0, overflowWrap: "anywhere" }}><code>{webhook.url}</code></dd></div>
             <div><dt className="muted">Content type</dt><dd style={{ margin: 0 }}><code>application/json</code></dd></div>
-            <div><dt className="muted">Secret</dt><dd style={{ margin: 0 }}>{t("the value of", "der Wert")} <code>GITHUB_WEBHOOK_SECRET</code> {t("from this instance’s configuration", "aus der Konfiguration dieser Instanz")}</dd></div>
+            <div>
+              <dt className="muted">Secret</dt>
+              <dd style={{ margin: 0 }} className="stack">
+                {shown || (
+                  <>
+                    <span>
+                      {t("the value of", "der Wert von")} <code>GITHUB_WEBHOOK_SECRET</code>. {t("It is on the server only (quarterdeck.env or your platform’s variables) and never shown here.", "Er steht nur auf dem Server (quarterdeck.env oder die Variablen deiner Plattform) und wird hier nie angezeigt.")}{" "}
+                      {admin ? t("If you cannot look it up there, make a new one:", "Wenn du dort nicht nachsehen kannst, erzeuge einen neuen:") : t("Ask an admin of this instance for it.", "Frag einen Admin dieser Instanz danach.")}
+                    </span>
+                    {make && <div>{make}</div>}
+                  </>
+                )}
+              </dd>
+            </div>
             <div><dt className="muted">Events</dt><dd style={{ margin: 0 }}>{t("“Let me select individual events”:", "„Let me select individual events“:")} <em>Issues</em>, <em>Pull requests</em>, <em>Repositories</em></dd></div>
           </dl>
           <div className="row">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                void navigator.clipboard?.writeText(webhook.url).then(() => setCopied(true), () => undefined);
-              }}
-            >
-              {copied ? t("Copied", "Kopiert") : t("Copy address", "Adresse kopieren")}
-            </button>
+            <button type="button" className="btn" onClick={() => void copy("url", webhook.url)}>{copied === "url" ? t("Copied", "Kopiert") : t("Copy address", "Adresse kopieren")}</button>
           </div>
           <p className="muted small" style={{ margin: 0 }}>{t("GitHub must be able to reach the address from the internet. The repository then shows “live” with the time of the last webhook.", "Die Adresse muss für GitHub aus dem Internet erreichbar sein. Danach erscheint am Repository „live“ mit der Zeit des letzten Webhooks.")}</p>
         </div>
       ) : (
-        <p className="muted small" style={{ marginTop: 8 }}>{t("Webhooks are off: this instance’s configuration is missing", "Webhooks sind aus: In der Konfiguration dieser Instanz fehlt")} <code>GITHUB_WEBHOOK_SECRET</code>.</p>
+        <div className="stack" style={{ marginTop: 8 }}>
+          <p className="muted small" style={{ margin: 0 }}>{t("Webhooks are off: this instance’s configuration is missing", "Webhooks sind aus: In der Konfiguration dieser Instanz fehlt")} <code>GITHUB_WEBHOOK_SECRET</code>.</p>
+          {make && <div>{make}</div>}
+        </div>
       )}
+      {error && <div className="error" role="alert">{error}</div>}
     </details>
   );
 }

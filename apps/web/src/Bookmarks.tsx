@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Bookmark, type Page } from "./api";
+import { scrollHere } from "./browser";
 import { t } from "./i18n";
 
 /** Saved web addresses. The server reads each page's title and description when the instance allows it. */
-export function Bookmarks({ apiUrl, onChanged }: { apiUrl: string; onChanged: () => Promise<void> }) {
+export function Bookmarks({ apiUrl, found, onChanged }: { apiUrl: string; found: string | null; onChanged: () => Promise<void> }) {
   const [items, setItems] = useState<Bookmark[]>([]);
   const [url, setUrl] = useState("");
   const [editing, setEditing] = useState<{ id: string; title: string; description: string } | null>(null);
@@ -61,7 +62,7 @@ export function Bookmarks({ apiUrl, onChanged }: { apiUrl: string; onChanged: ()
               </div>
             </form>
           ) : (
-            <div key={b.id} className="item">
+            <div key={b.id} className={b.id === found ? "item found" : "item"} ref={b.id === found ? scrollHere : undefined}>
               <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" style={{ overflowWrap: "anywhere" }}>{b.title}</a>
               {b.description && <span className="small muted">{b.description}</span>}
               <span className="small muted" style={{ overflowWrap: "anywhere" }}>{b.url}</span>

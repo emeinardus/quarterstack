@@ -45,7 +45,7 @@ export function matchCommands(query: string, commands: Command[] = COMMANDS): Co
 export function hitHref(h: Pick<SearchHit, "kind" | "id">): string {
   if (h.kind === "note") return `/knowledge?note=${h.id}`;
   if (h.kind === "skill") return `/skills?skill=${h.id}`;
-  if (h.kind === "project") return "/projects";
-  if (h.kind === "task") return "/tasks";
-  return "/knowledge";
+  if (h.kind === "project") return `/projects?project=${h.id}`;
+  if (h.kind === "task") return `/tasks?task=${h.id}`;
+  return `/knowledge?tab=${h.kind === "inbox" ? "inbox" : "bookmarks"}&item=${h.id}`;
 }

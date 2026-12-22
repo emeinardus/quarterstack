@@ -50,14 +50,17 @@ input, select { font: inherit; font-size: 16px; color: var(--text); background: 
   .sidebar .search { justify-content: flex-start; gap: 10px; padding: 0 10px; color: var(--muted); margin-bottom: 8px; }
   .sidebar .search .mono { margin-left: auto; }
   .sidebar .i { flex: none; }
+  /* Always in sight, also when the entries need more room than there is. */
+  .sidebar .foot { position: sticky; bottom: -20px; margin: auto 0 -20px; padding: 12px 0 20px; gap: 8px; background: var(--bg); }
   .shell main { min-width: 0; padding: 24px; }
 }
 /* Tablets: folded to icons until opened. */
 .sidebar .fold { display: none; }
 @media (min-width: 768px) and (max-width: 1023px) {
-  .sidebar .fold { display: inline-flex; min-height: 36px; margin-bottom: 8px; flex: none; }
+  .sidebar .fold { display: inline-flex; min-height: 44px; margin-bottom: 8px; flex: none; }
   .sidebar:not(.open) { width: 64px; padding: 16px 8px; align-items: stretch; }
   .sidebar:not(.open) .label { display: none; }
+  .sidebar:not(.open) .out { padding: 0; }
   .sidebar:not(.open) a, .sidebar:not(.open) .search { justify-content: center; padding: 9px 0; }
 }
 @media (min-width: 1024px) {
@@ -79,7 +82,7 @@ textarea.body { font-family: var(--mono); font-size: 14px; line-height: 1.6; min
 .task { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--line); }
 .task:first-child { border-top: 0; }
 .task details { flex: 1; min-width: 0; }
-.task summary { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; cursor: pointer; list-style: none; min-height: 28px; }
+.task summary { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; cursor: pointer; list-style: none; min-height: 44px; align-content: center; }
 .task summary::-webkit-details-marker { display: none; }
 .task summary > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
 .task .done { text-decoration: line-through; color: var(--muted); }
@@ -113,15 +116,16 @@ textarea.body { font-family: var(--mono); font-size: 14px; line-height: 1.6; min
 .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 12px; background: rgba(159,199,184,.18); color: #b6d8cb; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-button.chip { border: 0; cursor: pointer; font: inherit; font-size: 12.5px; min-height: 28px; }
+button.chip { border: 0; cursor: pointer; font: inherit; font-size: 13px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 14px; }
 button.chip[aria-pressed="true"] { background: rgba(159,199,184,.22); color: #cfe6dc; }
 .md a.wikilink { border-bottom: 1px dashed rgba(159,199,184,.5); }
 .md a.tag { color: var(--soft); }
 .linklist { display: flex; flex-direction: column; gap: 2px; }
-.linklist button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
+.linklist button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
 .linklist button:hover { background: rgba(159,199,184,.07); }
 .item { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-top: 1px solid var(--line); }
 .item:first-child { border-top: 0; }
+.found { background: rgba(159,199,184,.07); box-shadow: inset 3px 0 0 var(--accent); }
 .item .text { overflow-wrap: anywhere; white-space: pre-wrap; }
 
 /* Cloud usage meters */

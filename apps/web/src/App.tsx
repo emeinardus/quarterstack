@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { flush, forget, isPersonChange, pendingSignOut, setPendingSignOut, type Queued } from "./offline";
+import { flush, forget, isPersonChange, pendingSignOut, setPendingSignOut } from "./offline";
 import { Confirm } from "./Confirm";
 import { currentSubscription, dropSubscription, endpointFingerprint, type PushInfo } from "./push";
 import { Snippets } from "./Snippets";
 import { Standup } from "./Standup";
 import { useEffect, useState } from "react";
-import { api, ApiError, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
+import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
 import { Auth } from "./Auth";
 import { Account } from "./Account";
 import { Activity } from "./Activity";
@@ -76,7 +76,7 @@ export function App() {
       } catch {
         return;
       }
-      await flush(userId, (entry) => sendQueued(apiUrl, entry));
+      await flush(userId, (path, json) => api(apiUrl, path, { method: "POST", json }));
     };
     void sync();
     window.addEventListener("online", sync);
@@ -136,7 +136,7 @@ export function App() {
   return (
     <Shell apiUrl={config.apiUrl} user={status.user} onLogout={logout} unread={unread}>
       {!online && <div className="chip" role="status">{t("Offline: showing what was loaded last.", "Offline: angezeigt wird der zuletzt geladene Stand.")}</div>}
-      <Page path={location.pathname} apiUrl={config.apiUrl} />
+      <Page path={location.pathname} apiUrl={config.apiUrl} user={status.user} onLogout={logout} />
       <Confirm apiUrl={config.apiUrl} />
     </Shell>
   );
@@ -157,31 +157,14 @@ async function removePush(apiUrl: string) {
   }
 }
 
-/** False keeps the entry. What the server will never accept (its project is gone, say) goes to the inbox instead. */
-async function sendQueued(apiUrl: string, entry: Queued): Promise<boolean> {
-  try {
-    await api(apiUrl, entry.path, { method: "POST", json: entry.json });
-    return true;
-  } catch (e) {
-    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 422)) return false;
-    const { title, body, text } = entry.json as { title?: string; body?: string; text?: string };
-    try {
-      await api(apiUrl, "/v1/inbox", { method: "POST", json: { text: text ?? [title, body].filter(Boolean).join("\n") } });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-}
-
-function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
+function Page({ path, apiUrl, user, onLogout }: { path: string; apiUrl: string; user: User; onLogout: () => void }) {
   if (path === "/") return <Dashboard apiUrl={apiUrl} />;
   if (path.startsWith("/tasks")) return <Tasks apiUrl={apiUrl} />;
   if (path.startsWith("/projects")) return <Projects apiUrl={apiUrl} />;
   if (path.startsWith("/knowledge")) return <Knowledge apiUrl={apiUrl} />;
   if (path.startsWith("/capture")) return <Capture apiUrl={apiUrl} />;
   if (path.startsWith("/github/activity")) return <Activity apiUrl={apiUrl} />;
-  if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} />;
+  if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} admin={user.role === "admin"} />;
   if (path.startsWith("/notifications")) return <Notifications apiUrl={apiUrl} />;
   if (path.startsWith("/releases")) return <Releases apiUrl={apiUrl} />;
   if (path.startsWith("/reviews")) return <Reviews apiUrl={apiUrl} />;
@@ -192,6 +175,6 @@ function Page({ path, apiUrl }: { path: string; apiUrl: string }) {
   if (path.startsWith("/tokens")) return <Tokens apiUrl={apiUrl} />;
   if (path.startsWith("/settings")) return <Settings apiUrl={apiUrl} />;
   if (path.startsWith("/account")) return <Account apiUrl={apiUrl} />;
-  if (path.startsWith("/more")) return <More apiUrl={apiUrl} />;
+  if (path.startsWith("/more")) return <More apiUrl={apiUrl} user={user} onLogout={onLogout} />;
   return <p className="muted">{t("This page does not exist.", "Diese Seite gibt es nicht.")}</p>;
 }
