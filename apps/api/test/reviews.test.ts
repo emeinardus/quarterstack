@@ -231,6 +231,18 @@ describe("review rules", () => {
   });
 });
 
+describe("who may start a review", () => {
+  it("only admins: it runs with the operator's Claude token and instructions the person wrote", async () => {
+    const { a, site, runner } = await setup();
+    expect((await a.get("/api/v1/reviews/runner").expect(200)).body.mayStart).toBe(true);
+    const member = agent(app!);
+    await member.register("bo@example.org");
+    expect((await member.get("/api/v1/reviews/runner").expect(200)).body.mayStart).toBe(false);
+    await member.a.post("/api/v1/reviews/runs").set("x-csrf-token", (await member.get("/api/v1/auth/status")).body.csrfToken).set("idempotency-key", key()).send({ repositoryId: site, number: 7 }).expect(403);
+    expect(runner.jobs).toHaveLength(0);
+  });
+});
+
 describe("candidates", () => {
   it("lists open pull requests with the rule that fits and the last review", async () => {
     const { a, site } = await setup();

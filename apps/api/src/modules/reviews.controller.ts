@@ -19,14 +19,20 @@ const RuleBody = z.object({
 const RulePatch = RuleBody.partial();
 const Start = z.object({ repositoryId: z.string().min(1).max(40), number: z.number().int().min(1).max(10_000_000), ruleId: z.string().min(1).max(40).optional() });
 
+/**
+ * A review uses the operator's own Claude token, on the operator's server, with instructions the person writes. That is
+ * for the people who run the instance.
+ */
+const mayStart = (req: AuthedRequest) => currentUser(req).role === "admin";
+
 /** Claude reviews: rules, open pull requests, starting a review, reading it and posting it to GitHub. */
 @Controller("api/v1/reviews")
 export class ReviewsController {
   constructor(@Inject(REVIEWS) private readonly reviews: ReviewService) {}
 
   @Get("runner")
-  runner() {
-    return this.reviews.runnerStatus();
+  async runner(@Req() req: AuthedRequest) {
+    return { ...(await this.reviews.runnerStatus()), mayStart: mayStart(req) };
   }
 
   @Get("rules")
@@ -68,6 +74,7 @@ export class ReviewsController {
   /** Starting needs an Idempotency-Key. 202 for a new review, 200 when it already existed or the request was repeated. */
   @Post("runs")
   async start(@Req() req: AuthedRequest, @Body() body: unknown, @Headers("idempotency-key") key: string | undefined, @Res({ passthrough: true }) res: Response) {
+    if (!mayStart(req)) throw new DomainError("forbidden", "only admins can start reviews: they run with the Claude subscription and on the server of whoever runs this instance");
     if (!key) throw new DomainError("validation", "starting a review needs an Idempotency-Key header", [{ field: "Idempotency-Key", message: "required" }]);
     const input = parse(Start, body);
     const r = await this.reviews.start(currentUser(req).id, { repositoryId: input.repositoryId as TrackedRepoId, number: input.number, ruleId: input.ruleId as ReviewRuleId | undefined }, key);

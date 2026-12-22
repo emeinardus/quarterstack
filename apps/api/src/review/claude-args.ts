@@ -2,8 +2,10 @@
 import type { ReviewJob } from "@quarterdeck/core";
 
 /**
- * The arguments of `claude` for a review. Read-only tools, no questions (anything not allowed is refused), no MCP servers,
- * no slash commands, nothing kept on disk. The system prompt comes from a file so a long skill is no problem.
+ * The arguments of `claude` for a review. Only the three reading tools exist (`--tools`), and nothing is allowed in advance:
+ * reading inside of the working directory needs no permission, everything else would have to ask and is refused by
+ * `dontAsk`. Do not add `--allowedTools Read`, it would open every file of the machine. No MCP servers, no slash commands,
+ * nothing kept on disk. The system prompt comes from a file so a long skill is no problem.
  */
 export function claudeArgs(job: ReviewJob, systemPromptFile: string): string[] {
   const args = [
@@ -13,7 +15,7 @@ export function claudeArgs(job: ReviewJob, systemPromptFile: string): string[] {
     "json",
     "--json-schema",
     JSON.stringify(job.schema),
-    "--allowedTools",
+    "--tools",
     "Read,Grep,Glob",
     "--permission-mode",
     "dontAsk",

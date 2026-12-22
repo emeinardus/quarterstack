@@ -4,10 +4,11 @@
 # no git, no shell tools beyond the base image, no Quarterdeck code and no secrets.
 #
 # Build:  docker build -t quarterdeck-runner:1 docker/runner
-# Pin a version of Claude Code with:  --build-arg CLAUDE_CODE_VERSION=<version>
+# The version is pinned: what the read-only rules of a review allow was checked with it (docs/en/reviews.md). Another one:
+#   --build-arg CLAUDE_CODE_VERSION=<version>
 FROM node:22-bookworm-slim
 
-ARG CLAUDE_CODE_VERSION=latest
+ARG CLAUDE_CODE_VERSION=2.1.354
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
  && npm cache clean --force \
  && rm -rf /var/lib/apt/lists/*

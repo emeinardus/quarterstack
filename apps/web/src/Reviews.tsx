@@ -75,6 +75,7 @@ function RunnerNote({ runner }: { runner: RunnerOverview }) {
       <div>
         <span className={`chip ${runner.ready ? "ok" : ""}`}>{runner.ready ? t("Runner ready", "Runner bereit") : t("Runner not ready", "Runner nicht bereit")}</span> <span className="muted">{runner.kind === "docker" ? "Docker" : t("local", "lokal")}{runner.version ? ` ${runner.version}` : ""}</span>
       </div>
+      {!runner.mayStart && <div>{t("Only admins can start reviews here: they run with the Claude subscription of whoever runs this instance.", "Reviews starten hier nur Admins: Sie laufen mit dem Claude-Abo der Person, die diese Instanz betreibt.")}</div>}
       {!runner.ready && <div className="error" role="alert">{runner.detail}</div>}
       {runner.pausedUntil && <div role="status">{t(`The Claude limit is reached. Waiting reviews continue on their own from ${formatTimestamp(runner.pausedUntil)}.`, `Das Claude-Limit ist erreicht. Wartende Reviews laufen ab ${formatTimestamp(runner.pausedUntil)} von selbst weiter.`)}</div>}
       {(runner.running > 0 || runner.queued > 0) && <div className="muted">{runner.running} {t("running", "läuft")}, {runner.queued} {t("waiting", "wartet")}</div>}
@@ -89,7 +90,7 @@ function Pulls({ apiUrl, candidates, runner, reload }: { apiUrl: string; candida
   return (
     <div className="stack">
       {candidates.map((c) => (
-        <PullCard key={`${c.repositoryId}#${c.number}`} apiUrl={apiUrl} c={c} canStart={!!runner && runner.kind !== "off"} open={open === `${c.repositoryId}#${c.number}`} onToggle={() => setOpen(open === `${c.repositoryId}#${c.number}` ? null : `${c.repositoryId}#${c.number}`)} reload={reload} />
+        <PullCard key={`${c.repositoryId}#${c.number}`} apiUrl={apiUrl} c={c} canStart={!!runner && runner.kind !== "off" && runner.mayStart} open={open === `${c.repositoryId}#${c.number}`} onToggle={() => setOpen(open === `${c.repositoryId}#${c.number}` ? null : `${c.repositoryId}#${c.number}`)} reload={reload} />
       ))}
     </div>
   );

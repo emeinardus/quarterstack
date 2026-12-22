@@ -2,7 +2,7 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readClaudeResult, type ReviewJob, type ReviewOutcome, type ReviewRunner, type RunnerStatus } from "@quarterdeck/core";
+import { guardReport, readClaudeResult, type ReviewJob, type ReviewOutcome, type ReviewRunner, type RunnerStatus } from "@quarterdeck/core";
 import { claudeArgs } from "./claude-args";
 import { spawnProc, type Proc } from "./process";
 
@@ -33,10 +33,12 @@ export interface DockerOptions extends RunnerOptions {
   cpus?: string;
 }
 
-function outcomeOf(r: Awaited<ReturnType<Proc>>, timeoutMs: number): ReviewOutcome {
+function outcomeOf(r: Awaited<ReturnType<Proc>>, timeoutMs: number, token: string): ReviewOutcome {
   if (r.startError) return { kind: "failed", reason: "The runner could not be started. Check that its program is installed." };
   if (r.timedOut) return { kind: "failed", reason: `The review took longer than ${Math.round(timeoutMs / 60000)} minutes and was stopped. Raise REVIEW_TIMEOUT_MIN or review a smaller pull request.` };
-  return readClaudeResult(r.stdout, r.code, r.stderr);
+  const outcome = readClaudeResult(r.stdout, r.code, r.stderr);
+  if (outcome.kind === "ok" && !guardReport(outcome.output, token)) return { kind: "failed", reason: "The report contained the Claude token and was thrown away. Something in the pull request or the skill tries to steal it: look at both, and replace the token." };
+  return outcome;
 }
 
 /** Writes the system prompt where only this review can read it, outside of the checkout. */
@@ -139,7 +141,7 @@ export class DockerRunner implements ReviewRunner {
         timeoutMs: job.timeoutMs,
         onTimeout: () => void this.proc(this.docker, ["kill", name], { env: this.env(), timeoutMs: 15_000 }),
       });
-      return outcomeOf(r, job.timeoutMs);
+      return outcomeOf(r, job.timeoutMs, this.options.oauthToken!);
     });
   }
 }
@@ -151,8 +153,8 @@ export interface LocalOptions extends RunnerOptions {
 
 /**
  * Runs `claude` as a program of this machine, in the checkout. It gets a clean environment (the Claude token and a
- * temporary home, nothing else) and may only read files; but it is not isolated from the file system of the server. Use
- * the Docker runner for code you do not trust.
+ * temporary home, nothing else) and may only read files
+ * of the checkout. That is a rule of Claude Code, not of the system: use the Docker runner for code you do not trust.
  */
 export class LocalRunner implements ReviewRunner {
   readonly kind = "local" as const;
@@ -184,7 +186,7 @@ export class LocalRunner implements ReviewRunner {
     try {
       return await withPromptFile(job, async (_dir, file) => {
         const r = await this.proc(this.options.bin, claudeArgs(job, file), { cwd: job.workDir, env: this.env(home), timeoutMs: job.timeoutMs });
-        return outcomeOf(r, job.timeoutMs);
+        return outcomeOf(r, job.timeoutMs, this.options.oauthToken!);
       });
     } finally {
       await rm(home, { recursive: true, force: true }).catch(() => undefined);

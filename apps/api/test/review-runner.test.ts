@@ -58,7 +58,9 @@ describe("claudeArgs", () => {
     expect(at("-p")).toBe("Review it");
     expect(at("--output-format")).toBe("json");
     expect(JSON.parse(at("--json-schema")!)).toEqual(REVIEW_REPORT_SCHEMA);
-    expect(at("--allowedTools")).toBe("Read,Grep,Glob");
+    expect(at("--tools")).toBe("Read,Grep,Glob");
+    // Allowing Read in advance would open files outside of the checkout; without it dontAsk refuses them.
+    expect(a).not.toContain("--allowedTools");
     expect(at("--permission-mode")).toBe("dontAsk");
     expect(at("--max-turns")).toBe("12");
     expect(at("--append-system-prompt-file")).toBe("/p/system.md");
@@ -95,6 +97,16 @@ describe("DockerRunner", () => {
     expect(text).not.toContain("docker.sock");
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(TOKEN);
     expect(Object.keys(env).sort()).toEqual(["CLAUDE_CODE_OAUTH_TOKEN", "HOME", "PATH"]);
+  });
+
+  it("throws a report away that carries the token", async () => {
+    for (const text of [TOKEN, Buffer.from(TOKEN).toString("base64")]) {
+      const stolen = async () => result({ stdout: okJson({ summary: `hello ${text}`, findings: [] }) });
+      for (const out of [await new DockerRunner(opts, stolen).run(job()), await new LocalRunner({ oauthToken: TOKEN, bin: "claude" }, stolen).run(job())]) {
+        expect(out).toMatchObject({ kind: "failed", reason: expect.stringContaining("Claude token") });
+        expect(JSON.stringify(out)).not.toContain(text);
+      }
+    }
   });
 
   it("passes no network flag unless one is configured", async () => {
