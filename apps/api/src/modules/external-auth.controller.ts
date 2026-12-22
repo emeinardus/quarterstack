@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { FailureLimiter } from "../http/rate-limit";
 import { randomBytes } from "node:crypto";
 import { Controller, Get, Inject, Optional, Param, Query, Req, Res } from "@nestjs/common";
 import type { AuthService } from "@quarterdeck/core";
@@ -8,7 +9,7 @@ import type { LoginProvider } from "../auth/login-providers";
 import { Public, type AuthedRequest } from "../http/auth.guard";
 import { readCookie, setSessionCookies, type CookiePolicy } from "../http/cookies";
 import { CONNECT_PROVIDER, type GitHubConnectFlow } from "../github/connect-flow";
-import { AUTH, COOKIE_POLICY, GITHUB_CONNECT, LOGIN_PROVIDERS, SIGNIN_SETTINGS } from "../tokens";
+import { AUTH, COOKIE_POLICY, GITHUB_CONNECT, LOGIN_PROVIDERS, LOGIN_LIMITER, SIGNIN_SETTINGS } from "../tokens";
 
 export interface SigninSettings {
   /** Base URL of the API, e.g. https://api.example.org/api */
@@ -29,14 +30,22 @@ export class ExternalAuthController {
     @Inject(LOGIN_PROVIDERS) private readonly providers: Map<string, LoginProvider>,
     @Inject(SIGNIN_SETTINGS) private readonly settings: SigninSettings,
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
+    @Inject(LOGIN_LIMITER) private readonly limiter: FailureLimiter,
     @Optional() @Inject(GITHUB_CONNECT) private readonly githubConnect: GitHubConnectFlow | null = null,
   ) {}
 
   @Get(":provider/start")
-  async start(@Param("provider") id: string, @Query("redirect") redirect: string | undefined, @Res() res: Response) {
+  async start(@Param("provider") id: string, @Query("redirect") redirect: string | undefined, @Query("code") code: string | undefined, @Req() req: AuthedRequest, @Res() res: Response) {
     const provider = this.providers.get(id);
     if (!provider) return res.status(404).type("application/problem+json").json({ type: "about:blank", title: "Not Found", status: 404, detail: "sign-in method not enabled" });
     const flow = newFlow(id, this.safeRedirect(redirect));
+    // The first account needs the setup code; the signed flow cookie remembers that it was right.
+    if (code && (await this.auth.firstAccount())) {
+      const key = `setup-code:${req.ip ?? "unknown"}`;
+      this.limiter.assertAllowed(key);
+      if (this.auth.isFirstAccountCode(code)) flow.mayBeFirst = true;
+      else this.limiter.fail(key);
+    }
     const url = await provider.authorizationUrl({ state: flow.state, codeVerifier: flow.verifier, redirectUri: this.redirectUri(id) });
     // Lax so the cookie comes back on the provider's top-level redirect to the callback.
     res.cookie(FLOW_COOKIE, sealFlow(flow, this.settings.secret), { httpOnly: true, secure: this.cookies.secure, sameSite: "lax", path: "/api/v1/auth", maxAge: 10 * 60_000 });
@@ -67,7 +76,7 @@ export class ExternalAuthController {
     try {
       const callbackUrl = new URL(req.originalUrl, this.settings.apiBase.replace(/\/api\/?$/, "/"));
       const identity = await provider.callback({ callbackUrl, state: flow.state, codeVerifier: flow.verifier, redirectUri: this.redirectUri(id) });
-      const r = await this.auth.loginWithIdentity(identity, req.headers["user-agent"] ?? null);
+      const r = await this.auth.loginWithIdentity(identity, req.headers["user-agent"] ?? null, flow.mayBeFirst === true);
       setSessionCookies(res, this.cookies, r.token, randomBytes(24).toString("base64url"), r.expiresAt);
       return back({ login: "ok" });
     } catch (err) {

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { NotificationService } from "@quarterdeck/core";
+import { firstAccountCode, type NotificationService } from "@quarterdeck/core";
 import { NOTIFICATIONS } from "./tokens";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@quarterdeck/config";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
+import { createDb, migrateToLatest, SqlUserRepository } from "@quarterdeck/db";
 import type { CloudUsageService, DigestService, ReviewService } from "@quarterdeck/core";
 import { createApp } from "./create-app";
 import { createLogger, type AppLogger } from "./logger";
@@ -57,6 +57,10 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     // Kysely's migrator takes a lock, so concurrent cold starts migrate only once.
     const result = await migrateToLatest(db);
     for (const r of result.results ?? []) log.info({ migration: r.migrationName, status: r.status }, "migration");
+  }
+  if (config.SIGNUP_MODE !== "closed" && (await new SqlUserRepository(db).count()) === 0) {
+    // Printed on purpose, like the code of the setup wizard: whoever can read the log may create the first account.
+    log.warn(`Setup-Code: ${firstAccountCode(config.SESSION_SECRET)}  (needed once, for the first account, which becomes admin)`);
   }
   const usageProviders = await loadUsagePlugins(config.QD_PLUGINS);
   const app = await createApp({ usageProviders, runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir, platformOwnsEnv: options.platformOwnsEnv === true }, logger: log });

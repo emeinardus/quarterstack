@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Page, type Project } from "./api";
 import { t } from "./i18n";
-import { offlineUser, queue } from "./offline";
+import { dataOwner, queue } from "./offline";
 
 /** What the phone's share sheet hands over (Web Share Target: ?title=&text=&url=) as one inbox text. */
 export function sharedText(search: string): string {
@@ -50,7 +50,7 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
       } catch (err) {
         // fetch throws a TypeError when the server cannot be reached at all.
         if (!(err instanceof TypeError)) throw err;
-        await queue({ userId: offlineUser(), ...request });
+        await queue({ userId: dataOwner(), ...request });
         later = true;
       }
       setSaved(later ? t("Offline: kept on this device and sent later.", "Offline: auf diesem Gerät gemerkt, wird später gesendet.") : kind === "thought" ? t("Saved to the inbox.", "In der Inbox gespeichert.") : kind === "task" ? t("Task saved.", "Aufgabe gespeichert.") : t("Note saved.", "Notiz gespeichert."));

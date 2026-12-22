@@ -22,6 +22,7 @@ import {
   migrateToLatest,
   SqlGitHubConnectionRepository,
   SqlGitHubDataRepository,
+  SqlAreaRepository,
   SqlProjectRepository,
   SqlTaskRepository,
   SqlTrackedRepoRepository,
@@ -95,7 +96,7 @@ describe.each(dialects)("GitHub pull requests and issues on %s", (_name, url) =>
     const connections = new SqlGitHubConnectionRepository(db);
     const repos = new SqlTrackedRepoRepository(db);
     const projectRepo = new SqlProjectRepository(db);
-    projects = new ProjectService(projectRepo, clock);
+    projects = new ProjectService(projectRepo, clock, new SqlAreaRepository(db));
     tasks = new TaskService(new SqlTaskRepository(db), projectRepo, clock);
     github = new GitHubService(connections, repos, projectRepo, client, crypto, clock);
     data = new GitHubDataService(connections, repos, new SqlGitHubDataRepository(db), client, crypto, clock, tasks);
@@ -195,7 +196,7 @@ describe.each(dialects)("GitHub pull requests and issues on %s", (_name, url) =>
   });
 
   it("applies a webhook for everyone who tracks the repository, and never with older data", async () => {
-    const webhooks = new GitHubWebhookService(new SqlTrackedRepoRepository(db), new SqlGitHubDataRepository(db), clock);
+    const webhooks = new GitHubWebhookService(new SqlTrackedRepoRepository(db), new SqlGitHubDataRepository(db), clock, async (r) => r);
     const bConn = (await github.connect(b, { token: "t2", scopes: "repo" })).id;
     const [mine] = (await github.listRepositories(a)).filter((r) => r.fullName === "ana/site");
     const [theirs] = await github.select(b, bConn as never, ["ana/site"]);
@@ -222,6 +223,44 @@ describe.each(dialects)("GitHub pull requests and issues on %s", (_name, url) =>
     expect((await github.listRepositories(b)).find((r) => r.id === theirs!.id)).toMatchObject({ fullName: "ana/web", private: true });
     await github.unselect(b, theirs!.id);
     expect(await webhooks.apply({ kind: "issue", githubRepoId: githubId, issue: issue(42) })).toBe(1);
+  });
+
+  it("stops telling a person about a private repository they can no longer see", async () => {
+    const webhooks = new GitHubWebhookService(new SqlTrackedRepoRepository(db), new SqlGitHubDataRepository(db), clock, (r) => data.stillVisible(r));
+    const token = (await github.connect(b, { token: "t2", scopes: "repo" })).id;
+    const [secret] = await github.select(b, token as never, ["ana/secret"]);
+    const githubId = secret!.githubId;
+    const original = client.getRepository.bind(client);
+    let visible = true;
+    let asked = 0;
+    client.getRepository = async (t, full) => (asked++, visible ? { ...(await original(t, full)), private: true } : (null as never));
+    const send = (number: number) => webhooks.apply({ kind: "pull_request", githubRepoId: githubId, private: true, pull: pr(number, { updatedAt: now }) });
+    try {
+      // It was public so far; being private now means asking again.
+      expect(await send(1)).toBe(1);
+      expect(asked).toBe(1);
+      expect(await send(2)).toBe(1); // the answer counts for a while
+      expect(asked).toBe(1);
+      visible = false;
+      now = new Date(now.getTime() + 7 * 3600_000);
+      expect(await send(3)).toBe(0);
+      expect(await send(4)).toBe(0);
+      expect(asked).toBe(2);
+      expect((await data.pullRequests(b, { repositoryId: secret!.id })).map((p) => p.number).sort()).toEqual([1, 2]);
+      expect((await github.listRepositories(b)).find((r) => r.id === secret!.id)!.syncError).toMatch(/lost access/);
+      visible = true;
+      client.fail = null;
+      await data.sync(b, secret!.id); // access is back
+      expect(await send(5)).toBe(1);
+      // A refresh that GitHub refuses says the same.
+      client.fail = new GitHubRepoGone("gone");
+      await expect(data.sync(b, secret!.id)).rejects.toThrow(/lost access/);
+      expect(await send(6)).toBe(0);
+    } finally {
+      client.fail = null;
+      client.getRepository = original;
+      await github.disconnect(b, token as never);
+    }
   });
 
   it("deletes the copied data with the repository", async () => {

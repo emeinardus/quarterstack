@@ -39,3 +39,4 @@ export const SETTINGS = Symbol("SETTINGS");
 export const LOGIN_LIMITER = Symbol("LOGIN_LIMITER");
 export const SNIPPETS = Symbol("SNIPPETS");
 export const STANDUP = Symbol("STANDUP");
+export const BACKGROUND = "BACKGROUND";

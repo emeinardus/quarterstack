@@ -39,6 +39,10 @@ export class SqlApiTokenRepository implements ApiTokenRepository {
     await this.db.kysely.updateTable("api_tokens").set({ last_used_at: this.db.ts(at) }).where("id", "=", id).execute();
   }
 
+  async deleteForUser(owner: UserId): Promise<void> {
+    await this.db.kysely.deleteFrom("api_tokens").where("owner_id", "=", owner).execute();
+  }
+
   async delete(owner: UserId, id: ApiTokenId): Promise<void> {
     await this.db.kysely.deleteFrom("api_tokens").where("owner_id", "=", owner).where("id", "=", id).execute();
   }

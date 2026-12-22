@@ -4,7 +4,7 @@ import { ulid, type ProjectId, type UserId } from "../domain/ids";
 import { PROJECT_STATUSES, type Project, type ProjectStatus } from "../domain/project";
 import { invalid, notFound } from "../errors";
 import type { Clock } from "../ports/infrastructure";
-import type { Page, ProjectFilter, ProjectRepository } from "../ports/repositories";
+import type { AreaRepository, Page, ProjectFilter, ProjectRepository } from "../ports/repositories";
 import { MAX_INDEXED_BODY, type SearchIndex } from "../ports/search";
 
 export interface ProjectInput {
@@ -22,11 +22,13 @@ export class ProjectService {
   constructor(
     private readonly projects: ProjectRepository,
     private readonly clock: Clock,
+    private readonly areas: Pick<AreaRepository, "findById">,
     private readonly index?: SearchIndex,
   ) {}
 
   async create(owner: UserId, input: ProjectInput): Promise<Project> {
     validate(input, true);
+    await this.checkArea(owner, input.areaId);
     const now = this.clock.now();
     const project: Project = {
       id: ulid(now.getTime()) as ProjectId,
@@ -48,6 +50,7 @@ export class ProjectService {
   async update(owner: UserId, id: ProjectId, input: Partial<ProjectInput>): Promise<Project> {
     const existing = await this.get(owner, id);
     validate(input, false);
+    await this.checkArea(owner, input.areaId);
     const updated: Project = {
       ...existing,
       ...(input.name !== undefined && { name: input.name.trim() }),
@@ -82,6 +85,10 @@ export class ProjectService {
 
   archive(owner: UserId, id: ProjectId): Promise<Project> {
     return this.update(owner, id, { status: "archived" });
+  }
+
+  private async checkArea(owner: UserId, id: AreaId | null | undefined) {
+    if (id && !(await this.areas.findById(owner, id))) throw invalid("areaId", "that area does not exist");
   }
 
   private reindex(p: Project) {

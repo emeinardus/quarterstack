@@ -9,6 +9,8 @@ export interface FlowState {
   redirect: string;
   /** Set when a signed-in person starts an action that returns through a provider (e.g. connecting GitHub). */
   userId?: string;
+  /** The setup code was right: this sign-in may create the first account. */
+  mayBeFirst?: true;
   exp: number;
 }
 

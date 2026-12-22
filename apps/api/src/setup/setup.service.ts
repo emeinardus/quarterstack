@@ -2,7 +2,8 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync, copyFileSync } from "node:fs";
 import { HttpException } from "@nestjs/common";
-import { configSchema, generateInstanceSecrets, generateSetupCode, generateVapidKeys, updateEnvFile } from "@quarterdeck/config";
+import { firstAccountCode } from "@quarterdeck/core";
+import { configSchema, generateInstanceSecrets, generateSetupCode, generateVapidKeys, loadConfig, updateEnvFile } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
 
 const MAX_ATTEMPTS = 5;
@@ -74,8 +75,8 @@ export class SetupService {
     }
   }
 
-  /** Validates the full configuration, writes quarterdeck.env atomically and returns the keys written (never values). */
-  complete(input: SetupInput): { written: string[] } {
+  /** Validates the full configuration, writes quarterdeck.env atomically and returns the keys written (never values), and the code for the first account. */
+  complete(input: SetupInput): { written: string[]; firstAccountCode: string | null } {
     const values: Record<string, string> = {
       QD_PUBLIC_URL: input.publicUrl,
       DATABASE_URL: input.databaseUrl,
@@ -129,7 +130,9 @@ export class SetupService {
     renameSync(tmp, this.envFile);
     this.completed = true;
     this.tokens.clear();
-    return { written: Object.keys(values) };
+    // Read back: a value from the environment wins over the file.
+    const loaded = loadConfig({ envFile: this.envFile });
+    return { written: Object.keys(values), firstAccountCode: loaded.status === "ok" ? firstAccountCode(loaded.config.SESSION_SECRET) : null };
   }
 }
 

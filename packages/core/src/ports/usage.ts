@@ -25,6 +25,8 @@ export interface UsageProviderField {
   /** Show a multi-line text box (for lists). */
   multiline?: boolean;
   help?: string;
+  /** Decides where the stored secrets are sent (a host name, say). Changing it asks for the secrets again; addresses (http…) always do. */
+  destination?: boolean;
 }
 
 export interface UsageReport {

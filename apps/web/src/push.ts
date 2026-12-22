@@ -65,3 +65,12 @@ export async function subscribeThisBrowser(publicKey: string): Promise<{ endpoin
   if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error(t("The browser delivered incomplete push data.", "Der Browser hat unvollständige Push-Daten geliefert."));
   return { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: deviceLabel(navigator.userAgent) };
 }
+
+/** Ends this browser's subscription. The push service then reports it as gone, and the server removes it. */
+export async function dropSubscription(): Promise<void> {
+  try {
+    await (await currentSubscription())?.unsubscribe();
+  } catch {
+    // no push in this browser
+  }
+}

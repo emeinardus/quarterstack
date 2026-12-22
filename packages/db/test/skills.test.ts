@@ -1,7 +1,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ProjectService, SkillService, ulid, type SkillFile, type User, type UserId } from "@quarterdeck/core";
-import { createDb, migrateToLatest, SqlProjectRepository, SqlSearchIndex, SqlSkillRepository, SqlUserRepository, type Db } from "../src";
+import { createDb, migrateToLatest, SqlProjectRepository, SqlSearchIndex, SqlSkillRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];
 if (process.env.TEST_POSTGRES_URL) dialects.push(["postgres", process.env.TEST_POSTGRES_URL]);
@@ -31,7 +31,7 @@ describe.each(dialects)("skills on %s", (_n, url) => {
     a = await user("ana");
     b = await user("bo");
     const projectRepo = new SqlProjectRepository(db);
-    projects = new ProjectService(projectRepo, clock);
+    projects = new ProjectService(projectRepo, clock, new SqlAreaRepository(db));
     svc = new SkillService(new SqlSkillRepository(db), projectRepo, clock, new SqlSearchIndex(db));
   });
   afterAll(async () => db.close());

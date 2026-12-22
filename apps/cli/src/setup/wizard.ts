@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { generateInstanceSecrets, generateVapidKeys, maskValue } from "@quarterdeck/config";
+import { firstAccountCode } from "@quarterdeck/core";
 import { DATABASES, TARGETS } from "./registry";
 import { SetupAbort, type BackendTarget, type DatabaseOption, type SetupContext } from "./types";
 
@@ -140,5 +141,6 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
   if (!(await prompt.confirm("\nApply this configuration?", true))) throw new SetupAbort("Nothing was changed.");
   const lines = await prepared.apply(values, ctx);
   for (const l of lines) prompt.out(l);
+  prompt.out(`\nThe first account becomes admin and needs this Setup-Code: ${firstAccountCode(values.SESSION_SECRET!)}`);
   return { target, database, values, lines };
 }

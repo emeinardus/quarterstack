@@ -108,6 +108,8 @@ export class GitHubService {
         syncedAt: null,
         syncError: null,
         webhookAt: null,
+        accessOk: true,
+        accessCheckedAt: now,
         createdAt: now,
       };
       await this.repos.save(repo);

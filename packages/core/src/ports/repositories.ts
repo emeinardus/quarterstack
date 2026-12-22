@@ -35,6 +35,8 @@ export interface UserRepository {
   count(): Promise<number>;
   countAdmins(): Promise<number>;
   save(user: User): Promise<void>;
+  /** Saves the account only if there is none yet, also when two requests arrive at once. False: there is one. */
+  saveFirst(user: User): Promise<boolean>;
   /** Removes the account and everything that belongs to it. */
   delete(id: UserId): Promise<void>;
 }
@@ -44,6 +46,8 @@ export interface SessionRepository {
   findByTokenHash(tokenHash: string): Promise<Session | null>;
   listForUser(userId: UserId): Promise<Session[]>;
   delete(userId: UserId, id: SessionId): Promise<void>;
+  /** Notes that the person just proved who they are. */
+  confirm(userId: UserId, id: SessionId, at: Date): Promise<void>;
   deleteByTokenHash(tokenHash: string): Promise<void>;
   /** Ends all sessions of a person, optionally except one. */
   deleteForUser(userId: UserId, exceptId?: SessionId): Promise<void>;
@@ -62,6 +66,7 @@ export interface IdentityRepository {
   find(provider: string, subject: string): Promise<LinkedIdentity | null>;
   listForUser(userId: UserId): Promise<LinkedIdentity[]>;
   save(identity: LinkedIdentity): Promise<void>;
+  deleteForUser(userId: UserId): Promise<void>;
 }
 
 export interface AreaRepository {
@@ -274,6 +279,7 @@ export interface ApiTokenRepository {
   listForUser(owner: UserId): Promise<ApiToken[]>;
   touch(id: ApiTokenId, at: Date): Promise<void>;
   delete(owner: UserId, id: ApiTokenId): Promise<void>;
+  deleteForUser(owner: UserId): Promise<void>;
 }
 
 export interface CloudAccountRepository {

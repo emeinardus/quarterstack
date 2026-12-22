@@ -12,6 +12,7 @@ export interface UsersTable {
   password_hash: string;
   timezone: string;
   language: string | null;
+  email_verified_at: Timestamp | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -48,6 +49,7 @@ export interface SessionsTable {
   token_hash: string;
   user_agent: string | null;
   expires_at: Timestamp;
+  confirmed_at: Timestamp | null;
   created_at: Timestamp;
 }
 
@@ -189,6 +191,8 @@ export interface GitHubRepositoriesTable {
   synced_at: Timestamp | null;
   sync_error: string | null;
   webhook_at: Timestamp | null;
+  access_ok: number;
+  access_checked_at: Timestamp | null;
   created_at: Timestamp;
 }
 

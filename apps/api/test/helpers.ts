@@ -2,7 +2,8 @@ import request from "supertest";
 import type { INestApplication } from "@nestjs/common";
 import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { PasswordHasher } from "@quarterdeck/core";
+import { firstAccountCode, type PasswordHasher } from "@quarterdeck/core";
+import { SIGNIN_SETTINGS } from "../src/tokens";
 import { createApp, type AppDeps } from "../src/create-app";
 import { createLogger } from "../src/logger";
 
@@ -15,8 +16,11 @@ export async function readyApp(signup: "first-user" | "open" | "closed" = "first
   const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, NOTIFICATION_LANGUAGE: "de", ...generateInstanceSecrets(), ...extra.config });
   const app = await createApp({ runtime: { mode: "ready", config, db, envFile: extra.envFile ?? "none", webDir: extra.webDir ?? null, platformOwnsEnv: extra.platformOwnsEnv }, logger: createLogger("silent" as "info"), hasher: fakeHasher, ...extra.deps });
   await app.init();
-  return { app, db };
+  return { app, db, setupCode: firstAccountCode(config.SESSION_SECRET) };
 }
+
+/** The setup code of an app, however a test built it. */
+export const setupCodeOf = (app: INestApplication) => firstAccountCode(app.get<{ secret: string }>(SIGNIN_SETTINGS, { strict: false }).secret);
 
 /** Minimal cookie jar so requests behave like a browser. */
 export function agent(app: INestApplication) {
@@ -25,7 +29,7 @@ export function agent(app: INestApplication) {
   return {
     a,
     async register(email: string, password = "correct horse battery") {
-      const r = await a.post("/api/v1/auth/register").send({ email, name: "Test", password });
+      const r = await a.post("/api/v1/auth/register").send({ email, name: "Test", password, setupCode: setupCodeOf(app) });
       csrf = r.body.csrfToken ?? csrf;
       return r;
     },

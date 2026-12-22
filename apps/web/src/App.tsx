@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { flush, forget, setOfflineUser, type Queued } from "./offline";
+import { flush, forget, isPersonChange, pendingSignOut, setPendingSignOut, type Queued } from "./offline";
+import { Confirm } from "./Confirm";
+import { currentSubscription, dropSubscription, endpointFingerprint, type PushInfo } from "./push";
 import { Snippets } from "./Snippets";
 import { Standup } from "./Standup";
 import { useEffect, useState } from "react";
@@ -37,6 +39,10 @@ export function App() {
       const c = await loadRuntimeConfig();
       setConfig(c);
       if (!c.setupMode) {
+        if (pendingSignOut()) {
+          await api(c.apiUrl, "/v1/auth/logout", { method: "POST" });
+          setPendingSignOut(false);
+        }
         const s = await api<AuthStatus>(c.apiUrl, "/v1/auth/status");
         setCsrfToken(s.csrfToken);
         setStatus(s);
@@ -59,12 +65,14 @@ export function App() {
   // Back online: fetch a fresh CSRF token, then send what was captured meanwhile.
   useEffect(() => {
     if (!apiUrl || !userId) return;
-    setOfflineUser(userId);
     const sync = async () => {
       setOnline(navigator.onLine);
       if (!navigator.onLine) return;
       try {
-        setCsrfToken((await api<AuthStatus>(apiUrl, "/v1/auth/status")).csrfToken);
+        const now = await api<AuthStatus>(apiUrl, "/v1/auth/status");
+        // Signed out or somebody else by now: these captures are not theirs.
+        if (now.user?.id !== userId) return setStatus(now);
+        setCsrfToken(now.csrfToken);
       } catch {
         return;
       }
@@ -73,9 +81,12 @@ export function App() {
     void sync();
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
+    const otherTab = (e: StorageEvent) => isPersonChange(e) && location.reload();
+    window.addEventListener("storage", otherTab);
     return () => {
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
+      window.removeEventListener("storage", otherTab);
     };
   }, [apiUrl, userId]);
   const signedIn = !!status?.user;
@@ -107,11 +118,17 @@ export function App() {
     // Fetched again for what belongs to the account, such as the saved language.
     api<AuthStatus>(config.apiUrl, "/v1/auth/status").then((s) => { setCsrfToken(s.csrfToken); setStatus(s); }, () => undefined);
   };
-  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} methods={status.methods} passwordReset={status.passwordReset ?? null} onSignedIn={signedInNow} />;
+  if (!status.user) return <Auth apiUrl={config.apiUrl} signupOpen={status.signupOpen} firstAccount={status.firstAccount} methods={status.methods} passwordReset={status.passwordReset ?? null} onSignedIn={signedInNow} />;
 
   const logout = async () => {
-    await api(config.apiUrl, "/v1/auth/logout", { method: "POST" });
-    await forget();
+    await removePush(config.apiUrl);
+    try {
+      await api(config.apiUrl, "/v1/auth/logout", { method: "POST" });
+    } catch {
+      setPendingSignOut(true); // no network: done with the next start of the app
+    } finally {
+      await forget();
+    }
     setCsrfToken(null);
     setStatus({ ...status, signedIn: false, user: null });
   };
@@ -120,8 +137,24 @@ export function App() {
     <Shell apiUrl={config.apiUrl} user={status.user} onLogout={logout} unread={unread}>
       {!online && <div className="chip" role="status">{t("Offline: showing what was loaded last.", "Offline: angezeigt wird der zuletzt geladene Stand.")}</div>}
       <Page path={location.pathname} apiUrl={config.apiUrl} />
+      <Confirm apiUrl={config.apiUrl} />
     </Shell>
   );
+}
+
+/** On sign-out this device stops getting the person's push messages. Never stands in the way of signing out. */
+async function removePush(apiUrl: string) {
+  try {
+    const mine = await currentSubscription();
+    if (!mine) return;
+    const print = await endpointFingerprint(mine.endpoint);
+    await dropSubscription();
+    const info = await api<PushInfo>(apiUrl, "/v1/notifications/push");
+    const entry = info.enabled ? info.subscriptions.find((s) => s.fingerprint === print) : undefined;
+    if (entry) await api(apiUrl, `/v1/notifications/push/subscriptions/${encodeURIComponent(entry.id)}`, { method: "DELETE" });
+  } catch {
+    // no push here, or no network: the subscription itself is gone, the server notices with the next message
+  }
 }
 
 /** False keeps the entry. What the server will never accept (its project is gone, say) goes to the inbox instead. */

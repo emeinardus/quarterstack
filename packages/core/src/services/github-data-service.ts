@@ -12,6 +12,11 @@ import type { TaskService } from "./task-service";
 export const SYNC_MAX_PAGES = 5;
 /** Items changed shortly before the last sync are fetched again, so nothing slips through a clock difference. */
 const OVERLAP_MS = 5 * 60_000;
+/** How long an answer of GitHub about access to a private repository counts for webhooks. */
+const ACCESS_MS = 6 * 3600_000;
+const LOST = "the repository no longer exists or this account lost access to it";
+
+class LostAccess extends DomainError {}
 
 export interface SyncResult {
   repositoryId: TrackedRepoId;
@@ -56,12 +61,34 @@ export class GitHubDataService {
       const issues = await this.fetch(() => this.client.listIssues(token, repo.fullName, options));
       await this.data.upsertPullRequests(repo.id, pulls.items);
       await this.data.upsertIssues(repo.id, issues.items);
-      await this.repos.save({ ...repo, syncedAt: startedAt, syncError: null });
+      await this.repos.save({ ...repo, syncedAt: startedAt, syncError: null, accessOk: true, accessCheckedAt: startedAt });
       return { repositoryId: repo.id, fullName: repo.fullName, pullRequests: pulls.items.length, issues: issues.items.length, truncated: pulls.truncated || issues.truncated, syncedAt: startedAt };
     } catch (err) {
       const message = errorMessage(err);
-      await this.repos.save({ ...repo, syncError: message });
+      await this.repos.save({ ...repo, syncError: message, ...(err instanceof LostAccess && { accessOk: false, accessCheckedAt: startedAt }) });
       throw err instanceof DomainError ? err : new DomainError("upstream", message);
+    }
+  }
+
+  /**
+   * Webhooks belong to a repository, not to a person: before one tells somebody about a private repository, GitHub is
+   * asked now and then whether that person can still see it. Returns the repository as it is stored now, or null when they
+   * cannot, or when nobody could tell.
+   */
+  async stillVisible(repo: TrackedRepo): Promise<TrackedRepo | null> {
+    if (!repo.private) return repo;
+    const now = this.clock.now();
+    if (repo.accessCheckedAt && now.getTime() - repo.accessCheckedAt.getTime() < ACCESS_MS) return repo.accessOk === false ? null : repo;
+    try {
+      const connection = await this.connections.findById(repo.ownerId, repo.connectionId);
+      if (!connection) return null;
+      const remote = await this.access.call(() => this.client.getRepository(this.access.token(connection), repo.fullName));
+      const ok = remote?.id === repo.githubId;
+      const next: TrackedRepo = { ...repo, accessOk: ok, accessCheckedAt: now, ...(!ok && { syncError: LOST }) };
+      await this.repos.save(next);
+      return ok ? next : null;
+    } catch {
+      return null; // the next refresh brings what was missed
     }
   }
 
@@ -99,7 +126,7 @@ export class GitHubDataService {
       try {
         return await fn();
       } catch (err) {
-        if (err instanceof GitHubRepoGone) throw new DomainError("conflict", "the repository no longer exists or this account lost access to it");
+        if (err instanceof GitHubRepoGone) throw new LostAccess("conflict", LOST);
         throw err;
       }
     });

@@ -3,12 +3,13 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req, Res 
 import { renderNotificationMail, RESET_MINUTES, type AccountService, type Mailer } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
-import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";
+import { currentUser, Public, SessionOnly, type AuthedRequest } from "../http/auth.guard";
 import { clearSessionCookies, type CookiePolicy } from "../http/cookies";
 import type { FailureLimiter } from "../http/rate-limit";
 import { parse } from "../http/validate";
 import type { AppLogger } from "../logger";
-import { ACCOUNT, ACCOUNT_MAIL, COOKIE_POLICY, LOGGER, LOGIN_LIMITER } from "../tokens";
+import type { Background } from "../http/background";
+import { ACCOUNT, ACCOUNT_MAIL, BACKGROUND, COOKIE_POLICY, LOGGER, LOGIN_LIMITER } from "../tokens";
 
 export interface AccountMail {
   mailer: Mailer;
@@ -26,6 +27,7 @@ const Change = z.object({
   currentPassword: z.string().max(1000).optional(),
 });
 const Password = z.object({ currentPassword: z.string().max(1000), password: z.string().max(1000) });
+const Confirm = z.object({ password: z.string().max(1000) });
 const Forgot = z.object({ email: z.string().max(320) });
 const Reset = z.object({ token: z.string().max(200), password: z.string().max(1000) });
 const Remove = z.object({ email: z.string().max(320), password: z.string().max(1000).optional() });
@@ -38,42 +40,63 @@ export class AccountController {
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
     @Inject(LOGIN_LIMITER) private readonly limiter: FailureLimiter,
     @Inject(LOGGER) private readonly log: AppLogger,
+    @Inject(BACKGROUND) private readonly background: Background,
   ) {}
 
-  @Get("me")
-  me(@Req() req: AuthedRequest) {
-    return this.accounts.profile(currentUser(req).id);
-  }
-
-  @Patch("me")
-  update(@Req() req: AuthedRequest, @Body() body: unknown) {
-    return this.accounts.update(currentUser(req).id, parse(Change, body));
-  }
-
-  @Post("me/password")
-  @HttpCode(204)
-  async password(@Req() req: AuthedRequest, @Body() body: unknown) {
-    const input = parse(Password, body);
-    const user = currentUser(req);
-    const key = `password:${user.id}`;
+  /** Every place that takes the password of a signed-in person counts wrong ones together, so a stolen session cannot guess it. */
+  private async withPassword<T>(req: AuthedRequest, action: () => Promise<T>): Promise<T> {
+    const key = `password:${currentUser(req).id}`;
     this.limiter.assertAllowed(key);
     try {
-      await this.accounts.changePassword(user.id, input.currentPassword, input.password, req.qd?.session?.id);
+      const result = await action();
       this.limiter.reset(key);
+      return result;
     } catch (e) {
       this.limiter.fail(key);
       throw e;
     }
   }
 
+  @Get("me")
+  me(@Req() req: AuthedRequest) {
+    return this.accounts.profile(currentUser(req).id);
+  }
+
+  @SessionOnly()
+  @Patch("me")
+  update(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const change = parse(Change, body);
+    const run = () => this.accounts.update(currentUser(req).id, change);
+    return change.currentPassword === undefined ? run() : this.withPassword(req, run);
+  }
+
+  /** The password again. Settings and new access tokens ask for this when the sign-in is a while ago. */
+  @SessionOnly()
+  @Post("me/confirm")
+  @HttpCode(204)
+  async confirmIdentity(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const { password } = parse(Confirm, body);
+    await this.withPassword(req, () => this.accounts.confirm(currentUser(req).id, req.qd!.session!.id, password));
+  }
+
+  @SessionOnly()
+  @Post("me/password")
+  @HttpCode(204)
+  async password(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const input = parse(Password, body);
+    await this.withPassword(req, () => this.accounts.changePassword(currentUser(req).id, input.currentPassword, input.password, req.qd?.session?.id));
+  }
+
+  @SessionOnly()
   @Delete("me")
   @HttpCode(204)
   async remove(@Req() req: AuthedRequest, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
-    await this.accounts.delete(currentUser(req).id, parse(Remove, body));
+    const input = parse(Remove, body);
+    await this.withPassword(req, () => this.accounts.delete(currentUser(req).id, input));
     clearSessionCookies(res, this.cookies);
   }
 
-  /** Always answers 202, whether the address has an account or not. */
+  /** Always answers 202 in the same time, whether the address has an account or not. */
   @Public()
   @Post("auth/password-reset")
   @HttpCode(202)
@@ -83,6 +106,11 @@ export class AccountController {
     this.limiter.assertAllowed(address);
     this.limiter.fail(address);
     if (!this.mail.sends) return {};
+    await this.background(() => this.sendReset(email));
+    return {};
+  }
+
+  private async sendReset(email: string): Promise<void> {
     const found = await this.accounts.createReset(email);
     if (found) {
       const language = found.user.language ?? this.mail.language;
@@ -101,7 +129,6 @@ export class AccountController {
       // A broken mail server must not reveal which addresses exist.
       await this.mail.mailer.send(message).catch((e) => this.log.warn({ err: e instanceof Error ? e.message : String(e) }, "password reset mail failed"));
     }
-    return {};
   }
 
   @Public()

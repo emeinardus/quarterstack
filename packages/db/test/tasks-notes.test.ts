@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { NoteService, ProjectService, SearchService, TaskService, searchTerms, snippet, ulid, type User, type UserId } from "@quarterdeck/core";
-import { createDb, migrateToLatest, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlTaskRepository, SqlUserRepository, type Db } from "../src";
+import { createDb, migrateToLatest, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlTaskRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];
 if (process.env.TEST_POSTGRES_URL) dialects.push(["postgres", process.env.TEST_POSTGRES_URL]);
@@ -45,7 +45,7 @@ describe.each(dialects)("tasks, notes and search on %s", (_name, url) => {
     b = await user();
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
-    projects = new ProjectService(projectRepo, clock, index);
+    projects = new ProjectService(projectRepo, clock, new SqlAreaRepository(db), index);
     tasks = new TaskService(new SqlTaskRepository(db), projectRepo, clock, index);
     notes = new NoteService(new SqlNoteRepository(db), projectRepo, clock, index);
     search = new SearchService(index);

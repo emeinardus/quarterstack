@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sql } from "kysely";
 import { ProjectService, ulid, type User, type UserId } from "@quarterdeck/core";
-import { createDb, migrateToLatest, migrationStatus, sqlitePath, SqlProjectRepository, SqlUserRepository, type Db } from "../src";
+import { createDb, migrateToLatest, migrationStatus, sqlitePath, SqlProjectRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 // Every dialect runs the same suite. PostgreSQL runs when TEST_POSTGRES_URL is set (CI service container).
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];
@@ -34,13 +35,37 @@ describe.each(dialects)("repositories on %s", (_name, url) => {
 
   afterAll(async () => db.close());
 
+  it("creates the first account once, also with several connections at the same time", async () => {
+    // A database of its own: the shared one has accounts already.
+    const name = `qdfirst_${ulid().toLowerCase()}`;
+    let fresh = url;
+    if (db.dialect === "postgres") {
+      await sql`create database ${sql.id(name)}`.execute(db.kysely);
+      const u = new URL(url);
+      u.pathname = `/${name}`;
+      fresh = u.toString();
+    }
+    const own = createDb(fresh);
+    try {
+      await migrateToLatest(own);
+      const users = new SqlUserRepository(own);
+      const now = new Date();
+      const mk = (n: number): User => ({ id: ulid() as UserId, email: `first-${n}@example.org`, name: "F", role: "admin", passwordHash: "x", timezone: "UTC", emailVerifiedAt: now, createdAt: now, updatedAt: now });
+      expect((await Promise.all([1, 2, 3, 4, 5].map((n) => users.saveFirst(mk(n))))).filter(Boolean)).toHaveLength(1);
+      expect(await users.count()).toBe(1);
+    } finally {
+      await own.close();
+      if (db.dialect === "postgres") await sql`drop database ${sql.id(name)}`.execute(db.kysely);
+    }
+  });
+
   it("records the applied migration", async () => {
     const status = await migrationStatus(db);
     expect(status[0]?.executedAt).toBeInstanceOf(Date);
   });
 
   it("creates, updates and pages projects per owner", async () => {
-    const service = new ProjectService(new SqlProjectRepository(db), { now: () => new Date() });
+    const service = new ProjectService(new SqlProjectRepository(db), { now: () => new Date() }, new SqlAreaRepository(db));
     const created = [];
     for (let i = 0; i < 3; i++) created.push(await service.create(owner, { name: `Project ${i}`, startDate: "2026-12-01" }));
     await service.create(other, { name: "Not mine" });
@@ -62,7 +87,7 @@ describe.each(dialects)("repositories on %s", (_name, url) => {
   });
 
   it("rejects invalid input", async () => {
-    const service = new ProjectService(new SqlProjectRepository(db), { now: () => new Date() });
+    const service = new ProjectService(new SqlProjectRepository(db), { now: () => new Date() }, new SqlAreaRepository(db));
     await expect(service.create(owner, { name: " " })).rejects.toThrow("name is required");
     await expect(service.create(owner, { name: "x", startDate: "2026-12-10", targetDate: "2026-12-01" })).rejects.toThrow("target date");
   });

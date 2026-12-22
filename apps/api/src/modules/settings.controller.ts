@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Get, HttpCode, Inject, Post, Put, Req } from "@nestjs/common";
 import { z } from "zod";
-import { currentUser, type AuthedRequest } from "../http/auth.guard";
+import { currentUser, RecentConfirmation, SessionOnly, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
 import type { ConnectionResult, ConnectionTarget } from "../settings/connection-test";
 import type { SettingsService } from "../settings/settings.service";
@@ -15,6 +15,7 @@ const Change = z.object({
 });
 
 /** The instance configuration for admins, in a browser session only (access tokens are refused). */
+@SessionOnly()
 @Controller("api/v1/settings")
 export class SettingsController {
   constructor(
@@ -28,6 +29,7 @@ export class SettingsController {
     return this.settings.overview(currentUser(req));
   }
 
+  @RecentConfirmation()
   @Put()
   async change(@Req() req: AuthedRequest, @Body() body: unknown) {
     const result = await this.settings.change(currentUser(req), parse(Change, body));
@@ -35,6 +37,7 @@ export class SettingsController {
   }
 
   /** Admins only, like everything here. */
+  @RecentConfirmation()
   @Post("test")
   @HttpCode(200)
   async test(@Req() req: AuthedRequest, @Body() body: unknown) {
@@ -43,6 +46,7 @@ export class SettingsController {
   }
 
   /** Ends the process after the response; the process manager (Docker, systemd) starts it again with the new file. */
+  @RecentConfirmation()
   @Post("restart")
   @HttpCode(202)
   restart(@Req() req: AuthedRequest) {

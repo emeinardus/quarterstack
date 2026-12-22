@@ -4,14 +4,18 @@ import { api, ApiError, setCsrfToken, type User } from "./api";
 import { t } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 
+/** Where the wizard leaves the code for the page that creates the first account. */
+export const FIRST_CODE = "qd.first-code";
+
 /** Sign-in and, while the instance allows it, sign-up. */
-export function Auth({ apiUrl, signupOpen, methods, passwordReset, onSignedIn }: { apiUrl: string; signupOpen: boolean; methods: { id: string; label: string }[]; passwordReset: "email" | "operator" | null; onSignedIn: (u: User) => void }) {
+export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset, onSignedIn }: { apiUrl: string; signupOpen: boolean; firstAccount: boolean; methods: { id: string; label: string }[]; passwordReset: "email" | "operator" | null; onSignedIn: (u: User) => void }) {
   const local = methods.some((m) => m.id === "local");
   const external = methods.filter((m) => m.id !== "local");
   const [mode, setMode] = useState<"login" | "register" | "forgot">(signupOpen && local ? "register" : "login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [setupCode, setSetupCode] = useState(() => sessionStorage.getItem(FIRST_CODE) ?? "");
   const [busy, setBusy] = useState(false);
   // An external provider sends people back with ?login_error=… on failure.
   const [error, setError] = useState<string | null>(new URLSearchParams(location.search).get("login_error"));
@@ -62,9 +66,10 @@ export function Auth({ apiUrl, signupOpen, methods, passwordReset, onSignedIn }:
     setError(null);
     try {
       const path = mode === "login" ? "/v1/auth/login" : "/v1/auth/register";
-      const json = mode === "login" ? { email, password } : { email, password, name, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+      const json = mode === "login" ? { email, password } : { email, password, name, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(firstAccount && { setupCode }) };
       const r = await api<{ user: User; csrfToken: string }>(apiUrl, path, { method: "POST", json });
       setCsrfToken(r.csrfToken);
+      sessionStorage.removeItem(FIRST_CODE);
       onSignedIn(r.user);
     } catch (err) {
       setError(err instanceof ApiError ? (err.detail ?? err.title) : String(err));
@@ -78,8 +83,15 @@ export function Auth({ apiUrl, signupOpen, methods, passwordReset, onSignedIn }:
       <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
       <LanguageSwitch />
       <h1>{mode === "login" ? t("Sign in", "Anmelden") : t("Create account", "Konto anlegen")}</h1>
+      {firstAccount && (
+        <div className="field">
+          <label htmlFor="sc">Setup-Code</label>
+          <input id="sc" className="mono" autoComplete="one-time-code" value={setupCode} onChange={(e) => setSetupCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" />
+          <span className="small muted">{t("The first account becomes admin. The code is in the server’s log, or run: qd user first-code", "Das erste Konto wird Admin. Der Code steht im Log des Servers, oder: qd user first-code")}</span>
+        </div>
+      )}
       {external.map((m) => (
-        <a key={m.id} className="btn" href={`${apiUrl}/v1/auth/${m.id}/start?redirect=${encodeURIComponent(location.origin + location.pathname)}`}>{t("Continue with", "Weiter mit")} {m.label}</a>
+        <a key={m.id} className="btn" href={`${apiUrl}/v1/auth/${m.id}/start?redirect=${encodeURIComponent(location.origin + location.pathname)}${firstAccount && setupCode ? `&code=${encodeURIComponent(setupCode)}` : ""}`}>{t("Continue with", "Weiter mit")} {m.label}</a>
       ))}
       {local && external.length > 0 && <div className="small muted" style={{ textAlign: "center" }}>{t("or", "oder")}</div>}
       {local && signupOpen && (

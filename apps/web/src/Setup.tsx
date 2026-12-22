@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import { t } from "./i18n";
+import { FIRST_CODE } from "./Auth";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub", t("Sign-in", "Anmeldung"), t("E-mail and reviews", "E-Mail und Reviews"), t("Check and save", "Prüfen und speichern")];
@@ -60,7 +61,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
 
   const complete = () =>
     run(async () => {
-      await api(apiUrl, "/v1/setup/complete", {
+      const saved = await api<{ firstAccountCode: string | null }>(apiUrl, "/v1/setup/complete", {
         method: "POST",
         headers,
         json: {
@@ -73,6 +74,8 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           auth: { methods, ...(methods.includes("oidc") && { oidc: { ...oidc, displayName: oidc.displayName || undefined } }) },
         },
       });
+      // The next page creates the first account and needs this code; this tab already proved that it may.
+      if (saved.firstAccountCode) sessionStorage.setItem(FIRST_CODE, saved.firstAccountCode);
       setDone(true);
       // The server restarts in normal mode; reload once it answers again.
       const poll = setInterval(async () => {

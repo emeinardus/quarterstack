@@ -5,8 +5,8 @@ import { CONFIG_DOCS, GROUP_TITLES, loadConfig, parseEnvFile, SECRET_KEYS, updat
 import { DomainError, ulid, type PublicUser } from "@quarterdeck/core";
 import type { Db } from "@quarterdeck/db";
 
-/** Keys that are never changed from the browser: losing them locks people out or makes stored tokens unreadable. */
-export const LOCKED_KEYS = new Set(["DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY", "ENCRYPTION_KEY_PREVIOUS"]);
+/** Keys that are never changed from the browser: losing them locks people out or makes stored tokens unreadable, or they name code the server runs. */
+export const LOCKED_KEYS = new Set(["QD_PLUGINS", "REVIEW_CLAUDE_BIN", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY", "ENCRYPTION_KEY_PREVIOUS"]);
 
 export type SettingState = "editable" | "locked" | "platform" | "planned";
 

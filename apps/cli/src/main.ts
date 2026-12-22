@@ -4,7 +4,7 @@ import { conformanceCommand } from "./conformance/command";
 import { demoCommand } from "./demo";
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
 import type { Fetch } from "./setup/types";
-import { configCheck, configInit, dbExport, dbImport, dbMigrate, keysRotate, setupInteractive, userResetLink, vapid, type Io } from "./commands";
+import { configCheck, configInit, dbExport, dbImport, dbMigrate, keysRotate, setupInteractive, userFirstCode, userResetLink, vapid, type Io } from "./commands";
 
 const HELP = `qd – Quarterdeck command line
 
@@ -16,6 +16,7 @@ Usage:
   qd db export [--out <file>] Write all data to a file (backup, move to another database)
   qd db import <file>         Load such a file into an empty database
   qd user reset-link <email>  One-time link to set a new password (recovery without mail)
+  qd user first-code          The setup code the first account needs
   qd keys rotate              Re-encrypt stored tokens after changing ENCRYPTION_KEY
   qd conformance <url> --email <e> [--password-env <NAME>]  Check a backend against the API contract
   qd vapid                    Print a new key pair for web push
@@ -47,6 +48,7 @@ async function run(argv: string[]): Promise<number> {
   if (cmd === "vapid") return vapid(io);
   if (cmd === "keys" && sub === "rotate") return keysRotate(io);
   if (cmd === "user" && sub === "reset-link") return rest[0] ? userResetLink(io, rest[0]) : (io.err("Usage: qd user reset-link <email>"), 1);
+  if (cmd === "user" && sub === "first-code") return userFirstCode(io);
   const deps: SkillsDeps = { fetch: globalThis.fetch as unknown as Fetch, env: process.env, credentialsFile: defaultCredentialsFile(process.env) };
   if (cmd === "login") return login(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   if (cmd === "logout") return logout(io, deps);

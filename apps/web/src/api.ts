@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { lang, locale, t } from "./i18n";
-import { forget, keepable, recall, remember } from "./offline";
+import { dataOwner, forget, keepable, recall, remember, signedInAs } from "./offline";
+import { dropSubscription } from "./push";
 
 export interface RuntimeConfig {
   apiUrl: string;
@@ -46,10 +47,25 @@ export function setCsrfToken(token: string | null) {
   csrfToken = token;
 }
 
+let confirmer: (() => Promise<boolean>) | null = null;
+/** How the person is asked for the password again; resolves to true when the server accepted it. */
+export function setConfirmer(ask: (() => Promise<boolean>) | null) {
+  confirmer = ask;
+}
+
+/** Keeps in step with who is signed in, whatever the answer was asked for. */
+async function noteIdentity(path: string, body: unknown) {
+  if (!/^\/v1\/auth\/(status|login|register)$/.test(path)) return;
+  const user = (body as { user?: { id?: string } | null } | null)?.user;
+  // Push messages of the person before would go on appearing on this device.
+  if (await signedInAs(user?.id ?? null)) await dropSubscription();
+}
+
 export async function api<T>(base: string, path: string, init: RequestInit & { json?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
   const reading = !rest.method || rest.method === "GET";
   const url = `${base}${path}`;
+  const asked = dataOwner();
   let res: Response;
   try {
     res = await fetch(url, {
@@ -65,14 +81,19 @@ export async function api<T>(base: string, path: string, init: RequestInit & { j
   } catch (e) {
     // No network: what was read last is better than nothing.
     const kept = reading && keepable(path) ? await recall<T>(url) : undefined;
-    if (kept !== undefined) return kept;
+    if (kept !== undefined) {
+      await noteIdentity(path, kept);
+      return kept;
+    }
     throw e;
   }
   const body = res.status !== 204 && res.headers.get("content-type")?.includes("json") ? await res.json() : null;
   if (res.status === 401) await forget();
+  if (res.status === 403 && body?.title === "Confirmation required" && confirmer && (await confirmer())) return api<T>(base, path, init);
   if (!res.ok) throw new ApiError(res.status, body?.title ?? res.statusText, body?.detail);
+  await noteIdentity(path, body);
   // The CSRF token is never written to the device.
-  if (reading && keepable(path)) await remember(url, path.startsWith("/v1/auth/status") ? { ...body, csrfToken: null } : body);
+  if (reading && keepable(path)) await remember(url, path.startsWith("/v1/auth/status") ? { ...body, csrfToken: null } : body, asked);
   return body as T;
 }
 
@@ -86,6 +107,8 @@ export interface User {
 export interface AuthStatus {
   signedIn: boolean;
   signupOpen: boolean;
+  /** Nobody has an account yet: the first one needs the setup code. */
+  firstAccount: boolean;
   user: User | null;
   csrfToken: string | null;
   methods: { id: string; label: string }[];
@@ -568,6 +591,8 @@ export interface ReviewRule {
 }
 
 export interface RunnerOverview {
+  /** Only admins may start reviews. */
+  mayStart: boolean;
   kind: "off" | "docker" | "local";
   ready: boolean;
   detail: string;

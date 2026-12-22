@@ -22,6 +22,17 @@ const base64Key32 = z.string().refine((v) => Buffer.from(v, "base64").length ===
   message: "must be 32 bytes, base64 encoded",
 });
 
+const CIDR = /^(loopback|linklocal|uniquelocal|[0-9a-fA-F.:]+(\/\d{1,3})?)$/;
+/**
+ * How many proxies stand in front, or which addresses they have. `true` means one: trusting every hop would let a client
+ * choose its own address with the X-Forwarded-For header.
+ */
+const trustProxy = z
+  .string()
+  .trim()
+  .refine((v) => /^(true|false|on|off|yes|no|\d{1,2})$/.test(v) || v.split(",").every((p) => CIDR.test(p.trim())), "must be true, false, the number of proxies, or their addresses separated by commas (10.0.0.0/8, loopback)")
+  .transform((v): false | number | string => (["false", "off", "no", "0"].includes(v) ? false : ["true", "on", "yes"].includes(v) ? 1 : /^\d+$/.test(v) ? Number(v) : v.split(",").map((p) => p.trim()).join(",")));
+
 const positiveInt = z.coerce.number().int().positive();
 
 /**
@@ -123,7 +134,7 @@ export const configSchema = z
     QD_API_URL: url(["http", "https"]).optional(),
     CORS_ORIGINS: z.string().default(""),
     SIGNUP_MODE: z.enum(["first-user", "open", "closed"]).default("first-user"),
-    TRUST_PROXY: bool.default("false"),
+    TRUST_PROXY: trustProxy.default("false"),
     LOGIN_MAX_FAILURES: z.coerce.number().int().min(0).default(10),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     LOG_FORMAT: z.enum(["json", "pretty"]).default("json"),

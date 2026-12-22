@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type Profile, type SessionInfo } from "./api";
 import { t } from "./i18n";
+import { forget } from "./offline";
 
 /** Your own account: profile, password, signed-in devices and deletion. */
 export function Account({ apiUrl }: { apiUrl: string }) {
@@ -74,6 +75,7 @@ export function Account({ apiUrl }: { apiUrl: string }) {
     if (!confirm(t("Delete your account and all of your data? This cannot be undone.", "Konto und alle deine Daten löschen? Das lässt sich nicht rückgängig machen."))) return;
     void run(async () => {
       await api(apiUrl, "/v1/me", { method: "DELETE", json: { email: remove.email, ...(profile.hasPassword && { password: remove.password }) } });
+      await forget();
       location.assign("/");
     }, "");
   };

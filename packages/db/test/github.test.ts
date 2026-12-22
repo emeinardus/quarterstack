@@ -11,7 +11,7 @@ import {
   type User,
   type UserId,
 } from "@quarterdeck/core";
-import { createDb, migrateToLatest, SqlGitHubConnectionRepository, SqlProjectRepository, SqlTrackedRepoRepository, SqlUserRepository, type Db } from "../src";
+import { createDb, migrateToLatest, SqlGitHubConnectionRepository, SqlProjectRepository, SqlTrackedRepoRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];
 if (process.env.TEST_POSTGRES_URL) dialects.push(["postgres", process.env.TEST_POSTGRES_URL]);
@@ -76,7 +76,7 @@ describe.each(dialects)("GitHub connections and repositories on %s", (_name, url
     b = await user();
     client = new FakeClient();
     const projectRepo = new SqlProjectRepository(db);
-    projects = new ProjectService(projectRepo, clock);
+    projects = new ProjectService(projectRepo, clock, new SqlAreaRepository(db));
     svc = new GitHubService(new SqlGitHubConnectionRepository(db), new SqlTrackedRepoRepository(db), projectRepo, client, crypto, clock);
   });
   afterAll(async () => db.close());

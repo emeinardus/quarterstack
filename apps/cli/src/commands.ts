@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
-import { AccountService, AesGcmCrypto, RESET_MINUTES, systemClock } from "@quarterdeck/core";
-import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
+import { AccountService, AesGcmCrypto, firstAccountCode, RESET_MINUTES, systemClock } from "@quarterdeck/core";
+import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
 import { terminalPrompt } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
 import { runWizard } from "./setup/wizard";
@@ -57,7 +57,7 @@ export async function userResetLink(io: Io, email: string, load: () => LoadResul
   try {
     // Creating a link needs no password hashing.
     const unused = { hash: async () => "", verify: async () => false };
-    const accounts = new AccountService(new SqlUserRepository(db), new SqlSessionRepository(db), new SqlPasswordResetRepository(db), unused, systemClock, { localEnabled: r.config.AUTH_METHODS.includes("local") });
+    const accounts = new AccountService(new SqlUserRepository(db), new SqlSessionRepository(db), new SqlPasswordResetRepository(db), unused, systemClock, { localEnabled: r.config.AUTH_METHODS.includes("local") }, { tokens: new SqlApiTokenRepository(db), identities: new SqlIdentityRepository(db), push: new SqlPushSubscriptionRepository(db) });
     const found = await accounts.createReset(email);
     if (!found) {
       io.err(r.config.AUTH_METHODS.includes("local") ? `There is no account for ${email}.` : "E-mail and password sign-in is disabled (AUTH_METHODS).");
@@ -70,6 +70,18 @@ export async function userResetLink(io: Io, email: string, load: () => LoadResul
   } finally {
     await db.kysely.destroy();
   }
+}
+
+/** qd user first-code: what the first account needs, for platforms whose log is hard to reach. */
+export function userFirstCode(io: Io, load: () => LoadResult = () => loadConfig()): number {
+  const r = load();
+  if (r.status !== "ok") {
+    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    return 1;
+  }
+  io.out(`Setup-Code: ${firstAccountCode(r.config.SESSION_SECRET)}`);
+  io.out("Needed once, for the first account, which becomes admin. Keep it to yourself until that account exists.");
+  return 0;
 }
 
 /** qd keys rotate: writes every stored token again with ENCRYPTION_KEY, reading with ENCRYPTION_KEY_PREVIOUS. */

@@ -2,14 +2,27 @@
 import { timingSafeEqual } from "node:crypto";
 import { CanActivate, ExecutionContext, HttpException, Inject, Injectable, SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { ApiTokenService, AuthService, PublicApiToken, PublicUser, Session } from "@quarterdeck/core";
+import type { ApiTokenScope, ApiTokenService, AuthService, PublicApiToken, PublicUser, Session } from "@quarterdeck/core";
 import type { Request } from "express";
-import { API_TOKENS, AUTH } from "../tokens";
+import { API_TOKENS, AUTH, SIGNIN_SETTINGS } from "../tokens";
 import { CSRF_COOKIE, CSRF_HEADER, readCookie, SESSION_COOKIE } from "./cookies";
 
 export const PUBLIC = "qd:public";
 /** Marks a route that works without a session (login, register, meta, health). */
 export const Public = () => SetMetadata(PUBLIC, true);
+
+const SESSION_ONLY = "qd:session-only";
+/** Marks what only a signed-in browser may do, never an access token: sign-in, account, tokens, settings. */
+export const SessionOnly = () => SetMetadata(SESSION_ONLY, true);
+
+const TOKEN_SCOPE = "qd:token-scope";
+/** Opens routes to tokens of a narrow scope. Without it only "full" tokens get in. */
+export const TokenScope = (scope: ApiTokenScope) => SetMetadata(TOKEN_SCOPE, scope);
+
+const RECENT = "qd:recent-confirmation";
+/** The person must have signed in or given the password in this session a short while ago. Implies @SessionOnly. */
+export const RecentConfirmation = () => SetMetadata(RECENT, true);
+export const CONFIRMATION_MINUTES = 10;
 
 export interface AuthedRequest extends Request {
   /** `session` is set for browser sign-ins, `token` for personal access tokens; never both. */
@@ -25,11 +38,17 @@ export class AuthGuard implements CanActivate {
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AUTH) private readonly auth: AuthService,
     @Inject(API_TOKENS) private readonly tokens: ApiTokenService,
-  ) {}
+    @Inject(SIGNIN_SETTINGS) signin: { allowedOrigins: string[] },
+  ) {
+    this.origins = new Set(signin.allowedOrigins.map((o) => new URL(o).origin));
+  }
+
+  private readonly origins: Set<string>;
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
-    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC, [ctx.getHandler(), ctx.getClass()]);
+    const mark = <T = boolean>(key: string) => this.reflector.getAllAndOverride<T | undefined>(key, [ctx.getHandler(), ctx.getClass()]);
+    const isPublic = mark(PUBLIC);
     const bearer = bearerToken(req);
     if (bearer !== null) {
       // A token never rides on cookies, so there is nothing for CSRF to protect and no cookie is looked at.
@@ -37,10 +56,14 @@ export class AuthGuard implements CanActivate {
       if (found) req.qd = { user: found.user, session: null, token: found.token };
       if (isPublic) return true;
       if (!found) throw new HttpException({ error: "Unauthorized", message: "the token is unknown, expired or was revoked" }, 401);
-      const allowed = tokenMayUse(found.token.scope, req.path, req.method);
+      // Decided by what the route is, not by how its path was written: paths are matched more loosely than they look.
+      const scope = mark<ApiTokenScope>(TOKEN_SCOPE);
+      const allowed = !mark(SESSION_ONLY) && !mark(RECENT) && (found.token.scope === "full" || found.token.scope === scope);
       if (!allowed) throw new HttpException({ error: "Forbidden", message: `a token with scope "${found.token.scope}" cannot use this endpoint` }, 403);
       return true;
     }
+    // Sign-in and sign-out have no CSRF token yet, so another site must be recognised by its origin.
+    if (!SAFE.has(req.method) && !this.sameSite(req)) throw new HttpException({ error: "Forbidden", message: "this request came from another website" }, 403);
     const found = await this.auth.authenticate(readCookie(req, SESSION_COOKIE));
     if (found) req.qd = found;
     if (isPublic) return true;
@@ -51,7 +74,21 @@ export class AuthGuard implements CanActivate {
       const ok = cookie.length > 0 && cookie.length === header.length && timingSafeEqual(Buffer.from(cookie), Buffer.from(header));
       if (!ok) throw new HttpException({ error: "Forbidden", message: "missing or wrong CSRF token" }, 403);
     }
+    if (mark(RECENT) && Date.now() - (found.session.confirmedAt?.getTime() ?? 0) > CONFIRMATION_MINUTES * 60_000) {
+      throw new HttpException({ error: "Confirmation required", message: "enter your password again to do this" }, 403);
+    }
     return true;
+  }
+
+  /** Browsers send Origin with every changing request. Programs do not; they carry no cookies of a person either. */
+  private sameSite(req: Request): boolean {
+    const origin = req.headers.origin;
+    if (origin === undefined || this.origins.has(origin)) return true;
+    try {
+      return new URL(origin).host === req.headers.host;
+    } catch {
+      return false; // "null" and other nonsense
+    }
   }
 }
 
@@ -61,15 +98,6 @@ export function bearerToken(req: Request): string | null {
   if (typeof h !== "string") return null;
   const m = /^Bearer\s+(\S+)$/i.exec(h);
   return m ? m[1]! : null;
-}
-
-/** What a token may reach. Managing sign-in and tokens is for a browser session only. */
-export function tokenMayUse(scope: string, path: string, method = "GET"): boolean {
-  const p = path.replace(/\/+$/, "");
-  const under = (prefix: string) => p === prefix || p.startsWith(`${prefix}/`);
-  if (under("/api/v1/tokens") || under("/api/v1/settings") || under("/api/v1/auth") || under("/api/v1/me/sessions")) return false;
-  if (under("/api/v1/me") && !SAFE.has(method)) return false;
-  return scope === "full" || (scope === "skills" && under("/api/v1/skills"));
 }
 
 export function currentUser(req: AuthedRequest): PublicUser {

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { firstAccountCode } from "@quarterdeck/core";
 import { runWizard } from "../src/setup/wizard";
 import { TARGETS, DATABASES } from "../src/setup/registry";
 import type { Fetch, Prompt } from "../src/setup/types";
@@ -66,6 +67,7 @@ describe("qd setup wizard", () => {
     expect(file).toMatch(/^SESSION_SECRET=.{40,}$/m);
     expect(file).not.toMatch(/GITHUB_WEBHOOK_SECRET/);
     expect(r.values.CORS_ORIGINS).toBeUndefined();
+    expect(s.out.join("\n")).toContain(firstAccountCode(r.values.SESSION_SECRET!));
   });
 
   it("push: generates the keys and keeps the private one out of the summary", async () => {
@@ -119,6 +121,8 @@ describe("qd setup wizard", () => {
     expect(byKey.DATABASE_URL.type).toBe("sensitive");
     expect(byKey.SESSION_SECRET.type).toBe("sensitive");
     expect(byKey.QD_PUBLIC_URL.type).toBe("encrypted");
+    // Previews are built from unreviewed code: they must not get the production database and keys.
+    for (const e of env.body) expect(e.target, e.key).toEqual(["production"]);
     const deploy = f.calls.find((c) => c.url.includes("/v13/deployments"))!;
     expect(deploy.body.gitSource).toEqual({ type: "github", repoId: 42, ref: "main" });
     // nothing is sent before the summary was confirmed: the last answer was the confirmation

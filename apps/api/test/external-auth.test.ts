@@ -6,6 +6,7 @@ import { createDb, migrateToLatest } from "@quarterdeck/db";
 import type { ExternalIdentity, PasswordHasher } from "@quarterdeck/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
+import { setupCodeOf } from "./helpers";
 import { GitHubLoginProvider, type LoginProvider } from "../src/auth/login-providers";
 
 const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: async (h, p) => h === `plain:${p}` };
@@ -36,8 +37,8 @@ async function build(env: Record<string, string>, providers: LoginProvider[]) {
   return app;
 }
 
-async function signIn(a: ReturnType<typeof request.agent>) {
-  const start = await a.get("/api/v1/auth/oidc/start?redirect=http://localhost:5173/projects").expect(302);
+async function signIn(a: ReturnType<typeof request.agent>, code = "") {
+  const start = await a.get(`/api/v1/auth/oidc/start?redirect=http://localhost:5173/projects&code=${code}`).expect(302);
   const cb = new URL(start.headers.location!);
   return a.get(cb.pathname + cb.search).expect(302);
 }
@@ -50,7 +51,7 @@ describe("external sign-in", () => {
     const status = await a.get("/api/v1/auth/status").expect(200);
     expect(status.body.methods).toEqual([{ id: "oidc", label: "Company SSO" }]);
 
-    const done = await signIn(a);
+    const done = await signIn(a, setupCodeOf(app!));
     expect(done.headers.location).toBe("http://localhost:5173/projects?login=ok");
     const me = await a.get("/api/v1/me").expect(200);
     expect(me.body).toMatchObject({ email: "ana@example.org", role: "admin" });
@@ -73,7 +74,7 @@ describe("external sign-in", () => {
   it("links a provider to an existing account with the same verified e-mail", async () => {
     const provider = new FakeProvider({ provider: "oidc", subject: "u-3", email: "bob@example.org", emailVerified: true, name: "Bob" });
     const server = (await build({ AUTH_METHODS: "local,oidc", OIDC_ISSUER: "https://id.example.org", OIDC_CLIENT_ID: "x", OIDC_CLIENT_SECRET: "y" }, [provider])).getHttpServer();
-    const local = await request(server).post("/api/v1/auth/register").send({ email: "bob@example.org", name: "Bob", password: "correct horse battery" }).expect(201);
+    const local = await request(server).post("/api/v1/auth/register").send({ email: "bob@example.org", name: "Bob", password: "correct horse battery", setupCode: setupCodeOf(app!) }).expect(201);
     const a = request.agent(server);
     await signIn(a);
     expect((await a.get("/api/v1/me").expect(200)).body.id).toBe(local.body.user.id);

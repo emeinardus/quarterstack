@@ -4,7 +4,7 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req, Res 
 import type { AccountService, AuthService, SessionId } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
-import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";
+import { currentUser, Public, SessionOnly, type AuthedRequest } from "../http/auth.guard";
 import { clearSessionCookies, CSRF_COOKIE, readCookie, SESSION_COOKIE, setSessionCookies, type CookiePolicy } from "../http/cookies";
 import { parse } from "../http/validate";
 import type { FailureLimiter } from "../http/rate-limit";
@@ -12,7 +12,7 @@ import type { LoginProvider } from "../auth/login-providers";
 import type { AccountMail } from "./account.controller";
 import { ACCOUNT, ACCOUNT_MAIL, AUTH, COOKIE_POLICY, LOGIN_LIMITER, LOGIN_PROVIDERS, LOCAL_ENABLED } from "../tokens";
 
-const Register = z.object({ email: z.string(), name: z.string(), password: z.string(), timezone: z.string().max(64).optional() });
+const Register = z.object({ email: z.string(), name: z.string(), password: z.string(), timezone: z.string().max(64).optional(), setupCode: z.string().max(40).optional() });
 const Login = z.object({ email: z.string(), password: z.string() });
 
 @Controller("api/v1")
@@ -34,6 +34,8 @@ export class AuthController {
     return {
       signedIn: !!req.qd,
       signupOpen: await this.auth.signupOpen(),
+      /** The first account needs the setup code. */
+      firstAccount: await this.auth.firstAccount(),
       methods: [
         ...(this.localEnabled ? [{ id: "local", label: "E-Mail" }] : []),
         ...[...this.providers.values()].map((p) => ({ id: p.id, label: p.label })),
@@ -49,6 +51,11 @@ export class AuthController {
   @Post("auth/register")
   async register(@Body() body: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     const input = parse(Register, body);
+    if (await this.auth.firstAccount()) {
+      const key = `setup-code:${req.ip ?? "unknown"}`;
+      this.limiter.assertAllowed(key);
+      if (!this.auth.isFirstAccountCode(input.setupCode)) this.limiter.fail(key);
+    }
     await this.auth.register(input);
     return this.startSession(input.email, input.password, req, res);
   }
@@ -87,6 +94,7 @@ export class AuthController {
     clearSessionCookies(res, this.cookies);
   }
 
+  @SessionOnly()
   @Get("me/sessions")
   async sessions(@Req() req: AuthedRequest) {
     const user = currentUser(req);
@@ -94,6 +102,7 @@ export class AuthController {
     return list.map((s) => ({ id: s.id, userAgent: s.userAgent, createdAt: s.createdAt, expiresAt: s.expiresAt, current: s.id === req.qd?.session?.id }));
   }
 
+  @SessionOnly()
   @Delete("me/sessions/:id")
   @HttpCode(204)
   async revoke(@Req() req: AuthedRequest, @Param("id") id: string) {

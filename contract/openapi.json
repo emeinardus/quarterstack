@@ -453,6 +453,9 @@
          "password": {
           "type": "string"
          },
+         "setupCode": {
+          "type": "string"
+         },
          "timezone": {
           "type": "string"
          }
@@ -544,6 +547,9 @@
             }
            ]
           },
+          "firstAccount": {
+           "type": "boolean"
+          },
           "language": {
            "anyOf": [
             {
@@ -633,6 +639,7 @@
          },
          "required": [
           "csrfToken",
+          "firstAccount",
           "language",
           "methods",
           "passwordReset",
@@ -689,6 +696,14 @@
      {
       "in": "query",
       "name": "redirect",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "code",
       "required": false,
       "schema": {
        "type": "string"
@@ -2366,6 +2381,9 @@
              "fields": {
               "items": {
                "properties": {
+                "destination": {
+                 "type": "boolean"
+                },
                 "help": {
                  "type": "string"
                 },
@@ -3814,6 +3832,20 @@
           "items": {
            "items": {
             "properties": {
+             "accessCheckedAt": {
+              "anyOf": [
+               {
+                "format": "date-time",
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "accessOk": {
+              "type": "boolean"
+             },
              "archived": {
               "type": "boolean"
              },
@@ -3962,6 +3994,20 @@
           "items": {
            "items": {
             "properties": {
+             "accessCheckedAt": {
+              "anyOf": [
+               {
+                "format": "date-time",
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "accessOk": {
+              "type": "boolean"
+             },
              "archived": {
               "type": "boolean"
              },
@@ -4140,6 +4186,20 @@
        "application/json": {
         "schema": {
          "properties": {
+          "accessCheckedAt": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "accessOk": {
+           "type": "boolean"
+          },
           "archived": {
            "type": "boolean"
           },
@@ -5310,6 +5370,36 @@
        }
       },
       "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/api/v1/me/confirm": {
+   "post": {
+    "operationId": "Account_confirmIdentity",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "password": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "password"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No content."
      },
      "default": {
       "$ref": "#/components/responses/Problem"
@@ -9795,6 +9885,9 @@
            ],
            "type": "string"
           },
+          "mayStart": {
+           "type": "boolean"
+          },
           "pausedUntil": {
            "anyOf": [
             {
@@ -9829,6 +9922,7 @@
          "required": [
           "detail",
           "kind",
+          "mayStart",
           "pausedUntil",
           "queued",
           "ready",

@@ -9,19 +9,21 @@ import { texts, type Language } from "./mail-templates";
 
 /** What a verified GitHub webhook told us, already reduced to Quarterdeck's own shapes. */
 export type WebhookChange =
-  | { kind: "pull_request"; githubRepoId: string; pull: RemotePullRequest; action?: string }
-  | { kind: "issue"; githubRepoId: string; issue: RemoteIssue; action?: string }
+  | { kind: "pull_request"; githubRepoId: string; private?: boolean; pull: RemotePullRequest; action?: string }
+  | { kind: "issue"; githubRepoId: string; private?: boolean; issue: RemoteIssue; action?: string }
   /** `action` is GitHub's: renamed, transferred, archived, unarchived, privatized, publicized, edited, deleted */
   | { kind: "repository"; action: string; repo: RemoteRepo };
 
 const REPOSITORY_ACTIONS = new Set(["renamed", "transferred", "archived", "unarchived", "privatized", "publicized", "edited", "deleted"]);
 
-/** Applies webhook changes to every person who tracks the repository. */
+/** Applies webhook changes to every person who tracks the repository and can still see it. */
 export class GitHubWebhookService {
   constructor(
     private readonly repos: TrackedRepoRepository,
     private readonly data: GitHubDataRepository,
     private readonly clock: Clock,
+    /** The repository if its owner may still see it, else null. */
+    private readonly visible: (repo: TrackedRepo) => Promise<TrackedRepo | null>,
     /** Optional: without these, webhooks only keep the data current. */
     private readonly notify?: { notifier: Notifier; connections: GitHubConnectionRepository; language: Language; languageFor?: LanguageSettings["languageFor"] },
   ) {}
@@ -31,7 +33,14 @@ export class GitHubWebhookService {
     const githubId = change.kind === "repository" ? change.repo.id : change.githubRepoId;
     const tracked = await this.repos.listByGitHubId(githubId);
     const now = this.clock.now();
-    for (const repo of tracked) {
+    const nowPrivate = change.kind === "repository" ? change.repo.private : change.private === true;
+    let reached = 0;
+    for (const stored of tracked) {
+      // It was public before: that says nothing about who may see it now.
+      const known = nowPrivate && !stored.private ? { ...stored, private: true, accessCheckedAt: null } : stored;
+      const repo = change.kind === "repository" && change.action === "deleted" ? stored : await this.visible(known);
+      if (!repo) continue;
+      reached++;
       if (change.kind === "pull_request") {
         const before = await this.data.findPullRequestByNumber(repo.id, change.pull.number);
         await this.data.upsertPullRequests(repo.id, [change.pull]);
@@ -55,7 +64,7 @@ export class GitHubWebhookService {
       }
       await this.repos.save({ ...repo, webhookAt: now });
     }
-    return tracked.length;
+    return reached;
   }
 
   /**

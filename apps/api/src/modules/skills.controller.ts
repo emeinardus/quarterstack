@@ -3,7 +3,7 @@ import { Body, Controller, Delete, Get, Header, HttpCode, Inject, Param, Patch, 
 import { invalid, type ProjectId, type SkillFile, type SkillId, type SkillService } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
-import { currentUser, type AuthedRequest } from "../http/auth.guard";
+import { currentUser, TokenScope, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
 import { SKILLS } from "../tokens";
 
@@ -35,6 +35,7 @@ const version = (v?: string) => {
  * Skills: folders with a SKILL.md. Files are stored and handed out as data only; nothing in a skill is run here.
  * (Bodies of this path may be larger than elsewhere; see create-app.)
  */
+@TokenScope("skills")
 @Controller("api/v1/skills")
 export class SkillsController {
   constructor(@Inject(SKILLS) private readonly skills: SkillService) {}

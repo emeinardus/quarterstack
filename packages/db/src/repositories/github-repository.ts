@@ -100,6 +100,8 @@ export class SqlTrackedRepoRepository implements TrackedRepoRepository {
       synced_at: r.syncedAt ? this.db.ts(r.syncedAt) : null,
       sync_error: r.syncError,
       webhook_at: r.webhookAt ? this.db.ts(r.webhookAt) : null,
+      access_ok: r.accessOk === false ? 0 : 1,
+      access_checked_at: r.accessCheckedAt ? this.db.ts(r.accessCheckedAt) : null,
       created_at: this.db.ts(r.createdAt),
     };
     const { id: _id, owner_id: _o, created_at: _c, ...changes } = row;
@@ -142,6 +144,8 @@ function toRepo(r: Selectable<GitHubRepositoriesTable>): TrackedRepo {
     syncedAt: r.synced_at ? toDate(r.synced_at) : null,
     syncError: r.sync_error,
     webhookAt: r.webhook_at ? toDate(r.webhook_at) : null,
+    accessOk: Number(r.access_ok) === 1,
+    accessCheckedAt: r.access_checked_at ? toDate(r.access_checked_at) : null,
     createdAt: toDate(r.created_at),
   };
 }

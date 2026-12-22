@@ -10,5 +10,7 @@ export interface Session {
   tokenHash: string;
   userAgent: string | null;
   expiresAt: Date;
+  /** When the person last proved who they are in this session (sign-in, or the password again). */
+  confirmedAt?: Date | null;
   createdAt: Date;
 }

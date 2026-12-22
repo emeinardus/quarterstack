@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
+import { firstAccountCode } from "@quarterdeck/core";
 import { loadConfig } from "@quarterdeck/config";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
@@ -70,6 +71,8 @@ describe("setup mode", () => {
       .expect(200);
     expect(done.body.written).toContain("ENCRYPTION_KEY");
     expect(JSON.stringify(done.body)).not.toContain("secret");
+    const { config } = loadConfig({ env: {}, envFile }) as { config: { SESSION_SECRET: string } };
+    expect(done.body.firstAccountCode).toBe(firstAccountCode(config.SESSION_SECRET));
     expect(statSync(envFile).mode & 0o777).toBe(0o600);
     expect(readFileSync(envFile, "utf8")).toContain("GITHUB_CLIENT_ID=id");
 

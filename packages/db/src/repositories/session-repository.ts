@@ -10,7 +10,7 @@ export class SqlSessionRepository implements SessionRepository {
   async create(s: Session): Promise<void> {
     await this.db.kysely
       .insertInto("sessions")
-      .values({ id: s.id, user_id: s.userId, token_hash: s.tokenHash, user_agent: s.userAgent, expires_at: this.db.ts(s.expiresAt), created_at: this.db.ts(s.createdAt) })
+      .values({ id: s.id, user_id: s.userId, token_hash: s.tokenHash, user_agent: s.userAgent, expires_at: this.db.ts(s.expiresAt), confirmed_at: this.db.ts(s.confirmedAt ?? s.createdAt), created_at: this.db.ts(s.createdAt) })
       .execute();
   }
 
@@ -26,6 +26,10 @@ export class SqlSessionRepository implements SessionRepository {
 
   async delete(userId: UserId, id: SessionId): Promise<void> {
     await this.db.kysely.deleteFrom("sessions").where("user_id", "=", userId).where("id", "=", id).execute();
+  }
+
+  async confirm(userId: UserId, id: SessionId, at: Date): Promise<void> {
+    await this.db.kysely.updateTable("sessions").set({ confirmed_at: this.db.ts(at) }).where("user_id", "=", userId).where("id", "=", id).execute();
   }
 
   async deleteByTokenHash(tokenHash: string): Promise<void> {
@@ -51,6 +55,7 @@ function toSession(r: Selectable<SessionsTable>): Session {
     tokenHash: r.token_hash,
     userAgent: r.user_agent,
     expiresAt: toDate(r.expires_at),
+    confirmedAt: r.confirmed_at ? toDate(r.confirmed_at) : null,
     createdAt: toDate(r.created_at),
   };
 }

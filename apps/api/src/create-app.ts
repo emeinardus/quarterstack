@@ -3,9 +3,10 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
+import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
 import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
+import { afterAnswer, paddedTo } from "./http/background";
 import { cookiePolicy } from "./http/cookies";
 import { AreasController } from "./modules/areas.controller";
 import { AuthController } from "./modules/auth.controller";
@@ -26,7 +27,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { DASHBOARD, ACCOUNT, ACCOUNT_MAIL, REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET, SNIPPETS, STANDUP } from "./tokens";
+import { BACKGROUND, DASHBOARD, ACCOUNT, ACCOUNT_MAIL, REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET, SNIPPETS, STANDUP } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -116,7 +117,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const users = new SqlUserRepository(db);
     const languageFor = async (id: UserId) => (await users.findById(id))?.language;
     const localEnabled = config.AUTH_METHODS.includes("local");
-    const auth = new AuthService(users, new SqlSessionRepository(db), deps.hasher ?? argon2Hasher, systemClock, { signupMode: config.SIGNUP_MODE, localEnabled }, new SqlIdentityRepository(db));
+    const auth = new AuthService(users, new SqlSessionRepository(db), deps.hasher ?? argon2Hasher, systemClock, { signupMode: config.SIGNUP_MODE, localEnabled, firstAccountCode: firstAccountCode(config.SESSION_SECRET) }, new SqlIdentityRepository(db));
     const loginProviders = new Map<string, LoginProvider>();
     for (const p of deps.loginProviders ?? defaultLoginProviders(config)) loginProviders.set(p.id, p);
     const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
@@ -187,9 +188,10 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const cloud = new CloudUsageService(new SqlCloudAccountRepository(db), new SqlAreaRepository(db), buildUsageRegistry({ allowPrivateHosts: config.USAGE_ALLOW_PRIVATE_HOSTS, plugins: deps.usageProviders }), crypto, notifications, systemClock, { syncIntervalMinutes: config.USAGE_SYNC_INTERVAL, language: config.NOTIFICATION_LANGUAGE, languageFor, webUrl: signin.webUrl }, deps.logger);
     providers.push(
       { provide: AUTH, useValue: auth },
-      { provide: ACCOUNT, useValue: new AccountService(users, new SqlSessionRepository(db), new SqlPasswordResetRepository(db), deps.hasher ?? argon2Hasher, systemClock, { localEnabled }) },
+      { provide: ACCOUNT, useValue: new AccountService(users, new SqlSessionRepository(db), new SqlPasswordResetRepository(db), deps.hasher ?? argon2Hasher, systemClock, { localEnabled }, { tokens: new SqlApiTokenRepository(db), identities: new SqlIdentityRepository(db), push: new SqlPushSubscriptionRepository(db) }) },
+      { provide: BACKGROUND, useValue: deps.runtime.platformOwnsEnv ? paddedTo(3000) : afterAnswer },
       { provide: ACCOUNT_MAIL, useValue: { mailer, sends: notificationInfo.mailSends, language: config.NOTIFICATION_LANGUAGE, webUrl: signin.webUrl } },
-      { provide: PROJECTS, useValue: new ProjectService(projectRepo, systemClock, index) },
+      { provide: PROJECTS, useValue: new ProjectService(projectRepo, systemClock, new SqlAreaRepository(db), index) },
       { provide: TASKS, useValue: tasks },
       { provide: NOTES, useValue: noteService },
       { provide: BOOKMARKS, useValue: bookmarks },
@@ -227,7 +229,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       },
       { provide: RELEASES, useValue: new ReleaseService(connections, trackedRepos, deps.releaseClient ?? new FetchReleaseClient(githubUrls), new SqlReleaseActionRepository(db), crypto, systemClock) },
       { provide: GITHUB_SETTINGS, useValue: githubSettings },
-      { provide: GITHUB_WEBHOOK, useValue: new GitHubWebhookService(trackedRepos, new SqlGitHubDataRepository(db), systemClock, { notifier: notifications, connections, language: config.NOTIFICATION_LANGUAGE, languageFor }) },
+      { provide: GITHUB_WEBHOOK, useValue: new GitHubWebhookService(trackedRepos, new SqlGitHubDataRepository(db), systemClock, (repo) => githubData.stillVisible(repo), { notifier: notifications, connections, language: config.NOTIFICATION_LANGUAGE, languageFor }) },
       { provide: NOTIFICATIONS, useValue: notifications },
       { provide: DIGEST, useValue: digest },
       { provide: DIGEST_INFO, useValue: digestInfo },
@@ -248,17 +250,18 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
 
   const module: DynamicModule = { module: RootModule, controllers, providers };
   const app = await NestFactory.create<NestExpressApplication>(module, { logger: false, bodyParser: false, rawBody: true });
+  (app.getHttpAdapter().getInstance() as Express).set("case sensitive routing", true);
   // GitHub signs the exact bytes it sends, so the raw body is kept next to the parsed one. 1 MB is generous for any webhook payload.
   // Skills may hold files of several MiB, so their path takes larger bodies, JSON or a raw zip. A body is read before the
   // guard runs, so requests without any credentials are turned away first.
   app.use("/api/v1/skills", requireCredentials, express.json({ limit: "12mb" }), express.raw({ type: ["application/zip", "application/octet-stream"], limit: "13mb" }));
   app.useBodyParser("json", { limit: "1mb" });
-  app.useBodyParser("urlencoded", { extended: true, limit: "100kb" });
+  // No form parser: every client sends JSON, and a form is the one thing any other website can post here.
   const publicUrl = deps.runtime.mode === "ready" ? deps.runtime.config.QD_PUBLIC_URL : "";
   app.use(securityHeaders(publicUrl.startsWith("https://")));
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
   if (deps.runtime.mode === "ready" && deps.runtime.config.TRUST_PROXY) {
-    (app.getHttpAdapter().getInstance() as Express).set("trust proxy", true);
+    (app.getHttpAdapter().getInstance() as Express).set("trust proxy", deps.runtime.config.TRUST_PROXY);
   }
   // A separately hosted frontend needs CORS, also in setup mode so it can show what is missing.
   const corsList = deps.runtime.mode === "ready" ? deps.runtime.config.CORS_ORIGINS : (process.env.CORS_ORIGINS ?? "");

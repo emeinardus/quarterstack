@@ -5,7 +5,8 @@ import type { SessionId } from "../domain/session";
 import type { User } from "../domain/user";
 import { DomainError, invalid } from "../errors";
 import type { Clock, PasswordHasher } from "../ports/infrastructure";
-import type { PasswordResetRepository, SessionRepository, UserRepository } from "../ports/repositories";
+import type { ApiTokenRepository, IdentityRepository, PasswordResetRepository, SessionRepository, UserRepository } from "../ports/repositories";
+import type { PushSubscriptionRepository } from "../ports/push";
 import { hashToken, MIN_PASSWORD, toPublicUser, type PublicUser } from "./auth-service";
 
 export const RESET_MINUTES = 30;
@@ -24,6 +25,13 @@ export interface ProfileChange {
   language?: "en" | "de" | null;
   /** Needed to change the e-mail address. */
   currentPassword?: string;
+}
+
+/** Everything besides sessions that lets somebody back into an account or tells them about it. */
+export interface OtherAccess {
+  tokens: Pick<ApiTokenRepository, "deleteForUser">;
+  identities: Pick<IdentityRepository, "deleteForUser">;
+  push: Pick<PushSubscriptionRepository, "listForUser" | "deleteById">;
 }
 
 const hasPassword = (u: User) => !u.passwordHash.startsWith("!");
@@ -50,6 +58,7 @@ export class AccountService {
     private readonly hasher: PasswordHasher,
     private readonly clock: Clock,
     private readonly options: { localEnabled: boolean },
+    private readonly access: OtherAccess,
   ) {}
 
   private async load(id: UserId): Promise<User> {
@@ -61,6 +70,14 @@ export class AccountService {
   private async assertCurrent(user: User, password: string | undefined) {
     const ok = !!password && (await this.hasher.verify(user.passwordHash, password).catch(() => false));
     if (!ok) throw invalid("currentPassword", "the current password is wrong");
+  }
+
+  /** The password again, before something that matters. The session then counts as confirmed for a while. */
+  async confirm(id: UserId, session: SessionId, password: string): Promise<void> {
+    const user = await this.load(id);
+    if (!hasPassword(user)) throw new DomainError("conflict", "this account has no password; sign out and in again to confirm that it is you");
+    await this.assertCurrent(user, password);
+    await this.sessions.confirm(id, session, this.clock.now());
   }
 
   async profile(id: UserId): Promise<Profile> {
@@ -87,13 +104,14 @@ export class AccountService {
       await this.assertCurrent(user, change.currentPassword);
       if (await this.users.findByEmail(email)) throw new DomainError("conflict", "an account with this e-mail already exists");
       next.email = email;
+      next.emailVerifiedAt = null;
       await this.resets.deleteForUser(id);
     }
     await this.users.save(next);
     return toProfile(next);
   }
 
-  /** Changes the password and ends every other session. */
+  /** Changes the password, ends every other session and revokes all access tokens. */
   async changePassword(id: UserId, current: string, password: string, keepSession?: SessionId): Promise<void> {
     const user = await this.load(id);
     if (!this.options.localEnabled) throw new DomainError("forbidden", "e-mail and password sign-in is disabled on this instance");
@@ -102,6 +120,7 @@ export class AccountService {
     assertPassword(password);
     await this.users.save({ ...user, passwordHash: await this.hasher.hash(password), updatedAt: this.clock.now() });
     await this.sessions.deleteForUser(id, keepSession);
+    await this.access.tokens.deleteForUser(id);
     await this.resets.deleteForUser(id);
   }
 
@@ -116,15 +135,24 @@ export class AccountService {
     return { user, token };
   }
 
-  /** Sets a new password with a one-time link and signs out everywhere. */
+  /**
+   * Sets a new password with a one-time link, signs out everywhere and revokes access tokens. The link went to the address,
+   * so it is confirmed now. If it was not before, somebody else may have made the account: their other ways in go as well.
+   */
   async reset(token: string, password: string): Promise<void> {
     if (!this.options.localEnabled) throw new DomainError("forbidden", "e-mail and password sign-in is disabled on this instance");
     assertPassword(password); // before the link is used up
     const entry = await this.resets.take(hashToken(token));
     if (!entry || entry.expiresAt.getTime() <= this.clock.now().getTime()) throw invalid("token", "this link is invalid or has expired; request a new one");
     const user = await this.load(entry.userId);
-    await this.users.save({ ...user, passwordHash: await this.hasher.hash(password), updatedAt: this.clock.now() });
+    const now = this.clock.now();
+    await this.users.save({ ...user, passwordHash: await this.hasher.hash(password), emailVerifiedAt: user.emailVerifiedAt ?? now, updatedAt: now });
     await this.sessions.deleteForUser(user.id);
+    await this.access.tokens.deleteForUser(user.id);
+    if (!user.emailVerifiedAt) {
+      await this.access.identities.deleteForUser(user.id);
+      for (const s of await this.access.push.listForUser(user.id)) await this.access.push.deleteById(s.id);
+    }
   }
 
   async delete(id: UserId, confirm: { email: string; password?: string }): Promise<void> {

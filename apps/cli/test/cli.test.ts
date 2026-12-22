@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "@quarterdeck/config";
+import { firstAccountCode } from "@quarterdeck/core";
 import { createDb, migrateToLatest } from "@quarterdeck/db";
-import { configCheck, configInit, dbExport, dbImport } from "../src/commands";
+import { configCheck, configInit, dbExport, dbImport, userFirstCode } from "../src/commands";
 
 function io() {
   const lines: string[] = [];
@@ -19,6 +20,16 @@ describe("qd config", () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(readFileSync(file, "utf8")).toMatch(/^ENCRYPTION_KEY=.{40,}$/m);
     expect(configInit(file, io().io)).toBe(1);
+  });
+
+  it("prints the code for the first account", () => {
+    const file = join(mkdtempSync(join(tmpdir(), "qd-")), "quarterdeck.env");
+    const a = io();
+    expect(userFirstCode(a.io, () => loadConfig({ env: {}, envFile: file }))).toBe(1);
+    const SESSION_SECRET = "s".repeat(40);
+    expect(userFirstCode(a.io, () => loadConfig({ env: { QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"), SESSION_SECRET }, envFile: file }))).toBe(0);
+    expect(a.lines.join("\n")).toContain(firstAccountCode(SESSION_SECRET));
+    expect(a.lines.join("\n")).not.toContain(SESSION_SECRET);
   });
 
   it("check lists missing values and never prints secrets", async () => {

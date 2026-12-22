@@ -47,6 +47,10 @@ export interface TrackedRepo {
   syncError: string | null;
   /** When a webhook from GitHub last arrived for this repository; null if none ever did. */
   webhookAt: Date | null;
+  /** False when GitHub said that the person's account cannot see the repository any more. */
+  accessOk?: boolean;
+  /** When GitHub was last asked that; null or absent: never. */
+  accessCheckedAt?: Date | null;
   createdAt: Date;
 }
 

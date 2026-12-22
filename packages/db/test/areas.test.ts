@@ -37,7 +37,7 @@ describe.each(dialects)("areas on %s", (_name, url) => {
     await expect(areas.create(owner, { name: "side project" })).rejects.toThrow("already exists");
     expect((await areas.rename(owner, a.id, "Kunde A")).name).toBe("Kunde A");
 
-    const projects = new ProjectService(new SqlProjectRepository(db), clock);
+    const projects = new ProjectService(new SqlProjectRepository(db), clock, new SqlAreaRepository(db));
     const p = await projects.create(owner, { name: "Website", areaId: a.id });
     await projects.create(owner, { name: "No area" });
     expect((await projects.list(owner, { areaId: a.id })).items.map((x) => x.id)).toEqual([p.id]);

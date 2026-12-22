@@ -152,7 +152,9 @@ export class CloudUsageService {
       next.limits = this.checkLimits(Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== null)) as Record<string, number>);
     }
     if (patch.credentials && Object.keys(patch.credentials).length > 0) {
-      const merged: Record<string, string> = { ...this.credentialsOf(account) };
+      const stored = this.credentialsOf(account);
+      assertSameDestination(provider, stored, patch.credentials);
+      const merged: Record<string, string> = { ...stored };
       for (const [k, v] of Object.entries(patch.credentials)) {
         if (v === null) delete merged[k];
         else merged[k] = v;
@@ -343,6 +345,29 @@ export class CloudUsageService {
     for (const v of Object.values(credentials)) if (v.length >= 4) msg = msg.split(v).join("***");
     return msg.replace(/\s+/g, " ").trim().slice(0, 200) || "the provider failed";
   }
+}
+
+const originOf = (v: string): string | null => {
+  try {
+    const u = new URL(v);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.origin : null;
+  } catch {
+    return null;
+  }
+};
+
+/** A stored secret is only ever sent where it was meant to go: with a new destination it has to be entered again. */
+function assertSameDestination(provider: UsageProvider, stored: Record<string, string>, change: Record<string, string | null>) {
+  const moved = provider.fields.some((f) => {
+    if (f.secret || !(f.key in change)) return false;
+    const before = stored[f.key] ?? "";
+    const after = change[f.key] ?? "";
+    if (before === after) return false;
+    const [a, b] = [originOf(before), originOf(after)];
+    return a !== null || b !== null ? a !== b : f.destination === true;
+  });
+  const kept = moved ? provider.fields.filter((f) => f.secret && stored[f.key] && !(f.key in change)) : [];
+  if (kept.length > 0) throw invalid("credentials", `the address changed: enter ${kept.map((f) => f.label).join(", ")} again`);
 }
 
 /** Provider output is data from outside: keep only sane numbers and short strings. */

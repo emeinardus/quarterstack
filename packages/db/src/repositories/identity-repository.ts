@@ -16,6 +16,10 @@ export class SqlIdentityRepository implements IdentityRepository {
     return (await this.db.kysely.selectFrom("identities").selectAll().where("user_id", "=", userId).execute()).map(toIdentity);
   }
 
+  async deleteForUser(userId: UserId): Promise<void> {
+    await this.db.kysely.deleteFrom("identities").where("user_id", "=", userId).execute();
+  }
+
   async save(i: LinkedIdentity): Promise<void> {
     await this.db.kysely
       .insertInto("identities")

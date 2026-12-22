@@ -2,13 +2,14 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req } from "@nestjs/common";
 import { API_TOKEN_SCOPES, type ApiTokenId, type ApiTokenService } from "@quarterdeck/core";
 import { z } from "zod";
-import { currentUser, type AuthedRequest } from "../http/auth.guard";
+import { currentUser, RecentConfirmation, SessionOnly, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
 import { API_TOKENS } from "../tokens";
 
 const Create = z.object({ name: z.string(), scope: z.enum(API_TOKEN_SCOPES), expiresInDays: z.number().nullable().optional() });
 
 /** Personal access tokens. Only a signed-in browser session may manage them, never a token itself. */
+@SessionOnly()
 @Controller("api/v1/tokens")
 export class TokensController {
   constructor(@Inject(API_TOKENS) private readonly tokens: ApiTokenService) {}
@@ -19,6 +20,7 @@ export class TokensController {
   }
 
   /** The token itself is in this answer and nowhere else, ever. */
+  @RecentConfirmation()
   @Post()
   @HttpCode(201)
   create(@Req() req: AuthedRequest, @Body() body: unknown) {
