@@ -8,7 +8,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Setup mode with setup code and browser wizard; `qd setup` in the terminal, also without questions (`--non-interactive`) | works |
 | Server (Docker, Node), container platforms, serverless entry with Vercel template | works |
 | `qd setup` targets: own server, other platform, Vercel; databases: SQLite, PostgreSQL, Neon | works (more platform plugins welcome) |
-| Your own deployment repository: web app by SFTP, FTPS or GitHub Pages, backend on Vercel, updates as pull requests | works; tested against stand-ins, a real Apache and PostgreSQL, not yet with a real Vercel account or web space |
+| Your own deployment repository: web app by SFTP, FTPS or GitHub Pages, backend on Vercel, updates as pull requests | works; the backend bundle runs on Vercel; uploading and web space are tested against stand-ins, a real Apache and PostgreSQL, not yet with real accounts end to end |
 | SQLite and PostgreSQL | works |
 | Sign-in: e-mail and password, OpenID Connect, GitHub; sessions; CSRF protection | works |
 | Account: profile, language, password change and reset, signed-in devices, delete account | works |
