@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { hideTokens } from "./review-claude-output";
 import { FINDING_SEVERITIES, type FindingSeverity, type ReviewEvent, type ReviewFinding, type ReviewReport } from "./domain/review";
 
 export const SUMMARY_MAX = 8000;
@@ -34,7 +35,7 @@ export const REVIEW_REPORT_SCHEMA = {
 
 export class InvalidReport extends Error {}
 
-const clean = (s: string) => s.replace(/\u0000/g, "").trim();
+const clean = (s: string) => hideTokens(s.replace(/\u0000/g, "")).trim();
 
 /** Checks Claude's answer. Anything that does not fit throws; nothing is repaired or guessed. */
 export function parseReport(input: unknown): ReviewReport {
@@ -76,7 +77,8 @@ export type Commentable = Record<string, [number, number][]>;
  * inline comments on those lines; a comment anywhere else rejects the whole review.
  */
 export function commentableLines(diff: string): Commentable {
-  const out: Commentable = {};
+  // No prototype: a file may be called "constructor".
+  const out: Commentable = Object.create(null) as Commentable;
   let path: string | null = null;
   let next = 0;
   let remaining = 0; // lines of the hunk still to read (new side)
@@ -143,7 +145,7 @@ export function commentableLines(diff: string): Commentable {
   return out;
 }
 
-export const isCommentable = (c: Commentable, path: string, line: number) => (c[path] ?? []).some(([a, b]) => line >= a && line <= b);
+export const isCommentable = (c: Commentable, path: string, line: number) => (Object.hasOwn(c, path) ? c[path]! : []).some(([a, b]) => line >= a && line <= b);
 
 // ---- posting ----
 
@@ -195,8 +197,27 @@ export function reportMarkdown(report: ReviewReport, meta: { repo: string; numbe
 
 /** `*` stands for any text (also across `/`); everything else is literal. */
 export function globMatch(pattern: string, text: string, ignoreCase = false): boolean {
-  const re = new RegExp("^" + pattern.split("*").map((p) => p.replace(/[.+?^${}()|[\]\\/]/g, "\\$&")).join(".*") + "$", ignoreCase ? "i" : "");
-  return re.test(text);
+  const p = ignoreCase ? pattern.toLowerCase() : pattern;
+  const t = ignoreCase ? text.toLowerCase() : text;
+  // No regular expression: one with many wildcards could keep the server busy for minutes.
+  let i = 0;
+  let j = 0;
+  let star = -1;
+  let from = 0;
+  while (j < t.length) {
+    if (p[i] === "*") {
+      star = i++;
+      from = j;
+    } else if (i < p.length && p[i] === t[j]) {
+      i++;
+      j++;
+    } else if (star >= 0) {
+      i = star + 1;
+      j = ++from;
+    } else return false;
+  }
+  while (p[i] === "*") i++;
+  return i === p.length;
 }
 
 export const validPattern = (p: string) => /^[A-Za-z0-9._/*+-]{1,200}$/.test(p);

@@ -11,8 +11,11 @@ const TIMEOUT_MS = 6000;
 
 /** Addresses a bookmark may never reach: this machine, the local network, link-local (cloud metadata), multicast, documentation ranges. */
 const blocked = new BlockList();
-for (const [net, prefix] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4]] as const) blocked.addSubnet(net, prefix, "ipv4");
-for (const [net, prefix] of [["::", 128], ["::1", 128], ["64:ff9b::", 96], ["100::", 64], ["2001:db8::", 32], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) blocked.addSubnet(net, prefix, "ipv6");
+for (const [net, prefix] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4]] as const) blocked.addSubnet(net, prefix, "ipv4");
+// IPv6 the other way round: only global unicast is public, without the ranges that lead somewhere else (Teredo, documentation, 6to4).
+const globalIpv6 = new BlockList();
+globalIpv6.addSubnet("2000::", 3, "ipv6");
+for (const [net, prefix] of [["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20]] as const) blocked.addSubnet(net, prefix, "ipv6");
 
 /** True for addresses on the public internet. An IPv4 address inside IPv6 (::ffff:10.0.0.1) is judged as the IPv4 address. */
 export function isPublicAddress(address: string): boolean {
@@ -20,7 +23,8 @@ export function isPublicAddress(address: string): boolean {
   if (mapped) return isPublicAddress(mapped[1]!);
   const family = isIP(address);
   if (family === 0) return false;
-  return !blocked.check(address, family === 4 ? "ipv4" : "ipv6");
+  if (family === 4) return !blocked.check(address, "ipv4");
+  return globalIpv6.check(address, "ipv6") && !blocked.check(address, "ipv6");
 }
 
 export interface FetcherOptions {
@@ -155,12 +159,69 @@ const clean = (s: string | undefined) => {
   return v || null;
 };
 
+// The page is written by a stranger, so each of these walks through it once and never starts over.
+
+function withoutComments(html: string): string {
+  let out = "";
+  let at = 0;
+  for (;;) {
+    const start = html.indexOf("<!--", at);
+    if (start === -1) return out + html.slice(at);
+    out += html.slice(at, start);
+    const end = html.indexOf("-->", start + 4);
+    if (end === -1) return out;
+    at = end + 3;
+  }
+}
+
+/** Position after the first match of `re` (global) at or after `from`, and where it starts. */
+function find(re: RegExp, text: string, from: number): { start: number; end: number; name: string } | null {
+  re.lastIndex = from;
+  const m = re.exec(text);
+  return m ? { start: m.index, end: re.lastIndex, name: (m[1] ?? "").toLowerCase() } : null;
+}
+
+function withoutScripts(html: string): string {
+  let out = "";
+  let at = 0;
+  for (;;) {
+    const open = find(/<(script|style)\b/gi, html, at);
+    if (!open) return out + html.slice(at);
+    out += html.slice(at, open.start);
+    const close = find(open.name === "script" ? /<\/script\s*>/gi : /<\/style\s*>/gi, html, open.end);
+    if (!close) return out;
+    at = close.end;
+  }
+}
+
+const MAX_TAG = 5000;
+
+/** What is written inside each `<name …>`. */
+function* tags(html: string, name: string): Generator<string> {
+  const re = new RegExp(`<${name}\\b`, "gi");
+  for (let at = 0; ; ) {
+    const open = find(re, html, at);
+    if (!open) return;
+    const end = html.indexOf(">", open.end);
+    if (end === -1) return;
+    if (end - open.end <= MAX_TAG) yield html.slice(open.end, end);
+    at = end + 1;
+  }
+}
+
+function titleOf(html: string): string | undefined {
+  const open = find(/<title\b/gi, html, 0);
+  const start = open ? html.indexOf(">", open.end) : -1;
+  if (start === -1) return undefined;
+  const close = find(/<\/title\s{0,20}>/gi, html, start + 1);
+  return close ? html.slice(start + 1, close.start) : undefined;
+}
+
 /** Title and description from the head of a page: Open Graph first, then the plain tags. Nothing is executed or kept as markup. */
 export function parseMetadata(html: string): { title: string | null; description: string | null } {
-  const head = html.slice(0, MAX_BYTES).replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "");
+  const head = withoutScripts(withoutComments(html.slice(0, MAX_BYTES)));
   const metas = new Map<string, string>();
-  for (const m of head.matchAll(/<meta\b([^>]*)>/gi)) {
-    const attrs = m[1]!;
+  for (const attrs of tags(head, "meta")) {
     const key = /\b(?:property|name)\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
     const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
     if (key && content) {
@@ -168,6 +229,6 @@ export function parseMetadata(html: string): { title: string | null; description
       if (!metas.has(k)) metas.set(k, (content[1] ?? content[2])!);
     }
   }
-  const titleTag = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1];
+  const titleTag = titleOf(head);
   return { title: clean(metas.get("og:title")) ?? clean(titleTag), description: clean(metas.get("og:description")) ?? clean(metas.get("description")) };
 }

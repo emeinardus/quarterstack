@@ -6,7 +6,7 @@ import { isPublicAddress, parseMetadata, WebPageFetcher } from "../src/web/page-
 describe("which addresses may be fetched", () => {
   it("allows public addresses only", () => {
     for (const ok of ["93.184.216.34", "8.8.8.8", "2606:4700:4700::1111", "::ffff:8.8.8.8"]) expect(isPublicAddress(ok), ok).toBe(true);
-    for (const no of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1", "fc00::1", "fd12:3456::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "64:ff9b::1", "not an ip", ""]) {
+    for (const no of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1", "fc00::1", "fd12:3456::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "64:ff9b::1", "64:ff9b:1::7f00:1", "::7f00:1", "::ffff:0:127.0.0.1", "2002:7f00:1::", "2002:a9fe:a9fe::", "2001:0:1::1", "fec0::1", "not an ip", ""]) {
       expect(isPublicAddress(no), no).toBe(false);
     }
   });
@@ -17,6 +17,14 @@ describe("page metadata", () => {
     expect(parseMetadata('<html><head><title> Plain  title </title><meta name="description" content="Plain desc"><meta property="og:title" content="OG &amp; title"><meta property="og:description" content="OG desc &#228; &#x1F600;"></head>')).toEqual({ title: "OG & title", description: "OG desc ä 😀" });
     expect(parseMetadata("<head><title>Only\n title</title></head>")).toEqual({ title: "Only title", description: null });
     expect(parseMetadata("<p>nothing</p>")).toEqual({ title: null, description: null });
+  });
+
+  it("stays fast on pages made to be slow", () => {
+    for (const part of ["<title>", "<title ", "<!--", "<script ", "<script>", "<style>x</style ", "<meta ", '<meta name="', "</title"]) {
+      const start = performance.now();
+      parseMetadata(part.repeat(Math.ceil(262_144 / part.length)));
+      expect(performance.now() - start, part).toBeLessThan(500);
+    }
   });
 
   it("ignores tags in scripts, styles and comments and never keeps markup", () => {

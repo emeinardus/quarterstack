@@ -95,6 +95,51 @@ export function descriptionProblem(description: unknown): string | null {
   return null;
 }
 
+const decoded = (path: string): string => {
+  try {
+    return decodeURI(path);
+  } catch {
+    return path; // a stray % is part of the name
+  }
+};
+
+/**
+ * The targets of `[text](target "title")` in one line. A single pass instead of a regular expression, whose time would
+ * grow with the square of the line's length.
+ */
+function targetsIn(line: string): string[] {
+  const out: string[] = [];
+  const space = (c: string | undefined) => c !== undefined && /\s/.test(c);
+  let open = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "[") open = true;
+    if (line[i] !== "]") continue;
+    const label = open;
+    open = false;
+    if (!label || line[i + 1] !== "(") continue;
+    let j = i + 2;
+    while (space(line[j])) j++;
+    if (line[j] === "<") j++;
+    const start = j;
+    while (j < line.length && !/[)\s>[]/.test(line[j]!)) j++;
+    const target = line.slice(start, j);
+    if (line[j] === ">") j++;
+    const gap = j;
+    while (space(line[j])) j++;
+    if (j > gap && line[j] === '"') {
+      const end = line.indexOf('"', j + 1);
+      if (end === -1) continue;
+      j = end + 1;
+      while (space(line[j])) j++;
+    }
+    if (target && line[j] === ")") {
+      out.push(target);
+      i = j;
+    }
+  }
+  return out;
+}
+
 /** Relative targets of Markdown links outside code, without anchors and queries. */
 export function linkedPaths(body: string): string[] {
   const out = new Set<string>();
@@ -106,10 +151,9 @@ export function linkedPaths(body: string): string[] {
     }
     if (fenced) continue;
     const bare = line.replace(/`[^`]*`/g, "");
-    for (const m of bare.matchAll(/!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-      const target = m[1]!;
+    for (const target of targetsIn(bare)) {
       if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith("#") || target.startsWith("//")) continue;
-      const clean = decodeURI(target.split("#")[0]!.split("?")[0]!).replace(/^\.\//, "");
+      const clean = decoded(target.split("#")[0]!.split("?")[0]!).replace(/^\.\//, "");
       if (clean) out.add(clean);
     }
   }

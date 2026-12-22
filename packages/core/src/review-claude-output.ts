@@ -3,6 +3,39 @@ import type { ReviewOutcome } from "./ports/reviews";
 
 const TOKEN_LIKE = /(sk-ant-[A-Za-z0-9_-]+|ghp_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+|gho_[A-Za-z0-9]+|Bearer\s+[A-Za-z0-9._-]+)/g;
 
+/** Like TOKEN_LIKE, but long enough that a sentence about tokens in a review stays readable. */
+const REAL_TOKEN = /(sk-ant-[A-Za-z0-9_-]{16,}|gh[opsur]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|Bearer\s+[A-Za-z0-9._~+/-]{20,})/g;
+export const hideTokens = (text: string): string => text.replace(REAL_TOKEN, "[hidden]");
+
+const WINDOW = 24;
+
+/**
+ * False when a report carries the credential of its own run, whole or in part, also spaced out, reversed or in a common
+ * encoding. A last check behind the read-only sandbox: it cannot recognise every way to disguise a value.
+ */
+export function guardReport(output: unknown, secret: string | null): boolean {
+  if (!secret || secret.length < WINDOW) return true;
+  const compact = (s: string) => s.replace(/[^A-Za-z0-9]/g, "");
+  let text = "";
+  const collect = (v: unknown) => {
+    if (typeof v === "string") text += `${v}\n`;
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) collect(k), collect(x);
+  };
+  collect(output);
+  const seen = compact(text.replace(/%([0-9a-f]{2})/gi, (_m, h: string) => String.fromCharCode(parseInt(h, 16))));
+  const seenLower = seen.toLowerCase();
+  const contains = (value: string, hay: string) => {
+    const v = compact(value);
+    for (let i = 0; i + WINDOW <= v.length; i++) if (hay.includes(v.slice(i, i + WINDOW))) return true;
+    return false;
+  };
+  if (contains(secret, seen) || contains([...secret].reverse().join(""), seen)) return false;
+  if (contains(Buffer.from(secret).toString("hex"), seenLower)) return false;
+  // Base64 looks different depending on where in the encoded text the value starts.
+  for (const pad of [0, 1, 2]) if (contains(Buffer.concat([Buffer.alloc(pad), Buffer.from(secret)]).toString("base64").slice(4, -4), seen)) return false;
+  return true;
+}
+
 /** Words that are safe to show: no token-like strings, one short paragraph. */
 export function safeText(text: string, max = 300): string {
   const t = text.replace(TOKEN_LIKE, "[hidden]").replace(/\s+/g, " ").trim();
