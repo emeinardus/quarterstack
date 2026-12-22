@@ -37,6 +37,7 @@ export const TRANSFER_TABLES = [
   "skill_files",
   "skill_contents",
   "skill_projects",
+  "skill_storages",
   "api_tokens",
   "cloud_accounts",
   "cloud_snapshots",

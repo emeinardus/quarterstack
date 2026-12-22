@@ -25,6 +25,7 @@ interface ApiRepo {
   default_branch?: string;
   description?: string | null;
   owner: { login: string; type?: string };
+  permissions?: { push?: boolean };
 }
 
 interface ApiPull {
@@ -179,6 +180,7 @@ export function toRemote(r: ApiRepo): RemoteRepo {
     archived: !!r.archived,
     defaultBranch: r.default_branch ?? "main",
     description: r.description ?? null,
+    ...(r.permissions && { canWrite: !!r.permissions.push }),
   };
 }
 

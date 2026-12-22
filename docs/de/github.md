@@ -1,6 +1,6 @@
 # GitHub-Verbindung
 
-Verbinde ein oder mehrere GitHub-Konten, wähle, welche Repositories Quarterdeck verfolgt, und ordne sie deinen Projekten zu. Quarterdeck **liest** die Repositories selbst sowie ihre Pull Requests und Issues. Geschrieben wird nur, wenn du ein Release anlegst (siehe [Releases](releases.md)) oder eine Review postest (siehe [Claude-Reviews](reviews.md)).
+Verbinde ein oder mehrere GitHub-Konten, wähle, welche Repositories Quarterdeck verfolgt, und ordne sie deinen Projekten zu. Quarterdeck **liest** die Repositories selbst sowie ihre Pull Requests und Issues. Geschrieben wird nur, wenn du ein Release anlegst (siehe [Releases](releases.md)) eine Review postest (siehe [Claude-Reviews](reviews.md)) oder einen [Skill](skills.md) änderst, und dann nur in das Repository, das du für Skills gewählt hast.
 
 ## 1. OAuth-App bei GitHub anlegen
 
@@ -15,7 +15,7 @@ Am schnellsten: Ein Admin öffnet die Seite **GitHub**. Sie zeigt die Werte, die
 
 ## 2. Rechte
 
-Quarterdeck fragt bei GitHub die Rechte aus `GITHUB_SCOPES` an. Standard ist `repo`; das verlangt GitHub, um auch **private** Repositories aufzulisten. Das Recht `repo` ist weit gefasst (es erlaubt auch Schreiben); Quarterdeck liest nur, außer beim Anlegen von Releases und Posten von Reviews auf deinen Klick (siehe [Releases](releases.md), [Claude-Reviews](reviews.md)). Brauchst du nur öffentliche Repositories, setze `GITHUB_SCOPES=public_repo`.
+Quarterdeck fragt bei GitHub die Rechte aus `GITHUB_SCOPES` an. Standard ist `repo`; das verlangt GitHub, um auch **private** Repositories aufzulisten. Das Recht `repo` ist weit gefasst (es erlaubt auch Schreiben); Quarterdeck liest nur, außer bei Releases, Reviews und deinem Skills-Repository (siehe [Releases](releases.md), [Claude-Reviews](reviews.md), [Skills](skills.md)). Brauchst du nur öffentliche Repositories, setze `GITHUB_SCOPES=public_repo`.
 
 `GITHUB_AUTH_MODE=oauth` (Standard) nutzt die OAuth-App von oben.
 
@@ -29,7 +29,7 @@ Die GitHub App ist die engere Wahl: Du legst je Konto fest, welche Repositories 
 | Callback URL | `<API-Adresse>/v1/auth/github/callback` |
 | Expire user authorization tokens | an (Standard) |
 | Webhook | optional: URL `<API-Adresse>/v1/webhooks/github`, Secret = `GITHUB_WEBHOOK_SECRET`; sonst *Active* abwählen |
-| Repository permissions | *Metadata*: read, *Issues*: read, *Pull requests*: read and write (für Reviews), *Contents*: read and write (für Releases; ohne sie reicht read) |
+| Repository permissions | *Metadata*: read, *Issues*: read, *Pull requests*: read and write (für Reviews), *Contents*: read and write (für Releases und [Skills](skills.md); ohne sie reicht read), *Administration*: read and write (nur um von Quarterdeck aus ein Skills-Repository anzulegen) |
 | Account permissions | *Email addresses*: read (nur für die Anmeldung mit GitHub) |
 | Events (mit Webhook) | Issues, Pull request, Repository |
 

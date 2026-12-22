@@ -3,6 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { agent, readyApp } from "./helpers";
+import { connectAccount, skillDeps } from "./fake-git-host";
 
 let app: INestApplication | null = null;
 afterEach(async () => {
@@ -13,10 +14,12 @@ const md = (name: string, body = "Body") => `---\nname: ${name}\ndescription: Do
 const rawZip = (entries: Record<string, Uint8Array>) => Buffer.from(zipSync(entries));
 
 async function setup() {
-  const { app: a, db } = await readyApp("open");
+  const { deps } = skillDeps();
+  const { app: a, db } = await readyApp("open", { deps });
   app = a;
   const me = agent(a);
   await me.register("me@example.org");
+  await me.post("/api/v1/skills/storage/repository", { connectionId: await connectAccount(a, me), name: "skills" }).expect(201);
   return { me, a, db };
 }
 

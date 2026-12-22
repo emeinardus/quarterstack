@@ -8,7 +8,7 @@ import type { ReviewRule, ReviewRun, ReviewRunStatus } from "../domain/review";
 import type { ApiTokenId, CloudAccountId, SkillId, BookmarkId, GitHubConnectionId, InboxItemId, NoteId, NotificationId, ProjectId, TaskId, TrackedRepoId, UserId } from "../domain/ids";
 import type { Note } from "../domain/note";
 import type { Bookmark } from "../domain/bookmark";
-import type { Skill, SkillSummary, SkillVersion } from "../domain/skill";
+import type { Skill, SkillSummary, SkillVersion, SkillStorage } from "../domain/skill";
 import type { InboxItem, InboxOutcome } from "../domain/inbox";
 import type { Area, AreaId } from "../domain/area";
 import type { Project, ProjectStatus, Task, TaskPriority, TaskStatus } from "../domain/project";
@@ -275,6 +275,17 @@ export interface SkillRepository {
   delete(owner: UserId, id: SkillId): Promise<void>;
   projectIds(owner: UserId, id: SkillId): Promise<ProjectId[]>;
   setProjects(owner: UserId, id: SkillId, projectIds: ProjectId[]): Promise<void>;
+  /** The folder of a skill in the repository. */
+  setPath(owner: UserId, id: SkillId, path: string): Promise<void>;
+  /** Forgets every folder, because another repository was chosen. */
+  clearPaths(owner: UserId): Promise<void>;
+}
+
+export interface SkillStorageRepository {
+  find(owner: UserId): Promise<SkillStorage | null>;
+  /** Adds or replaces the one storage of this person. */
+  save(storage: SkillStorage): Promise<void>;
+  patch(owner: UserId, changes: Partial<Pick<SkillStorage, "fullName" | "private" | "url" | "commit" | "checkedAt" | "error" | "problems">>): Promise<void>;
 }
 
 export interface ApiTokenRepository {

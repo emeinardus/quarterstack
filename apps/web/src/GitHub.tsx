@@ -65,7 +65,7 @@ export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
   }
 
   const disconnect = (c: GitHubConnection) => {
-    if (!confirm(t(`Disconnect “${c.login}”? The stored token and the chosen repositories of this account are removed.`, `„${c.login}“ trennen? Das gespeicherte Token und die ausgewählten Repositories dieses Kontos werden entfernt.`))) return;
+    if (!confirm(t(`Disconnect “${c.login}”? The stored token and the chosen repositories of this account are removed. If your skills live in one of them, they cannot be changed here until you choose a repository again.`, `„${c.login}“ trennen? Das gespeicherte Token und die ausgewählten Repositories dieses Kontos werden entfernt. Liegen deine Skills in einem davon, lassen sie sich hier erst wieder ändern, wenn du erneut ein Repository wählst.`))) return;
     void run(() => api(apiUrl, `/v1/github/connections/${c.id}`, { method: "DELETE" }));
   };
 

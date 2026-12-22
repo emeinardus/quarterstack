@@ -29,6 +29,7 @@ export const DIGEST_INFO = Symbol("DIGEST_INFO");
 export const CRON_SECRET = Symbol("CRON_SECRET");
 export const WEBHOOK_SECRET = Symbol("WEBHOOK_SECRET");
 export const SKILLS = Symbol("SKILLS");
+export const SKILL_STORAGE = Symbol("SKILL_STORAGE");
 export const API_TOKENS = Symbol("API_TOKENS");
 export const CLOUD = Symbol("CLOUD");
 export const RELEASES = Symbol("RELEASES");

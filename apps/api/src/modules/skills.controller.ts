@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from "@nestjs/common";
-import { invalid, type ProjectId, type SkillFile, type SkillId, type SkillService } from "@quarterdeck/core";
+import { invalid, type GitHubConnectionId, type ProjectId, type SkillFile, type SkillId, type SkillService, type SkillStorageService } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
-import { currentUser, TokenScope, type AuthedRequest } from "../http/auth.guard";
+import { currentUser, SessionOnly, TokenScope, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
-import { SKILLS } from "../tokens";
+import { SKILLS, SKILL_STORAGE } from "../tokens";
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const FileIn = z.object({ path: z.string(), content: z.string().optional(), contentBase64: z.string().optional() });
 const Files = z.array(FileIn).max(100);
 const Create = z.union([z.object({ name: z.string(), description: z.string() }), z.object({ files: Files })]);
 const Push = z.object({ files: Files, replace: z.boolean().optional() });
-const Change = z.object({ put: Files.optional(), remove: z.array(z.string()).max(100).optional(), label: z.string().optional() });
+const Change = z.object({ put: Files.optional(), remove: z.array(z.string()).max(100).optional(), label: z.string().optional(), base: z.number().int().min(1).optional() });
+const Choose = z.object({ connectionId: z.string().min(1), fullName: z.string().max(200) });
+const NewRepository = z.object({ connectionId: z.string().min(1), name: z.string().max(100), private: z.boolean().default(true), organization: z.string().max(100).nullish() });
 
 /** A file as sent in JSON: its text, or base64 for binary content. */
 function decode(f: z.infer<typeof FileIn>): SkillFile {
@@ -38,7 +40,41 @@ const version = (v?: string) => {
 @TokenScope("skills")
 @Controller("api/v1/skills")
 export class SkillsController {
-  constructor(@Inject(SKILLS) private readonly skills: SkillService) {}
+  constructor(
+    @Inject(SKILLS) private readonly skills: SkillService,
+    @Inject(SKILL_STORAGE) private readonly storage: SkillStorageService,
+  ) {}
+
+  /** The repository the skills live in, or that none is chosen yet. */
+  @Get("storage")
+  storageStatus(@Req() req: AuthedRequest) {
+    return this.storage.view(currentUser(req).id);
+  }
+
+  /** Makes a repository the place for the skills: takes over the ones in it and adds the ones that are only here. */
+  @Post("storage")
+  @SessionOnly()
+  @HttpCode(200)
+  chooseRepository(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const b = parse(Choose, body);
+    return this.storage.connect(currentUser(req).id, { connectionId: b.connectionId as GitHubConnectionId, fullName: b.fullName });
+  }
+
+  /** Creates a repository on GitHub and uses it. */
+  @Post("storage/repository")
+  @SessionOnly()
+  @HttpCode(201)
+  createRepository(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const b = parse(NewRepository, body);
+    return this.storage.createAndConnect(currentUser(req).id, { connectionId: b.connectionId as GitHubConnectionId, name: b.name, private: b.private, organization: b.organization });
+  }
+
+  /** Takes over what changed in the repository since the last time. */
+  @Post("storage/sync")
+  @HttpCode(200)
+  syncRepository(@Req() req: AuthedRequest) {
+    return this.storage.sync(currentUser(req).id);
+  }
 
   @Get()
   async list(@Req() req: AuthedRequest, @Query("project") project?: string) {
@@ -90,7 +126,7 @@ export class SkillsController {
   @Patch(":id")
   save(@Req() req: AuthedRequest, @Param("id") id: string, @Body() body: unknown) {
     const b = parse(Change, body);
-    return this.skills.save(currentUser(req).id, id as SkillId, { put: b.put?.map(decode), remove: b.remove, label: b.label });
+    return this.skills.save(currentUser(req).id, id as SkillId, { put: b.put?.map(decode), remove: b.remove, label: b.label, base: b.base });
   }
 
   @Post(":id/duplicate")

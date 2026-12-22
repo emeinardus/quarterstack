@@ -10,6 +10,7 @@ const toSkill = (r: Selectable<SkillsTable>): Skill => ({
   name: r.name,
   description: r.description,
   version: r.version,
+  path: r.repo_path,
   createdAt: toDate(r.created_at),
   updatedAt: toDate(r.updated_at),
 });
@@ -60,7 +61,7 @@ export class SqlSkillRepository implements SkillRepository {
   async saveVersion(skill: Skill, version: SkillVersion, contents: Map<string, Uint8Array>, keep: number): Promise<void> {
     await this.db.kysely.transaction().execute(async (trx) => {
       const exists = await trx.selectFrom("skills").select("id").where("id", "=", skill.id).executeTakeFirst();
-      const row = { name: skill.name, description: skill.description, version: skill.version, updated_at: this.db.ts(skill.updatedAt) };
+      const row = { name: skill.name, description: skill.description, version: skill.version, repo_path: skill.path, updated_at: this.db.ts(skill.updatedAt) };
       if (exists) await trx.updateTable("skills").set(row).where("id", "=", skill.id).execute();
       else await trx.insertInto("skills").values({ id: skill.id, owner_id: skill.ownerId, created_at: this.db.ts(skill.createdAt), ...row }).execute();
 
@@ -147,6 +148,14 @@ export class SqlSkillRepository implements SkillRepository {
       await trx.deleteFrom("skill_projects").where("skill_id", "=", id).execute();
       if (projectIds.length > 0) await trx.insertInto("skill_projects").values(projectIds.map((p) => ({ skill_id: id, project_id: p }))).execute();
     });
+  }
+
+  async setPath(owner: UserId, id: SkillId, path: string): Promise<void> {
+    await this.db.kysely.updateTable("skills").set({ repo_path: path }).where("owner_id", "=", owner).where("id", "=", id).execute();
+  }
+
+  async clearPaths(owner: UserId): Promise<void> {
+    await this.db.kysely.updateTable("skills").set({ repo_path: null }).where("owner_id", "=", owner).execute();
   }
 
   /** Contents that no version of any skill of this person refers to any more. */

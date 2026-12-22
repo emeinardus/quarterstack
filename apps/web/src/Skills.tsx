@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { t } from "./i18n";
+import { ChooseSkillStorage, SkillStorageBar } from "./SkillStorage";
 import {
   api,
   errorText,
@@ -14,6 +15,7 @@ import {
   type SkillFileContent,
   type SkillIssue,
   type SkillSaveResult,
+  type SkillStorageView,
   type SkillSummary,
   type SkillVersionRow,
 } from "./api";
@@ -45,13 +47,36 @@ export function Skills({ apiUrl }: { apiUrl: string }) {
   const [creating, setCreating] = useState({ name: "", description: "" });
   const [replace, setReplace] = useState(false);
 
+  const [storage, setStorage] = useState<SkillStorageView | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  /** Counts up when the repository brought something new, so that an open skill is read again. */
+  const [fresh, setFresh] = useState(0);
+
   const load = useCallback(async () => {
     setItems((await api<{ items: SkillSummary[] }>(apiUrl, "/v1/skills")).items);
   }, [apiUrl]);
 
+  /** What the repository has now. The copy is shown at once and stays when GitHub cannot be reached; the bar says why. */
+  const sync = useCallback(async () => {
+    setSyncing(true);
+    try {
+      setStorage(await api<SkillStorageView>(apiUrl, "/v1/skills/storage/sync", { method: "POST" }));
+      await load();
+    } catch {
+      setStorage(await api<SkillStorageView>(apiUrl, "/v1/skills/storage"));
+    } finally {
+      setSyncing(false);
+    }
+  }, [apiUrl, load]);
+
   useEffect(() => {
-    load().catch((e) => setError(errorText(e)));
-  }, [load]);
+    (async () => {
+      const [view] = await Promise.all([api<SkillStorageView>(apiUrl, "/v1/skills/storage"), load()]);
+      setStorage(view);
+      if (view.connected) await sync();
+    })().catch((e) => setError(errorText(e)));
+  }, [apiUrl, load, sync]);
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -98,9 +123,30 @@ export function Skills({ apiUrl }: { apiUrl: string }) {
     }
   }
 
+  if (!storage) return <div className="stack"><h1>Skills</h1>{error ? <div className="error" role="alert">{error}</div> : <p className="muted">{t("Loading …", "Lädt …")}</p>}</div>;
+  if (!storage.connected || changing) {
+    return (
+      <div className="stack">
+        <h1>Skills</h1>
+        <ChooseSkillStorage
+          apiUrl={apiUrl}
+          view={storage}
+          onCancel={storage.connected ? () => setChanging(false) : undefined}
+          onDone={(v) => {
+            setStorage(v);
+            setChanging(false);
+            open(null);
+            load().catch((e) => setError(errorText(e)));
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="stack">
       <h1>Skills</h1>
+      <SkillStorageBar view={storage} busy={syncing} onSync={() => void sync().then(() => setFresh((n) => n + 1), (e) => setError(errorText(e)))} onChange={() => setChanging(true)} />
       {error && <div className="error" role="alert">{error}</div>}
       {notice && <div className="small muted" role="status">{notice}</div>}
       <div className="split">
@@ -129,13 +175,13 @@ export function Skills({ apiUrl }: { apiUrl: string }) {
             <Issues issues={selected ? [] : issues} />
           </div>
         </div>
-        {selected && <Editor key={selected} apiUrl={apiUrl} id={selected} onClose={() => open(null)} onChanged={load} initialIssues={issues} />}
+        {selected && <Editor key={selected} fresh={fresh} apiUrl={apiUrl} id={selected} onClose={() => open(null)} onChanged={load} initialIssues={issues} />}
       </div>
     </div>
   );
 }
 
-function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: string; id: string; onClose: () => void; onChanged: () => Promise<void>; initialIssues: SkillIssue[] }) {
+function Editor({ apiUrl, id, fresh, onClose, onChanged, initialIssues }: { apiUrl: string; id: string; fresh: number; onClose: () => void; onChanged: () => Promise<void>; initialIssues: SkillIssue[] }) {
   const [detail, setDetail] = useState<SkillDetail | null>(null);
   const [path, setPath] = useState("SKILL.md");
   const [file, setFile] = useState<SkillFileContent | null>(null);
@@ -158,9 +204,14 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
 
   useEffect(() => {
     reload().catch((e) => setError(errorText(e)));
-  }, [reload]);
+  }, [reload, fresh]);
 
   const dirty = Object.keys(drafts).length > 0 || removed.length > 0;
+  // The version a change starts from. It stays while there are drafts, so the server notices if the skill moved on.
+  const [base, setBase] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!dirty) setBase(detail?.skill.version);
+  }, [dirty, detail]);
   const added = Object.keys(drafts).filter((p) => !detail?.files.some((f) => f.path === p));
   const paths = [...(detail?.files.map((f) => f.path) ?? []).filter((p) => !removed.includes(p)), ...added].sort((a, b) => (a < b ? -1 : 1));
 
@@ -192,7 +243,7 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
     void run(async () => {
       const r = await api<SkillSaveResult>(apiUrl, `/v1/skills/${id}`, {
         method: "PATCH",
-        json: { put: Object.entries(drafts).map(([p, content]) => ({ path: p, content })), remove: removed, label: label.trim() || undefined },
+        json: { put: Object.entries(drafts).map(([p, content]) => ({ path: p, content })), remove: removed, label: label.trim() || undefined, base },
       });
       setIssues(r.issues);
       setDrafts({});
@@ -267,7 +318,7 @@ function Editor({ apiUrl, id, onClose, onChanged, initialIssues }: { apiUrl: str
   };
 
   const remove = () => {
-    if (!confirm(t(`Delete skill “${detail!.skill.name}” with all versions?`, `Skill „${detail!.skill.name}“ mit allen Versionen löschen?`))) return;
+    if (!confirm(t(`Delete skill “${detail!.skill.name}” with all versions? Its folder is deleted in the repository too; the history on GitHub keeps it.`, `Skill „${detail!.skill.name}“ mit allen Versionen löschen? Sein Ordner wird auch im Repository gelöscht, im Verlauf auf GitHub bleibt er erhalten.`))) return;
     void run(async () => {
       await api(apiUrl, `/v1/skills/${id}`, { method: "DELETE" });
       await onChanged();

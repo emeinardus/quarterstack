@@ -302,8 +302,26 @@ export interface SkillsTable {
   name: string;
   description: string;
   version: number;
+  repo_path: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
+}
+
+export interface SkillStoragesTable {
+  owner_id: string;
+  provider: string;
+  connection_id: string;
+  repo_id: string;
+  full_name: string;
+  branch: string;
+  private: number;
+  url: string;
+  commit_sha: string | null;
+  checked_at: Timestamp | null;
+  error: string | null;
+  /** JSON list of SkillProblem. */
+  problems: string;
+  created_at: Timestamp;
 }
 
 export interface SkillVersionsTable {
@@ -444,6 +462,7 @@ export interface Database {
   cloud_warnings: CloudWarningsTable;
   api_tokens: ApiTokensTable;
   skills: SkillsTable;
+  skill_storages: SkillStoragesTable;
   skill_versions: SkillVersionsTable;
   skill_files: SkillFilesTable;
   skill_contents: SkillContentsTable;

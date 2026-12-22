@@ -17,6 +17,8 @@ export interface RemoteRepo {
   archived: boolean;
   defaultBranch: string;
   description: string | null;
+  /** False when GitHub says that this account may only read. */
+  canWrite?: boolean;
 }
 
 export interface RemotePullRequest {

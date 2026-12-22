@@ -23,7 +23,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Tagesüberblick: Zusammenfassung zu deiner Zeit und Zeitzone, einmal pro Tag, Posteingang oder E-Mail | funktioniert |
 | Automatisches Aktualisieren ohne Webhooks | geplant |
 | Snippets, Fokus-Block, Standup, offline lesen und erfassen, Graph einer Notiz ([Alltag](daily-work.md)) | funktioniert |
-| Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
+| Skills-Manager: gespeichert in einem GitHub-Repository, das du wählst oder anlegst (bisher nur gegen einen GitHub-Nachbau erprobt), Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
 | Releases: Übersicht der beobachteten Repositories, Versionsvorschlag aus Conventional Commits, Notes von GitHub, Entwurf oder Veröffentlichung mit Sicherheitsprüfungen | funktioniert |
 | Claude-Reviews: Regeln je Repository und Branch, eigene Skills als Review-Anweisung, Lauf im Wegwerf-Container oder lokal, Claude nur lesend, auf Wunsch als eine Review gepostet (genehmigt und mergt nie) | funktioniert; braucht einen dauerhaft laufenden Server. Im veröffentlichten Image braucht es zusätzliche Einrichtung ([Reviews](reviews.md)), bisher nur mit Attrappen erprobt |
 | Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; optionale Plugins für Vercel, Neon und Cloudflare (noch nicht mit echten Konten geprüft) |

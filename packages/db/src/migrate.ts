@@ -22,6 +22,7 @@ import { reviewRequests } from "./migrations/0018_review_requests";
 import { githubRefresh } from "./migrations/0019_github_refresh";
 import { dailyWork } from "./migrations/0020_daily_work";
 import { accountSafety } from "./migrations/0021_account_safety";
+import { skillStorage } from "./migrations/0022_skill_storage";
 
 /** Migrations live in code (not on disk) so the compiled bundle and the Docker image stay self-contained. */
 function provider(db: Db): MigrationProvider {
@@ -49,6 +50,7 @@ function provider(db: Db): MigrationProvider {
         "0019_github_refresh": githubRefresh(),
         "0020_daily_work": dailyWork(db.dialect),
         "0021_account_safety": accountSafety(db.dialect),
+        "0022_skill_storage": skillStorage(db.dialect),
       };
     },
   };

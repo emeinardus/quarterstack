@@ -5,9 +5,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { sql } from "kysely";
 import { createDb, exportLines, importLines, listTables, migrateToLatest, SKIPPED_TABLES, TRANSFER_TABLES, TransferError, type Db } from "@quarterdeck/db";
 import { agent, readyApp } from "./helpers";
+import { connectAccount, skillDeps } from "./fake-git-host";
 
 async function seeded() {
-  const { app, db } = await readyApp("open");
+  const { app, db } = await readyApp("open", { deps: skillDeps().deps });
   const ana = agent(app);
   await ana.register("ana@example.org");
   const area = (await ana.post("/api/v1/areas", { name: "Firma" })).body;
@@ -16,7 +17,8 @@ async function seeded() {
   await ana.post("/api/v1/notes", { title: "Idee", body: "Text mit [[Verweis]] und #tag", projectId: project.id });
   await ana.post("/api/v1/bookmarks", { url: "https://example.org/a", title: "Beispiel" }).catch(() => null);
   await ana.patch("/api/v1/notifications/preferences", { category: "assigned", channel: "email", enabled: true });
-  await ana.post("/api/v1/skills", { name: "my-skill", description: "d", files: [{ path: "SKILL.md", content: "---\nname: my-skill\ndescription: d\n---\nBody" }] }).catch(() => null);
+  await ana.post("/api/v1/skills/storage/repository", { connectionId: await connectAccount(app, ana), name: "skills" }).expect(201);
+  await ana.post("/api/v1/skills", { files: [{ path: "SKILL.md", content: "---\nname: my-skill\ndescription: d\n---\nBody" }] }).expect(201);
   return { app, db };
 }
 
@@ -80,11 +82,11 @@ describe("export and import", () => {
     const lines = await collect(db);
     const header = JSON.parse(lines[0]!);
     expect(header).toMatchObject({ qd: "export", format: 1, dialect: "sqlite", keyFingerprint: "k1" });
-    expect(header.migrations.at(-1)).toBe("0021_account_safety");
+    expect(header.migrations.at(-1)).toBe("0022_skill_storage");
     const tables = new Set(lines.slice(1).map((l) => JSON.parse(l).t));
     expect(tables.has("users") && tables.has("projects") && tables.has("tasks") && tables.has("notes")).toBe(true);
     expect(tables.has("sessions")).toBe(false);
-    for (const t of ["areas", "note_tags", "note_links", "notification_preferences", "bookmarks", "skills", "skill_versions", "skill_files", "skill_contents", "search_index"]) expect(tables.has(t), t).toBe(true);
+    for (const t of ["areas", "note_tags", "note_links", "notification_preferences", "bookmarks", "skills", "skill_versions", "skill_files", "skill_contents", "skill_storages", "github_connections", "search_index"]) expect(tables.has(t), t).toBe(true);
   });
 
   it.each(targets)("moves everything from SQLite into %s and back", async (_n, url) => {

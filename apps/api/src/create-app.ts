@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillService, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
-import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillMirror, SkillService, SkillStorageService, type SkillHost, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
+import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { afterAnswer, paddedTo } from "./http/background";
 import { cookiePolicy } from "./http/cookies";
@@ -27,7 +27,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { BACKGROUND, DASHBOARD, ACCOUNT, ACCOUNT_MAIL, REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET, SNIPPETS, STANDUP } from "./tokens";
+import { BACKGROUND, DASHBOARD, ACCOUNT, ACCOUNT_MAIL, REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, SKILL_STORAGE, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET, SNIPPETS, STANDUP } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -53,6 +53,7 @@ import { NotificationsController, type NotificationInfo } from "./modules/notifi
 import { createMailer } from "./mail/mailers";
 import { WebPushSender, vapidSubject } from "./push/web-push-sender";
 import { FetchGitHubClient } from "./github/client";
+import { GitHubSkillHost } from "./github/skill-host";
 import { FetchReleaseClient } from "./github/release-client";
 import { ReleasesController } from "./modules/releases.controller";
 import { GitHubConnectFlow } from "./github/connect-flow";
@@ -78,6 +79,8 @@ export interface AppDeps {
   pageFetcher?: PageFetcher | null;
   /** Override for tests; defaults to the GitHub REST API at GITHUB_API_URL. */
   githubClient?: GitHubClient;
+  /** Override for tests; defaults to GitHub. Where the skills repositories are. */
+  skillHost?: SkillHost;
   releaseClient?: ReleaseClient;
   /** Overrides for tests; default to GitHub, a git checkout and the runner of REVIEW_RUNNER. */
   reviewGitHub?: ReviewGitHub;
@@ -139,7 +142,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const github = new GitHubService(connections, trackedRepos, projectRepo, githubClient, crypto, systemClock);
     const githubData = new GitHubDataService(connections, trackedRepos, new SqlGitHubDataRepository(db), githubClient, crypto, systemClock, tasks);
     const skillRepo = new SqlSkillRepository(db);
-    const skillService = new SkillService(skillRepo, projectRepo, systemClock, index);
+    const skillStorage = new SkillStorageService(new SqlSkillStorageRepository(db), connections, deps.skillHost ?? new GitHubSkillHost(githubUrls), new SkillMirror(skillRepo, systemClock, index), crypto, systemClock);
+    const skillService = new SkillService(skillRepo, projectRepo, systemClock, index, skillStorage);
     const mailer = deps.mailer ?? createMailer(config, deps.logger);
     const push =
       config.WEB_PUSH && config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY
@@ -204,6 +208,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: STANDUP, useValue: new StandupService(new SqlDashboardRepository(db), new SqlGitHubDataRepository(db), connections, new SqlReviewRunRepository(db), systemClock, { language: config.NOTIFICATION_LANGUAGE, languageFor }) },
       { provide: INBOX, useValue: inbox },
       { provide: SKILLS, useValue: skillService },
+      { provide: SKILL_STORAGE, useValue: skillStorage },
       { provide: CLOUD, useValue: cloud },
       { provide: DASHBOARD, useValue: new DashboardService(new SqlDashboardRepository(db), new SqlGitHubDataRepository(db), connections, trackedRepos, projectRepo, users, cloud, systemClock) },
       { provide: SETTINGS, useValue: new SettingsService(db, deps.runtime.envFile, { platformOwnsEnv: deps.runtime.platformOwnsEnv === true, supervised: deps.supervised ?? process.env.QD_SUPERVISED === "1" }) },

@@ -14,6 +14,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 - The browser wizard has three steps: setup code, address and database, GitHub. Everything else is set up where it is used.
 - Widgets and pages with nothing behind them have a *Set up* button.
 - *New project …* right in the capture form.
+- Skills live in a GitHub repository of yours. The skills manager starts by choosing one or creating it; every change is a commit, and changes on GitHub are taken over. Skills you already have are copied into it.
 - GitHub data older than ten minutes is fetched when you look at it.
 
 ### Security
@@ -85,6 +86,7 @@ Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen A
 - Der Assistent im Browser hat drei Schritte: Setup-Code, Adresse und Datenbank, GitHub. Alles andere richtest du dort ein, wo du es brauchst.
 - Widgets und Seiten, hinter denen noch nichts steckt, haben einen Knopf *Einrichten*.
 - *Neues Projekt …* direkt beim Erfassen.
+- Skills liegen in einem GitHub-Repository von dir. Der Skill-Manager beginnt damit, eins zu wählen oder anzulegen; jede Änderung ist ein Commit, Änderungen auf GitHub werden übernommen. Vorhandene Skills werden hineinkopiert.
 - GitHub-Daten, die älter als zehn Minuten sind, werden beim Ansehen geholt.
 
 ### Sicherheit

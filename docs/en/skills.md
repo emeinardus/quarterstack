@@ -1,6 +1,27 @@
 # Skills
 
-A skill is a folder with a `SKILL.md` and, if you like, more files (scripts, references, templates). Quarterdeck stores skills in the Claude skill format, keeps every version, and lets you edit them in the browser or pull and push them from the command line.
+A skill is a folder with a `SKILL.md` and, if you like, more files (scripts, references, templates). Quarterdeck keeps skills in the Claude skill format in a **GitHub repository of yours**, keeps versions, and lets you edit them in the browser or pull and push them from the command line.
+
+## The repository
+
+The skills manager starts with choosing a repository. Without one nothing can be created or changed.
+
+1. [Connect GitHub](github.md) if you have not yet. The *Skills* page takes you there and back.
+2. Choose a repository from the list (it shows the ones the account may write to), or make one under *Create new*: name, owner (you or an organization), private or public. Private is the default.
+
+From then on:
+
+- **The repository is the source.** Every change in Quarterdeck first becomes a commit on the default branch, authored by the connected account. If the commit fails, nothing changes in Quarterdeck either.
+- **Changes on GitHub are taken over** when you open the *Skills* page, press *Refresh*, save something, or use `qd skills list` and `qd skills pull`. Reviews use the state taken over last.
+- **Folders.** Every folder with a `SKILL.md` is a skill, wherever it is in the repository (also `.claude/skills/…`). New skills go where most of them already are, otherwise to `skills/<name>/`. Quarterdeck does not touch other files of the repository. Hidden files and links in a skill's folder stay there but are not shown.
+- **Renaming** renames the folder too if it was called like the skill. **Deleting** deletes the folder; the history on GitHub keeps it.
+- **Changed at the same time?** If the skill has changed on GitHub since you opened it, your change is refused with a note instead of overwriting the other one.
+- **Folders that cannot be used** (invalid `SKILL.md`, too large, a name used twice) are listed with the reason. If the skill was valid before, its last valid state stays usable.
+- **Another repository.** *Change* copies your skills into the new repository; the old one stays as it is. If both have a skill of the same name, the new repository's wins. Skills from before there was a repository are copied the same way when you first choose one.
+
+**Permissions.** With an OAuth app the default `GITHUB_SCOPES=repo` is enough (`public_repo` for public repositories only). A GitHub App needs *Contents: read and write* and, to create repositories, *Administration: read and write*; it has to be installed for the repository. A protected branch that only takes pull requests does not work.
+
+GitHub is supported today (GitHub Enterprise Server too). The connection sits behind an interface (`SkillHost`) so that other Git hosts can follow.
 
 ## The format
 
@@ -29,7 +50,7 @@ Errors stop the save and name the file; warnings are shown and the skill is save
 
 ## Limits
 
-One file at most 1 MiB, one skill at most 8 MiB and 100 files, at most 50 versions per skill (the oldest are removed), a ZIP at most 12 MiB. The API accepts bodies up to 12 MB on `/api/v1/skills`; every other endpoint stays at 1 MB.
+One file at most 1 MiB, one skill at most 8 MiB and 100 files, at most 50 versions per skill (the oldest are removed in Quarterdeck, not on GitHub), at most 200 skills per repository, a ZIP at most 12 MiB. The API accepts bodies up to 12 MB on `/api/v1/skills`; every other endpoint stays at 1 MB.
 
 ## Versions
 
@@ -46,9 +67,9 @@ Every change that really differs from the current version creates a new one (sav
 
 Export gives a ZIP with one folder named after the skill, `SKILL.md` inside. Import accepts that layout, or a ZIP with `SKILL.md` at the top, or one single top folder. Hidden files and archive junk (`__MACOSX`, `.DS_Store`, …) are left out. The server checks the archive's index **before** unpacking: unsafe paths, links, too many or too large entries, or sizes that do not match are refused. With "replace" an existing skill of the same name gets a new version; without it, a name clash is refused (`409`).
 
-## Where skills are stored, and what never happens
+## The working copy, and what never happens
 
-Skills live **in the database** (files deduplicated per owner by their SHA-256), not in the file store, so they work on platforms without a disk. Quarterdeck never runs anything from a skill. Skills are private to their owner.
+The database holds a working copy of the skills and their latest versions, so that search, reviews and the web app need not ask GitHub every time. There is no other place to store them (no files, no S3). If you disconnect the GitHub account, the copy stays readable until you choose a repository again. Quarterdeck never runs anything from a skill. Skills are private to their owner.
 
 ## Command line
 

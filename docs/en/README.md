@@ -16,7 +16,7 @@
 | [GitHub connection](github.md) | OAuth app, connect accounts, choose repositories, link to projects |
 | [Knowledge](knowledge.md) | Inbox, daily notes, `[[links]]`, tags, bookmarks, share from the phone |
 | [Daily work](daily-work.md) | Snippets, focus block, standup, offline use, graph |
-| [Skills](skills.md) | Skills in the Claude format, versions, ZIP, access tokens, `qd skills` |
+| [Skills](skills.md) | Skills in a GitHub repository of yours, Claude format, versions, ZIP, access tokens, `qd skills` |
 | [Notifications](notifications.md) | Inbox, e-mail rules, mail drivers, delivery log, daily digest |
 | [Language](language.md) | English and German, how the language is chosen |
 | [Settings page](settings.md) | Change keys and secrets in the browser, restart |

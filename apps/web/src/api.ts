@@ -281,6 +281,8 @@ export interface RemoteRepo {
   archived: boolean;
   defaultBranch: string;
   description: string | null;
+  /** False when this account may only read; absent when GitHub did not say. */
+  canWrite?: boolean;
   trackedId: string | null;
 }
 
@@ -602,4 +604,10 @@ export interface RunnerOverview {
   pausedUntil: string | null;
   queued: number;
   running: number;
+}
+
+export interface SkillStorageView {
+  connected: boolean;
+  storage: { provider: "github"; fullName: string; branch: string; private: boolean; url: string; checkedAt: string | null; error: string | null; problems: { path: string; message: string }[] } | null;
+  unsaved: number;
 }

@@ -139,7 +139,17 @@ export const SKILLS_HELP = `qd skills – your skills from the command line
 
 Sign in once with: qd login --url <address> --token <token>   (or set QD_URL and QD_TOKEN)`;
 
+/** Takes over what is new in the repository. Without it the server's copy still serves, so a failure is only mentioned. */
+async function refresh(io: Io, creds: Credentials, deps: SkillsDeps): Promise<void> {
+  try {
+    await call(creds, deps, "/skills/storage/sync", { method: "POST", body: {} });
+  } catch (e) {
+    io.err(`Not refreshed from the repository, showing the last known state (${e instanceof Error ? e.message : String(e)})`);
+  }
+}
+
 async function list(io: Io, creds: Credentials, deps: SkillsDeps): Promise<number> {
+  await refresh(io, creds, deps);
   const { items } = await call<{ items: SkillRow[] }>(creds, deps, "/skills");
   if (items.length === 0) io.out("No skills yet.");
   for (const s of items) io.out(`${s.name.padEnd(32)} v${String(s.version).padEnd(4)} ${String(s.fileCount).padStart(3)} file(s)  ${s.description.replace(/\s+/g, " ").slice(0, 70)}`);
@@ -160,6 +170,7 @@ async function pull(io: Io, args: string[], creds: Credentials, deps: SkillsDeps
     return 1;
   }
   const version = option(args, "--version");
+  await refresh(io, creds, deps);
   const { items } = await call<{ items: SkillRow[] }>(creds, deps, "/skills");
   const skill = items.find((s) => s.name === name);
   if (!skill) {

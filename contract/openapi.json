@@ -3268,6 +3268,9 @@
              "archived": {
               "type": "boolean"
              },
+             "canWrite": {
+              "type": "boolean"
+             },
              "defaultBranch": {
               "type": "string"
              },
@@ -11958,6 +11961,16 @@
              "ownerId": {
               "type": "string"
              },
+             "path": {
+              "anyOf": [
+               {
+                "type": "null"
+               },
+               {
+                "type": "string"
+               }
+              ]
+             },
              "projectIds": {
               "items": {
                "type": "string"
@@ -11982,6 +11995,7 @@
              "id",
              "name",
              "ownerId",
+             "path",
              "projectIds",
              "totalSize",
              "updatedAt",
@@ -12123,6 +12137,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -12147,6 +12171,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",
@@ -12248,6 +12273,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -12272,6 +12307,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",
@@ -12400,6 +12436,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -12424,6 +12470,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",
@@ -12437,6 +12484,587 @@
           "created",
           "issues",
           "skill"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/api/v1/skills/storage": {
+   "get": {
+    "operationId": "Skills_storageStatus",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "connected": {
+           "type": "boolean"
+          },
+          "storage": {
+           "anyOf": [
+            {
+             "properties": {
+              "branch": {
+               "type": "string"
+              },
+              "checkedAt": {
+               "anyOf": [
+                {
+                 "format": "date-time",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "commit": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "connectionId": {
+               "type": "string"
+              },
+              "createdAt": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "error": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "fullName": {
+               "type": "string"
+              },
+              "private": {
+               "type": "boolean"
+              },
+              "problems": {
+               "items": {
+                "properties": {
+                 "message": {
+                  "type": "string"
+                 },
+                 "path": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "message",
+                 "path"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "provider": {
+               "enum": [
+                "github"
+               ],
+               "type": "string"
+              },
+              "url": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "branch",
+              "checkedAt",
+              "commit",
+              "connectionId",
+              "createdAt",
+              "error",
+              "fullName",
+              "private",
+              "problems",
+              "provider",
+              "url"
+             ],
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "unsaved": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "connected",
+          "storage",
+          "unsaved"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "post": {
+    "operationId": "Skills_chooseRepository",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "connectionId": {
+          "type": "string"
+         },
+         "fullName": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "connectionId",
+         "fullName"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "connected": {
+           "type": "boolean"
+          },
+          "storage": {
+           "anyOf": [
+            {
+             "properties": {
+              "branch": {
+               "type": "string"
+              },
+              "checkedAt": {
+               "anyOf": [
+                {
+                 "format": "date-time",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "commit": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "connectionId": {
+               "type": "string"
+              },
+              "createdAt": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "error": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "fullName": {
+               "type": "string"
+              },
+              "private": {
+               "type": "boolean"
+              },
+              "problems": {
+               "items": {
+                "properties": {
+                 "message": {
+                  "type": "string"
+                 },
+                 "path": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "message",
+                 "path"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "provider": {
+               "enum": [
+                "github"
+               ],
+               "type": "string"
+              },
+              "url": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "branch",
+              "checkedAt",
+              "commit",
+              "connectionId",
+              "createdAt",
+              "error",
+              "fullName",
+              "private",
+              "problems",
+              "provider",
+              "url"
+             ],
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "unsaved": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "connected",
+          "storage",
+          "unsaved"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/api/v1/skills/storage/repository": {
+   "post": {
+    "operationId": "Skills_createRepository",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "connectionId": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "organization": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "string"
+           }
+          ]
+         },
+         "private": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "connectionId",
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "connected": {
+           "type": "boolean"
+          },
+          "storage": {
+           "anyOf": [
+            {
+             "properties": {
+              "branch": {
+               "type": "string"
+              },
+              "checkedAt": {
+               "anyOf": [
+                {
+                 "format": "date-time",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "commit": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "connectionId": {
+               "type": "string"
+              },
+              "createdAt": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "error": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "fullName": {
+               "type": "string"
+              },
+              "private": {
+               "type": "boolean"
+              },
+              "problems": {
+               "items": {
+                "properties": {
+                 "message": {
+                  "type": "string"
+                 },
+                 "path": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "message",
+                 "path"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "provider": {
+               "enum": [
+                "github"
+               ],
+               "type": "string"
+              },
+              "url": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "branch",
+              "checkedAt",
+              "commit",
+              "connectionId",
+              "createdAt",
+              "error",
+              "fullName",
+              "private",
+              "problems",
+              "provider",
+              "url"
+             ],
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "unsaved": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "connected",
+          "storage",
+          "unsaved"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Success."
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/api/v1/skills/storage/sync": {
+   "post": {
+    "operationId": "Skills_syncRepository",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "connected": {
+           "type": "boolean"
+          },
+          "storage": {
+           "anyOf": [
+            {
+             "properties": {
+              "branch": {
+               "type": "string"
+              },
+              "checkedAt": {
+               "anyOf": [
+                {
+                 "format": "date-time",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "commit": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "connectionId": {
+               "type": "string"
+              },
+              "createdAt": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "error": {
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "string"
+                }
+               ]
+              },
+              "fullName": {
+               "type": "string"
+              },
+              "private": {
+               "type": "boolean"
+              },
+              "problems": {
+               "items": {
+                "properties": {
+                 "message": {
+                  "type": "string"
+                 },
+                 "path": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "message",
+                 "path"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "provider": {
+               "enum": [
+                "github"
+               ],
+               "type": "string"
+              },
+              "url": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "branch",
+              "checkedAt",
+              "commit",
+              "connectionId",
+              "createdAt",
+              "error",
+              "fullName",
+              "private",
+              "problems",
+              "provider",
+              "url"
+             ],
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "unsaved": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "connected",
+          "storage",
+          "unsaved"
          ],
          "type": "object"
         }
@@ -12680,6 +13308,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -12704,6 +13342,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",
@@ -12745,6 +13384,9 @@
       "application/json": {
        "schema": {
         "properties": {
+         "base": {
+          "type": "number"
+         },
          "label": {
           "type": "string"
          },
@@ -12842,6 +13484,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -12866,6 +13518,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",
@@ -13252,6 +13905,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -13276,6 +13939,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",
@@ -13468,6 +14132,16 @@
           "ownerId": {
            "type": "string"
           },
+          "path": {
+           "anyOf": [
+            {
+             "type": "null"
+            },
+            {
+             "type": "string"
+            }
+           ]
+          },
           "projectIds": {
            "items": {
             "type": "string"
@@ -13492,6 +14166,7 @@
           "id",
           "name",
           "ownerId",
+          "path",
           "projectIds",
           "totalSize",
           "updatedAt",
@@ -13601,6 +14276,16 @@
             "ownerId": {
              "type": "string"
             },
+            "path": {
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "string"
+              }
+             ]
+            },
             "projectIds": {
              "items": {
               "type": "string"
@@ -13625,6 +14310,7 @@
             "id",
             "name",
             "ownerId",
+            "path",
             "projectIds",
             "totalSize",
             "updatedAt",

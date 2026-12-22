@@ -1,7 +1,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ProjectService, SkillService, ulid, type SkillFile, type User, type UserId } from "@quarterdeck/core";
-import { createDb, migrateToLatest, SqlProjectRepository, SqlSearchIndex, SqlSkillRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
+import { ProjectService, SkillService, ulid, type GitHubConnectionId, type SkillFile, type SkillStorage, type User, type UserId } from "@quarterdeck/core";
+import { createDb, migrateToLatest, SqlProjectRepository, SqlSearchIndex, SqlGitHubConnectionRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];
 if (process.env.TEST_POSTGRES_URL) dialects.push(["postgres", process.env.TEST_POSTGRES_URL]);
@@ -185,4 +185,34 @@ describe.each(dialects)("skills on %s", (_n, url) => {
     expect([v[0]!.number, v[49]!.number]).toEqual([53, 4]);
     expect((await svc.readFile(a, id, "SKILL.md")).text).toContain("v53");
   }, 60_000);
+
+  it("remembers the repository of each person and the folder of each skill", async () => {
+    const repo = new SqlSkillStorageRepository(db);
+    const skills = new SqlSkillRepository(db);
+    const connections = new SqlGitHubConnectionRepository(db);
+    const connectionId = ulid() as GitHubConnectionId;
+    const now = new Date("2026-12-22T12:00:00.000Z");
+    await connections.save({ id: connectionId, userId: b, githubUserId: ulid(), login: "bo", scopes: "repo", token: { ciphertext: "x", nonce: "y", keyVersion: 1 }, expiresAt: null, refreshToken: null, createdAt: now, updatedAt: now });
+    const storage: SkillStorage = { ownerId: b, provider: "github", connectionId, repoId: "7", fullName: "bo/skills", branch: "main", private: true, url: "https://github.com/bo/skills", commit: null, checkedAt: null, error: null, problems: [], createdAt: now };
+    expect(await repo.find(b)).toBeNull();
+    await repo.save(storage);
+    expect(await repo.find(b)).toEqual(storage);
+    expect(await repo.find(a)).toBeNull();
+    await repo.patch(b, { commit: "abc", checkedAt: now, error: "no", problems: [{ path: "x", message: "y" }] });
+    expect(await repo.find(b)).toEqual({ ...storage, commit: "abc", checkedAt: now, error: "no", problems: [{ path: "x", message: "y" }] });
+    await repo.save({ ...storage, repoId: "8", private: false });
+    expect(await repo.find(b)).toMatchObject({ repoId: "8", private: false, commit: null });
+
+    const id = (await svc.push(b, [skillMd(name("folder"))], { replace: false })).skill.id;
+    expect((await skills.findById(b, id))!.path).toBeNull();
+    await skills.setPath(a, id, "evil");
+    await skills.setPath(b, id, "skills/folder");
+    expect((await skills.findById(b, id))!.path).toBe("skills/folder");
+    await skills.clearPaths(b);
+    expect((await skills.findById(b, id))!.path).toBeNull();
+    // Disconnecting the account ends the storage; the skills stay readable.
+    await connections.delete(b, connectionId);
+    expect(await repo.find(b)).toBeNull();
+    expect(await skills.findById(b, id)).not.toBeNull();
+  });
 });

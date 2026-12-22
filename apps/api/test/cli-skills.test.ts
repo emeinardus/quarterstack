@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import { login, logout, skillsCommand, type SkillsDeps } from "../../cli/src/skills";
 import { agent, readyApp } from "./helpers";
+import { connectAccount, skillDeps } from "./fake-git-host";
 
 let app: INestApplication | null = null;
 afterEach(async () => {
@@ -14,12 +15,13 @@ afterEach(async () => {
 const md = (name: string, body = "Body") => `---\nname: ${name}\ndescription: Does ${name}\n---\n\n${body}\n`;
 
 async function setup() {
-  const { app: a } = await readyApp("open");
+  const { app: a } = await readyApp("open", { deps: skillDeps().deps });
   app = a;
   await a.listen(0, "127.0.0.1");
   const url = await a.getUrl();
   const me = agent(a);
   await me.register("cli@example.org");
+  await me.post("/api/v1/skills/storage/repository", { connectionId: await connectAccount(a, me), name: "skills" }).expect(201);
   const { token } = (await me.post("/api/v1/tokens", { name: "cli", scope: "skills" })).body;
   const dir = mkdtempSync(join(tmpdir(), "qd-cli-"));
   const lines: string[] = [];

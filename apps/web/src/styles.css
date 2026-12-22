@@ -74,7 +74,7 @@ input, select { font: inherit; font-size: 16px; color: var(--text); background: 
 .wizard { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 20px; }
 
 /* Tasks, notes, search */
-input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; padding: 0; accent-color: var(--accent); flex: none; margin-top: 2px; }
+input[type="checkbox"], input[type="radio"] { width: 22px; min-height: 22px; height: 22px; padding: 0; accent-color: var(--accent); flex: none; margin-top: 2px; }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 textarea { font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid rgba(227,226,218,.16); border-radius: 10px; padding: 10px 12px; width: 100%; resize: vertical; }
 textarea.body { font-family: var(--mono); font-size: 14px; line-height: 1.6; min-height: 40vh; }
