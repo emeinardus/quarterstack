@@ -1,26 +1,37 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { blake2b } from "blakejs";
 import { zipSync } from "fflate";
 import nacl from "tweetnacl";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { VERSION } from "@quarterdeck/config";
-import { deployCommand, jobsCommand, openWebspace, type DeployDeps } from "../src/deploy/command";
+import { BACKENDS } from "../src/deploy/backends";
+import { composeFile } from "../src/deploy/backends/server";
+import { deployCommand, jobsCommand, type DeployDeps } from "../src/deploy/command";
+import { FRONTENDS } from "../src/deploy/frontends";
+import { openWebspace } from "../src/deploy/frontends/webspace";
 import { compareVersions, DeployError, type Files } from "../src/deploy/release";
 import { repositoryFiles } from "../src/deploy/repository-files";
 import { buildSite } from "../src/deploy/site";
-import { backendEnv, checkEnv, parseSpec, secretName, type FrontendSpec } from "../src/deploy/spec";
+import { backendEnv, checkEnv, parseSpec, secretName } from "../src/deploy/spec";
 import { updateCommand, withVersion } from "../src/deploy/update";
-import { uploadSite, type Webspace } from "../src/deploy/webspace/upload";
+import { uploadSite, type Webspace } from "../src/deploy/upload";
 import { DATABASES } from "../src/setup/registry";
 import { repositoryTarget, suggestApiUrl } from "../src/setup/targets/repository";
 import type { Prompt } from "../src/setup/types";
 import { runWizard } from "../src/setup/wizard";
 import { sftpServer } from "./sftp-server";
+
+/** Deployments go to this folder in memory; without it, to a real SFTP connection. */
+const target = vi.hoisted(() => ({ space: null as unknown }));
+vi.mock("../src/deploy/sftp", async (original) => {
+  const real = await original<typeof import("../src/deploy/sftp")>();
+  return { openSftp: (login: Parameters<typeof real.openSftp>[0]) => (target.space ? Promise.resolve(target.space as Webspace) : real.openSftp(login)) };
+});
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array | string) => (typeof b === "string" ? b : new TextDecoder().decode(b));
@@ -101,7 +112,10 @@ const io = () => {
 const cwd = process.cwd();
 let dir: string;
 beforeEach(() => process.chdir((dir = temp())));
-afterEach(() => process.chdir(cwd));
+afterEach(() => {
+  process.chdir(cwd);
+  target.space = null;
+});
 
 describe("quarterdeck.yaml", () => {
   it("reads a full file and derives the environment of the backend", () => {
@@ -173,7 +187,7 @@ describe("upload", () => {
 });
 
 describe("SFTP", () => {
-  const login = (s: { port: number; hostKey: string }, more = {}) => ({ type: "sftp", url: "https://deck.example.org", host: "127.0.0.1", port: s.port, user: "me", path: "httpdocs", hostKey: s.hostKey, replace: false, ...more }) as FrontendSpec;
+  const login = (s: { port: number; hostKey: string }, more = {}) => ({ type: "sftp", url: "https://deck.example.org", host: "127.0.0.1", port: s.port, user: "me", path: "httpdocs", hostKey: s.hostKey, replace: false, ...more }) as Parameters<typeof openWebspace>[0];
 
   it.each([false, true])("uploads into the folder (asks for the password as a question: %s)", async (keyboard) => {
     mkdirSync(join(dir, "httpdocs"));
@@ -225,7 +239,8 @@ function setup(routes: Record<string, Handler>, secrets: Record<string, string> 
   for (const [n, d] of Object.entries(releaseFiles())) writeFileSync(join("rel", n), d);
   const fake = fakeHttp(routes);
   const m = memorySpace();
-  const deps: DeployDeps = { http: fake.http, env: { QD_SECRETS: JSON.stringify(secrets), GITHUB_STEP_SUMMARY: "summary.md" }, wait: async () => {}, openWebspace: async () => m.space };
+  target.space = m.space;
+  const deps: DeployDeps = { http: fake.http, env: { QD_SECRETS: JSON.stringify(secrets), GITHUB_STEP_SUMMARY: "summary.md" }, wait: async () => {} };
   return { ...fake, m, deps, io: io() };
 }
 
@@ -327,7 +342,8 @@ describe("qd deploy", () => {
 
 function setup2(routes: Record<string, Handler>, before: ReturnType<typeof setup>) {
   const fake = fakeHttp(routes);
-  return { ...fake, io: io(), deps: { ...before.deps, http: fake.http, openWebspace: async () => memorySpace().space } };
+  target.space = memorySpace().space;
+  return { ...fake, io: io(), deps: { ...before.deps, http: fake.http } };
 }
 
 describe("qd update", () => {
@@ -441,8 +457,8 @@ esac
     const fake = fakeHttp(routes);
     const answers: (string | boolean)[] = [
       "repository", "ghtoken", "instance", "", "readtoken",
+      "vercel", "vt", "", "", "fra1",
       "sftp", "host.example.org", "", true, "me", "wrong", "host.example.org", "", true, "me", "pw", "", // wrong password once
-      "vt", "", "", "fra1",
       "postgres", SECRETS.DATABASE_URL,
       "http://deck.example.org", "https://deck.example.org", "",
       true, false, true, false, "cid", "csecret", false, false, "log", true,
@@ -453,15 +469,14 @@ esac
       return answers.shift()!;
     };
     const prompt: Prompt = { out: (l) => void lines.push(l), ask: async (q, d) => (next(q) as string) || d || "", secret: async (q) => next(q) as string, choose: async (q) => next(q) as never, confirm: async (q) => { const a = next(q); if (typeof a !== "boolean") throw new Error(`yes/no expected for: ${q}, got ${a}`); return a; } };
-    const target = repositoryTarget({
+    const wizard = repositoryTarget({
       knownToken: () => null,
-      readHostKey: async () => `SHA256:${"a".repeat(43)}`,
-      openWebspace: async (_s, secrets) => {
+      ssh: { readHostKey: async () => `SHA256:${"a".repeat(43)}`, run: async () => "", openWebspace: async (_s, secrets) => {
         if (secrets.FRONTEND_PASSWORD !== "pw") throw new DeployError("does not accept the user name");
-        return memorySpace(((_s as { path: string }).path === "." ? { "httpdocs/x": enc("") } : {}) as Files).space;
-      },
+        return memorySpace((_s.path === "." ? { "httpdocs/x": enc("") } : {}) as Files).space;
+      } },
     });
-    await runWizard({ prompt, fetch: fake.http as never, envFile: "x" }, { targets: [target], databases: DATABASES });
+    await runWizard({ prompt, fetch: fake.http as never, envFile: "x" }, { targets: [wizard], databases: DATABASES });
     expect(answers).toEqual([]);
     expect(written.at(-1)).toBe("quarterdeck.yaml");
     const spec = parseSpec(content);
@@ -472,5 +487,172 @@ esac
     for (const secret of ["csecret", "readtoken", SECRETS.DATABASE_URL, opened.ENCRYPTION_KEY!]) expect(all).not.toContain(secret);
     expect(lines.join("\n")).not.toContain("Let a cron service");
     expect(VERSION).toMatch(/^\d/);
+  });
+});
+
+const BASE = "version: 1.4.0\nsource: someone/quarterdeck\n";
+const FN = Object.fromEntries(Object.entries(SECRETS).filter(([k]) => !["VERCEL_TOKEN", "FRONTEND_PASSWORD", "CRON_SECRET"].includes(k)));
+
+describe("places", () => {
+  it("lists every place under one name, none of them preselected", () => {
+    expect(BACKENDS.map((b) => b.type)).toEqual(["server", "vercel", "script", "external"]);
+    expect(FRONTENDS.map((f) => f.type)).toEqual(["backend", "sftp", "ftps", "github-pages", "script", "external"]);
+    expect(() => parseSpec(`${BASE}frontend: { type: external, url: https://a.org }\nbackend: { type: azure, url: https://b.org }\n`)).toThrow(/backend.type: .*'server' \| 'vercel' \| 'script'/);
+    expect(() => parseSpec(`${BASE}frontend: { type: backend, url: https://a.org }\nbackend: { type: vercel, url: https://b.org, project: x }\n`)).toThrow(/have to be the same/);
+  });
+
+  it("puts web app and API on Vercel under one address", async () => {
+    const s = setup(vercelRoutes({ "GET https://deck.example.org/api/v1/meta": () => ({ version: "1.4.0" }) }));
+    writeFileSync("quarterdeck.yaml", `${BASE}frontend: { type: backend, url: https://deck.example.org }\nbackend: { type: vercel, url: https://deck.example.org, project: quarterdeck }\n`);
+    writeFileSync("rel/quarterdeck-serverless.zip", zipSync({ "api/index.js": enc("x"), "vercel.json": enc(readFileSync(join(cwd, "deploy/serverless/vercel.json"), "utf8")) }));
+    const sums = ["release.json", "quarterdeck-web.zip", "quarterdeck-serverless.zip"].map((n) => `${createHash("sha256").update(readFileSync(join("rel", n))).digest("hex")}  ${n}\n`);
+    writeFileSync("rel/SHA256SUMS", sums.join(""));
+    expect(await deployCommand(s.io, ["--release", "rel"], s.deps), s.io.text()).toBe(0);
+    const uploads = s.calls.filter((c) => c.key.includes("/v2/files")).map((c) => dec(c.body));
+    expect(uploads).toContain('{"apiUrl":"/api"}\n');
+    const config = JSON.parse(uploads.find((u) => u.includes("maxDuration"))!);
+    expect(config.rewrites.at(-1)).toEqual({ source: "/(.*)", destination: "/index.html" });
+    const env = s.calls.find((c) => c.key.includes("/env?"))!.body as { key: string }[];
+    expect(env.map((e) => e.key)).not.toContain("QD_API_URL");
+    expect(s.m.log).toEqual([]);
+    expect(await deployCommand(s.io, ["--web-only", "--release", "rel"], s.deps)).toBe(1);
+  });
+
+  it("hands everything to a script for any other system", async () => {
+    const s = setup({ "GET https://api.example.org/api/v1/meta": () => ({ version: "1.4.0" }), "GET https://deck.example.org/config.json": () => ({ apiUrl: "https://api.example.org/api" }), "GET https://deck.example.org/tasks/": () => new Response('<div id="root">', { headers: { "x-frame-options": "DENY" } }) }, { ...FN, CLOUD_TOKEN: "ct", QD_GITHUB_CLIENT_SECRET: 'a"$b\nc' });
+    writeFileSync("quarterdeck.yaml", `${BASE}frontend: { type: script, url: https://deck.example.org }\nbackend: { type: script, url: https://api.example.org }\nsettings: { GITHUB_CLIENT_ID: cid }\n`);
+    writeFileSync("deploy-backend.sh", 'set -eu\ncp "$QD_ENV_JSON" env.json\necho "$QD_VERSION $QD_IMAGE $CLOUD_TOKEN ${QD_SECRETS-none}" > seen\ntest -f "$QD_FUNCTIONS/api/index.js"\ngrep -q "^SESSION_SECRET=" "$QD_ENV_FILE"\n');
+    writeFileSync("deploy-frontend.sh", 'cp "$QD_SITE/config.json" site.json\n');
+    expect(await deployCommand(s.io, ["--release", "rel"], s.deps), s.io.text()).toBe(0);
+    expect(readFileSync("seen", "utf8").trim()).toBe("1.4.0 ghcr.io/someone/quarterdeck:1.4.0 ct none");
+    const env = JSON.parse(readFileSync("env.json", "utf8"));
+    expect(env.GITHUB_CLIENT_SECRET).toBe('a"$b\nc');
+    expect(env).not.toHaveProperty("SCHEDULER");
+    expect(JSON.parse(readFileSync("site.json", "utf8")).apiUrl).toBe("https://api.example.org/api");
+    writeFileSync("deploy-backend.sh", "exit 3");
+    writeFileSync("site.json", "old");
+    expect(await deployCommand(s.io, ["--release", "rel"], s.deps)).toBe(1);
+    expect(s.io.text()).toContain("ended with exit code 3");
+    expect(readFileSync("site.json", "utf8")).toBe("old");
+  });
+
+  describe("server", () => {
+    const DOCKER = `#!/bin/sh
+echo "docker $*" >> "$HOME/calls"
+case "$*" in
+  "compose version"*) echo 2.40.0 ;;
+  info*) echo 28 ;;
+  "login "*) cat > "$HOME/login" ;;
+  "pull "*) [ -z "$(cat "$HOME/private" 2>/dev/null)" ] || [ -f "$HOME/login" ] || { echo "denied: denied" >&2; exit 1; } ;;
+  *"images -q"*) cat "$HOME/image" 2>/dev/null; true ;;
+  *"up -d"*) echo bbbbbbbbbbbb > "$HOME/image" ;;
+  *"exec -T"*) cat "$HOME/meta" ;;
+  *logs*) echo "log line" ;;
+esac
+`;
+    const yaml = (port: number, hostKey: string, more = "") => `${BASE}frontend: { type: backend, url: https://deck.example.org }\nbackend: { type: server, url: https://deck.example.org, host: 127.0.0.1, port: ${port}, user: me, hostKey: "${hostKey}" }\n${more}`;
+
+    async function prepare(more = "", secrets: Record<string, string> = {}) {
+      const home = temp();
+      mkdirSync(join(home, "bin"));
+      writeFileSync(join(home, "bin/docker"), DOCKER);
+      chmodSync(join(home, "bin/docker"), 0o755);
+      writeFileSync(join(home, "bin/stat"), "#!/bin/sh\necho 998\n");
+      chmodSync(join(home, "bin/stat"), 0o755);
+      writeFileSync(join(home, "meta"), '{"version":"1.4.0","setupMode":false}');
+      const ssh = await sftpServer(home, "me", "pw");
+      const s = setup({ "GET https://deck.example.org/api/v1/meta": () => ({ version: "1.4.0" }) }, { ...FN, BACKEND_PASSWORD: "pw", ...secrets });
+      writeFileSync("quarterdeck.yaml", yaml(ssh.port, ssh.hostKey, more));
+      return { ...s, home, ssh, read: (f: string) => readFileSync(join(home, f), "utf8") };
+    }
+
+    it("writes a private compose file, starts the image and removes only the one it replaced", async () => {
+      const s = await prepare("", { DATABASE_URL: "sqlite:///data/quarterdeck.db", SESSION_SECRET: `$HOME'"\${x}${"s".repeat(32)}` });
+      writeFileSync(join(s.home, "image"), "aaaaaaaaaaaa\n");
+      expect(await deployCommand(s.io, ["--release", "rel"], s.deps), s.io.text()).toBe(0);
+      expect(statSync(join(s.home, "quarterdeck/compose.yaml")).mode & 0o777).toBe(0o600);
+      const compose = parse(s.read("quarterdeck/compose.yaml"));
+      expect(compose.services.quarterdeck.image).toBe("ghcr.io/someone/quarterdeck:1.4.0");
+      expect(compose.services.quarterdeck.environment.SESSION_SECRET).toContain("$$HOME'\"$${x}");
+      expect(compose.services.quarterdeck.environment).toMatchObject({ TRUST_PROXY: "true", QD_PUBLIC_URL: "https://deck.example.org" });
+      expect(compose.services.quarterdeck.environment).not.toHaveProperty("SCHEDULER");
+      expect(compose.services.quarterdeck.ports).toBeUndefined();
+      expect(compose.services.caddy.command).toContain("deck.example.org");
+      expect(s.read("calls")).toContain("image rm aaaaaaaaaaaa");
+      expect(s.ssh.log.join("\n")).not.toContain("s".repeat(32)); // nothing secret on a command line
+      expect(s.io.text()).not.toContain("Still to do");
+      await s.ssh.close();
+    });
+
+    it("signs in for a private image, and says what is missing without it", async () => {
+      const s = await prepare();
+      writeFileSync(join(s.home, "private"), "1");
+      expect(await deployCommand(s.io, ["--release", "rel"], s.deps)).toBe(1);
+      expect(s.io.text()).toContain("REGISTRY_TOKEN");
+      expect(existsSync(join(s.home, "quarterdeck/compose.yaml"))).toBe(false);
+      s.deps.env.QD_SECRETS = JSON.stringify({ ...FN, BACKEND_PASSWORD: "pw", REGISTRY_TOKEN: "rt" });
+      expect(await deployCommand(s.io, ["--release", "rel"], s.deps)).toBe(0);
+      expect(s.read("login")).toBe("rt");
+      expect(s.read("calls")).toContain("docker logout ghcr.io");
+      await s.ssh.close();
+    });
+
+    it("shows the log when the new version does not come up", async () => {
+      const s = await prepare();
+      writeFileSync(join(s.home, "meta"), "ECONNREFUSED");
+      expect(await deployCommand(s.io, ["--release", "rel"], s.deps)).toBe(1);
+      expect(s.io.text()).toMatch(/does not work: ECONNREFUSED\nlog line/);
+      await s.ssh.close();
+    });
+
+    it("gives reviews what they need, and nothing of it otherwise", async () => {
+      const s = await prepare("settings: { REVIEW_RUNNER: docker }\n", { CLAUDE_CODE_OAUTH_TOKEN: "t" });
+      expect(await deployCommand(s.io, ["--release", "rel"], s.deps), s.io.text()).toBe(0);
+      const q = parse(s.read("quarterdeck/compose.yaml")).services.quarterdeck;
+      const work = q.environment.REVIEW_WORK_DIR as string;
+      expect(work).toMatch(/\/quarterdeck\/reviews$/);
+      expect(q.volumes).toEqual(["data:/data", "/var/run/docker.sock:/var/run/docker.sock", `${work}:${work}`]);
+      expect(q.group_add).toEqual(["998"]);
+      expect(q.environment.REVIEW_RUNNER_IMAGE).toBe("ghcr.io/someone/quarterdeck-runner:1.4.0");
+      expect(composeFile("i", {}, "https://a.org", "own", "127.0.0.1:9000")).not.toContain("docker.sock");
+      expect(parse(composeFile("i", {}, "https://a.org", "own", "127.0.0.1:9000")).services).toEqual({ quarterdeck: { image: "i", restart: "unless-stopped", environment: {}, volumes: ["data:/data"], ports: ["127.0.0.1:9000:8080"] } });
+      await s.ssh.close();
+    });
+  });
+
+  it("the wizard goes to a server of one's own with SQLite, one address, and a new key", async () => {
+    const G = "https://api.github.com";
+    const written: Record<string, string> = {};
+    const box = nacl.box.keyPair();
+    const saved: string[] = [];
+    const { http } = fakeHttp({
+      [`GET ${G}/user`]: () => ({ login: "me" }),
+      [`GET ${G}/repos/me/instance`]: () => [404, {}],
+      [`GET ${G}/repos/emeinardus/quarterdeck`]: () => ({}),
+      [`GET ${G}/repos/emeinardus/quarterdeck/releases`]: () => Response.json([]),
+      [`POST ${G}/user/repos`]: () => [201, {}],
+      [`GET ${G}/repos/me/instance/actions/secrets/public-key`]: () => ({ key: Buffer.from(box.publicKey).toString("base64"), key_id: "k" }),
+      [`PUT ${G}/repos/me/instance/actions/`]: (_b, _h, url) => (saved.push(url.pathname.split("/").at(-1)!), new Response(null, { status: 204 })),
+      [`PUT ${G}/repos/me/instance/contents/`]: (b, _h, url) => ((written[url.pathname.split("/contents/")[1]!] = Buffer.from(b.content, "base64").toString()), {}),
+    });
+    const answers: (string | boolean)[] = ["repository", "gt", "instance", "", "server", "1.2.3.4", "", true, "me", "key", "", "caddy", "backend", "sqlite", "", "https://deck.example.org", true, false, false, false, "log", false, true];
+    const asked: string[] = [];
+    const next = (q: string) => {
+      asked.push(q);
+      if (!answers.length) throw new Error(`unexpected question: ${q}`);
+      return answers.shift()!;
+    };
+    let options = "";
+    const prompt: Prompt = { out: () => {}, ask: async (q, d) => (next(q) as string) || d || "", secret: async (q) => next(q) as string, choose: async (q, o) => ((options += JSON.stringify(o)), next(q) as never), confirm: async (q) => next(q) as boolean };
+    const wizard = repositoryTarget({ knownToken: () => null, ssh: { readHostKey: async () => `SHA256:${"a".repeat(43)}`, run: async (login) => (login.privateKey ? "2.40.0" : ""), openWebspace: async () => memorySpace().space } });
+    const r = await runWizard({ prompt, fetch: http as never, envFile: "x" }, { targets: [wizard], databases: DATABASES });
+    expect(answers).toEqual([]);
+    expect(options).toContain("No Claude reviews"); // the limits of a place are shown with it
+    expect(r.values.DATABASE_URL).toBe("sqlite:///data/quarterdeck.db");
+    expect(Object.keys(written)).not.toContain(".github/workflows/jobs.yml");
+    const spec = parseSpec(written["quarterdeck.yaml"]!);
+    expect(spec).toMatchObject({ frontend: { type: "backend" }, backend: { type: "server", host: "1.2.3.4", https: "caddy", url: "https://deck.example.org" } });
+    expect(saved).toEqual(expect.arrayContaining(["BACKEND_SSH_KEY", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY"]));
+    expect(saved).not.toContain("CRON_SECRET");
   });
 });

@@ -1,42 +1,60 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
 import { CONFIG_KEYS, SECRET_KEYS } from "@quarterdeck/config";
-import { DeployError, type Files, type Http } from "./release";
-import type { BackendSpec } from "./spec";
+import { z } from "zod";
+import { backend, need, type BackendContext, type BackendResult, type DnsRecord } from "../adapter";
+import { DeployError, type Files } from "../release";
+import { SECURITY_HEADERS } from "../site";
 
 const API = "https://api.vercel.com";
-type VercelSpec = Extract<BackendSpec, { type: "vercel" }>;
 
-export interface DnsRecord {
-  type: string;
-  name: string;
-  value: string;
+const fields = { project: z.string().min(1), team: z.string().optional(), region: z.string().optional() };
+
+export const vercel = backend({
+  type: "vercel",
+  label: "Vercel, as a function",
+  limits: "No Claude reviews. The daily digest comes up to an hour late, because nothing runs there between requests. Needs PostgreSQL.",
+  fields,
+  servesWebApp: true,
+  keepsRunning: () => false,
+  deploy: deployVercel,
+  async ask({ prompt }) {
+    prompt.out("Create a token at https://vercel.com/account/tokens");
+    let token = "";
+    while (!token) token = await prompt.secret("Vercel token");
+    const team = await prompt.ask("Vercel team ID (empty for your personal account)", "");
+    const project = await prompt.ask("Vercel project name (created if it does not exist)", "quarterdeck");
+    const region = await prompt.ask("Function region near your database (e.g. fra1, iad1; empty for Vercel's default)", "");
+    return { fields: { project, ...(team && { team }), ...(region && { region }) }, secrets: { VERCEL_TOKEN: token } };
+  },
+});
+
+/** With the web app: its files are static, everything of the API goes to the function. */
+function withSite(bundle: Files, site: Files): Files {
+  const config = JSON.parse(new TextDecoder().decode(bundle["vercel.json"]!)) as Record<string, unknown>;
+  const cache = (source: string, value: string) => ({ source, headers: [{ key: "Cache-Control", value }] });
+  config.rewrites = [
+    { source: "/(api|healthz|readyz)", destination: "/api" },
+    { source: "/api/(.*)", destination: "/api" },
+    { source: "/(.*)", destination: "/index.html" },
+  ];
+  config.headers = [
+    { source: "/((?!api/).*)", headers: SECURITY_HEADERS.map(([key, value]) => ({ key, value })) },
+    cache("/config.json", "no-store"),
+    cache("/sw.js", "no-cache"),
+    cache("/assets/(.*)", "public, max-age=31536000, immutable"),
+  ];
+  return { ...bundle, "vercel.json": new TextEncoder().encode(JSON.stringify(config, null, 2)), ...Object.fromEntries(Object.entries(site).map(([k, v]) => [`public/${k}`, v])) };
 }
-
-export interface VercelResult {
-  /** An address that works before the DNS record of one's own domain exists. */
-  fallback?: string;
-  /** Records to create at the domain's provider. */
-  dns: DnsRecord[];
-  notes: string[];
-}
-
-export interface VercelOptions {
-  http: Http;
-  token: string;
-  out: (line: string) => void;
-  wait?: (ms: number) => Promise<void>;
-  /** Called with the names of the variables that exist already, before anything is changed. */
-  check: (present: Set<string>) => void;
-}
-
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
- * Puts the serverless bundle of a release on Vercel by uploading its files, so Vercel needs no access to any
+ * Puts the function bundle of a release on Vercel by uploading its files, so Vercel needs no access to any
  * repository. The project is created when it does not exist.
  */
-export async function deployVercel(spec: VercelSpec, bundle: Files, env: Record<string, string>, { http, token, out, check, wait = sleep }: VercelOptions): Promise<VercelResult> {
+async function deployVercel({ spec, env, secrets, http, out, check, wait, functionBundle, site }: BackendContext<typeof fields>): Promise<BackendResult> {
+  const token = need(secrets, "VERCEL_TOKEN", "create one at https://vercel.com/account/tokens");
+  const plain = await functionBundle();
+  const bundle = site ? withSite(plain, site) : plain;
   const url = (path: string) => {
     const u = new URL(path, API);
     if (spec.team) u.searchParams.set(spec.team.startsWith("team_") ? "teamId" : "slug", spec.team);

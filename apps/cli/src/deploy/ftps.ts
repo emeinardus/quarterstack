@@ -2,7 +2,7 @@
 import { posix } from "node:path";
 import { Readable, Writable } from "node:stream";
 import { Client, FTPError } from "basic-ftp";
-import { DeployError } from "../release";
+import { DeployError } from "./release";
 import type { Webspace } from "./upload";
 
 export interface FtpsLogin {

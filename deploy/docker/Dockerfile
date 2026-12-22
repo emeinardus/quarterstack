@@ -23,6 +23,9 @@ ENV NODE_ENV=production \
 # For Claude reviews: git fetches the code, the docker command starts the review containers (it needs access to a daemon, see docs/en/reviews.md).
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
+# The version this image was built from; empty for a build of one's own.
+ARG QD_BUILD_VERSION=""
+ENV QD_BUILD_VERSION=$QD_BUILD_VERSION
 WORKDIR /app
 COPY --from=build /out/api ./api
 COPY --from=build /out/cli ./cli

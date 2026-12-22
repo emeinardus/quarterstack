@@ -5,13 +5,13 @@ import { sqlite } from "./databases/sqlite";
 import { platform } from "./targets/platform";
 import { repository } from "./targets/repository";
 import { server } from "./targets/server";
-import { vercel } from "./targets/vercel";
 import type { BackendTarget, DatabaseOption } from "./types";
 
 /**
- * The plugins the wizard offers. Adding a platform or database provider means adding one file and
+ * The plugins the wizard offers. Where a repository can deploy to is a list of its own (deploy/backends, deploy/frontends).
+ * Adding a platform or database provider means adding one file and
  * listing it here; nothing else in Quarterdeck changes. Order is alphabetical after the generic ones,
  * so no provider is favoured.
  */
-export const TARGETS: BackendTarget[] = [server, platform, repository, vercel];
+export const TARGETS: BackendTarget[] = [server, platform, repository];
 export const DATABASES: DatabaseOption[] = [sqlite, postgres, neon];

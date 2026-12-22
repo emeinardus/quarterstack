@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readSync, statSync, unlinkSync, writeSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -7,7 +8,7 @@ import ssh2 from "ssh2";
 const { Server, utils } = ssh2;
 const { STATUS_CODE, OPEN_MODE } = utils.sftp;
 
-/** A small SFTP server over a real folder, enough for what a deployment does. */
+/** A small SSH server over a real folder, enough for what a deployment does: SFTP, and commands run by sh in that folder. */
 export async function sftpServer(root: string, user: string, password: string, keyboardOnly = false) {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs1", format: "pem" }, publicKeyEncoding: { type: "pkcs1", format: "pem" } });
   const parsed = utils.parseKey(privateKey);
@@ -29,7 +30,16 @@ export async function sftpServer(root: string, user: string, password: string, k
     });
     client.on("ready", () =>
       client.on("session", (accept) =>
-        accept().on("sftp", (acceptSftp) => {
+        accept().on("exec", (acceptExec, _reject, info) => {
+          const stream = acceptExec();
+          log.push(info.command);
+          const child = spawn("sh", ["-c", info.command], { cwd: root, env: { ...process.env, HOME: root, PATH: `${root}/bin:${process.env.PATH}` } });
+          stream.pipe(child.stdin);
+          child.stdin.on("error", () => {});
+          child.stdout.on("data", (d) => stream.write(d));
+          child.stderr.on("data", (d) => stream.stderr.write(d));
+          child.on("close", (code) => (stream.exit(code ?? 1), stream.end()));
+        }).on("sftp", (acceptSftp) => {
           const s = acceptSftp();
           const open = new Map<number, { fd?: number; dir?: string; read?: boolean }>();
           let next = 0;

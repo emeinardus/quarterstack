@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { Io } from "../commands";
+import { need, type BackendResult } from "./adapter";
 import { checkBackend, checkSite } from "./check";
-import { DeployError, fetchRelease, localRelease, SERVERLESS_BUNDLE, WEB_BUNDLE, type Files, type Http } from "./release";
+import { DeployError, fetchRelease, localRelease, SERVERLESS_BUNDLE, WEB_BUNDLE, type Http } from "./release";
 import { buildSite } from "./site";
-import { apiUrl, backendEnv, checkEnv, parseSpec, readSecrets, SpecError, type FrontendSpec, type Spec } from "./spec";
-import { deployVercel } from "./vercel";
-import { openFtps } from "./webspace/ftps";
-import { openSftp } from "./webspace/sftp";
-import { uploadSite, type Webspace } from "./webspace/upload";
+import { apiUrl, backendEnv, backendOf, checkEnv, frontendOf, oneAddress, parseSpec, readSecrets, SpecError, type Spec } from "./spec";
 
 export const SPEC_FILE = "quarterdeck.yaml";
 
@@ -17,19 +14,6 @@ export interface DeployDeps {
   http: Http;
   env: NodeJS.ProcessEnv;
   wait?: (ms: number) => Promise<void>;
-  openWebspace?: (spec: FrontendSpec, secrets: Record<string, string>) => Promise<Webspace>;
-}
-
-const need = (secrets: Record<string, string>, name: string, what: string) => {
-  if (!secrets[name]) throw new DeployError(`The secret ${name} is missing (${what}).`);
-  return secrets[name]!;
-};
-
-export async function openWebspace(spec: FrontendSpec, secrets: Record<string, string>): Promise<Webspace> {
-  if (spec.type === "ftps") return openFtps({ ...spec, password: need(secrets, "FRONTEND_PASSWORD", "password of the FTP user") });
-  if (spec.type !== "sftp") throw new Error(`no web space: ${spec.type}`);
-  const privateKey = secrets.FRONTEND_SSH_KEY;
-  return openSftp({ ...spec, privateKey, password: privateKey ? undefined : need(secrets, "FRONTEND_PASSWORD", "password of the SFTP user; or FRONTEND_SSH_KEY") });
 }
 
 export function loadSpec(file = SPEC_FILE): Spec {
@@ -59,40 +43,37 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
   return guarded(io, deps.env, async () => {
     const i = args.indexOf("--release");
     const local = i >= 0 ? args[i + 1] : undefined;
-    const only = args.includes("--web-only") ? "web" : args.includes("--backend-only") ? "backend" : null;
     const spec = loadSpec();
     const secrets = readSecrets(deps.env);
     const api = apiUrl(spec.backend.url);
+    const together = oneAddress(spec);
+    const only = args.includes("--web-only") ? "web" : args.includes("--backend-only") ? "backend" : null;
+    if (only && together) throw new DeployError("Web app and backend are one here (frontend.type: backend) and are deployed together.");
     const release = local ? await localRelease(resolve(local)) : await fetchRelease(spec.source, spec.version, { http: deps.http, token: secrets.QUARTERDECK_TOKEN ?? secrets.GH_TOKEN, api: deps.env.GITHUB_API_URL });
     const { version } = release.info;
     io.out(`Quarterdeck ${version}${local ? ` from ${local}` : ` from ${spec.source}`}`);
     const todo: string[] = [];
+    const shared = { release: release.info, secrets, http: deps.http, out: io.out, wait: deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))) };
 
     // The backend first: a new web app never meets an old backend, and nothing visible changes when this fails.
     if (only !== "web") {
-      if (spec.backend.type === "vercel") {
+      const place = backendOf(spec);
+      if (place.deploy) {
         const env = backendEnv(spec, secrets);
-        const result = await deployVercel(spec.backend, await release.bundle(SERVERLESS_BUNDLE), env, {
-          http: deps.http,
-          token: need(secrets, "VERCEL_TOKEN", "create one at https://vercel.com/account/tokens"),
-          out: io.out,
-          wait: deps.wait,
+        const result = await place.deploy({
+          ...shared,
+          spec: spec.backend,
+          env,
+          image: `ghcr.io/${spec.source.split("/")[0]!.toLowerCase()}/quarterdeck:${spec.version}`,
+          functionBundle: () => release.bundle(SERVERLESS_BUNDLE),
+          site: together ? buildSite(await release.bundle(WEB_BUNDLE), "/api", "folder") : null,
           check: (present) => {
             const problems = checkEnv(env, present);
             if (problems.length) throw new DeployError(["The backend is not fully configured, nothing was changed:", ...problems.map((p) => `  ${p}`)].join("\n"));
           },
         });
-        todo.push(...result.notes);
-        if (result.dns.length) {
-          for (const r of result.dns) todo.push(`Create this DNS record at the provider of your domain: ${r.type}  ${r.name}  →  ${r.value}`);
-          if (result.fallback) {
-            await checkBackend(deps.http, `${result.fallback}/api`, version, deps.wait).catch((err: Error) => {
-              if (!/HTTP 401/.test(err.message)) throw err;
-              todo.push("The backend could not be checked yet: Vercel shows it only under your own domain. Run this again once the DNS record works.");
-            });
-          }
-        } else await checkBackend(deps.http, api, version, deps.wait);
-        io.out(`Backend: ${api} runs ${version}.`);
+        await confirmBackend(result, api, version, todo, deps);
+        io.out(`Backend: ${version} runs.`);
       } else {
         const meta = await deps.http(`${api}/v1/meta`).then((r) => (r.ok ? (r.json() as Promise<{ version?: string }>) : null)).catch(() => null);
         if (!meta?.version) todo.push(`The backend at ${api} does not answer.`);
@@ -100,7 +81,11 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
       }
     }
 
-    if (only !== "backend") todo.push(...(await deployFrontend(io, spec, await release.bundle(WEB_BUNDLE), version, secrets, deps)));
+    const front = frontendOf(spec);
+    if (only !== "backend" && front.deploy) {
+      await front.deploy(buildSite(await release.bundle(WEB_BUNDLE), api, front.kind), { ...shared, spec: spec.frontend });
+      if (front.live) todo.push(...(await checkSite(deps.http, spec.frontend.url, api, front.kind)));
+    }
 
     if (todo.length) io.out(["", "Still to do:", ...todo.map((t) => `  - ${t}`)].join("\n"));
     if (deps.env.GITHUB_ACTIONS) for (const t of todo) io.out(`::warning::${t}`);
@@ -109,27 +94,22 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
   });
 }
 
-async function deployFrontend(io: Io, spec: Spec, web: Files, version: string, secrets: Record<string, string>, deps: DeployDeps): Promise<string[]> {
-  const f = spec.frontend;
-  const api = apiUrl(spec.backend.url);
-  if (f.type === "external") return [];
-  if (f.type === "folder" || f.type === "github-pages") {
-    for (const [path, data] of Object.entries(buildSite(web, api, f.type))) {
-      const file = join(f.path, path);
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, data);
-    }
-    io.out(`Web app: written to ${f.path}/.`);
-    return [];
+/** The new backend has to answer before the web app follows. Where its address does not lead to it yet, that is a task, not an error. */
+async function confirmBackend(result: BackendResult, api: string, version: string, todo: string[], deps: DeployDeps) {
+  const { dns = [], notes = [], fallback, seen } = result;
+  if (seen) {
+    const reachable = await checkBackend(deps.http, api, version, deps.wait, 6).then(() => true, () => false);
+    if (!reachable) todo.push(...notes, `${api} does not lead to the new backend yet, although it runs.`);
+    return;
   }
-  const space = await (deps.openWebspace ?? openWebspace)(f, secrets);
-  try {
-    const r = await uploadSite(space, buildSite(web, api, "webspace"), version, f.replace);
-    io.out(`Web app: ${r.uploaded} files uploaded, ${r.unchanged} unchanged, ${r.removed} old ones deleted.`);
-  } finally {
-    await space.close();
-  }
-  return checkSite(deps.http, f.url, api);
+  todo.push(...notes);
+  if (!dns.length) return checkBackend(deps.http, api, version, deps.wait);
+  for (const r of dns) todo.push(`Create this DNS record at the provider of your domain: ${r.type}  ${r.name}  →  ${r.value}`);
+  if (!fallback) return;
+  await checkBackend(deps.http, `${fallback}/api`, version, deps.wait).catch((err: Error) => {
+    if (!/HTTP 401/.test(err.message)) throw err;
+    todo.push("The backend could not be checked yet: it is shown only under your own domain. Run this again once the DNS record works.");
+  });
 }
 
 /** qd jobs: calls what a server that keeps running would do on its own (digest, held notifications, usage). */

@@ -31,8 +31,7 @@ Everything else is set up where it is used: mail, OpenID Connect and Claude revi
    | --- | --- |
    | Own server or Docker host | writes `quarterdeck.env` (mode 600), then checks it including the database connection |
    | Other platform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | writes `quarterdeck.platform.env` for you to import into the platform's variables or secret store; you run the Docker image there |
-   | GitHub repository of your own | creates a small repository that puts the web app on your web space and the backend on Vercel, and proposes updates; see [Your own deployment repository](own-repository.md) |
-   | Vercel | with your Vercel token: creates or updates the project (root directory `deploy/vercel`), sets the variables for production (secrets as *sensitive*), starts a production deployment from your Git repository |
+   | GitHub repository of your own | creates a small repository that deploys everything and proposes updates. Backend (own server, Vercel, any other system by script), web app and database are chosen separately; see [Your own deployment repository](own-repository.md) |
 2. **Where the data lives.** Also plugins (`apps/cli/src/setup/databases`): SQLite file (only for targets with a persistent disk), any PostgreSQL by connection string (self-hosted, Supabase, Amazon RDS, Azure Database, Neon, …), or a new Neon database created with your Neon API key (pooled connection for serverless targets).
 3. **Where the web app is**: served by the backend under one address, or hosted separately (then API address and `CORS_ORIGINS` are set too).
 4. **Sign-in**: e-mail and password, OpenID Connect, GitHub; the wizard prints the callback URLs to register.
@@ -41,9 +40,7 @@ Everything else is set up where it is used: mail, OpenID Connect and Claude revi
 
 At the end the wizard prints the `Setup-Code` for the first account.
 
-Preview deployments of Vercel get no variables: they are built from branches nobody reviewed yet and must not reach the production database. If an earlier version of the wizard set them for previews as well, remove them in the project settings. For working previews, set variables with a separate database and keys.
-
-**Running it again** for the same instance is safe: `SESSION_SECRET`, `ENCRYPTION_KEY`, the webhook, cron and VAPID keys stay as they are, because stored tokens are encrypted with them. For your own server they are read from `quarterdeck.env` (the file before is kept as `quarterdeck.env.bak`), on Vercel the variables that exist are left alone. For another platform the wizard cannot see them: keep the values the platform has.
+**Running it again** for the same instance is safe: `SESSION_SECRET`, `ENCRYPTION_KEY`, the webhook, cron and VAPID keys stay as they are, because stored tokens are encrypted with them. For your own server they are read from `quarterdeck.env` (the file before is kept as `quarterdeck.env.bak`), secrets a deployment repository has already are left alone. For another platform the wizard cannot see them: keep the values the platform has.
 
 On your own server, restart the instance afterwards (`docker compose restart quarterdeck`); it reads the file only when it starts.
 
@@ -55,11 +52,11 @@ QD_PUBLIC_URL=https://quarterdeck.example.org DATABASE_URL=sqlite:///data/quarte
 
 This writes `quarterdeck.env` from the environment variables of the command: every key of the [configuration](configuration.md), also as `KEY_FILE`. Missing secrets of the instance are generated, existing ones stay. It writes nothing and names every problem if an instance would not start with the result.
 
-Tokens for Vercel or Neon are used only during the run and are not stored.
+A Neon API key is used only during the run and not stored. Access data for a deployment repository is stored there as encrypted secrets.
 
 ## Adding a platform or database provider
 
-Implement `BackendTarget` or `DatabaseOption` (`apps/cli/src/setup/types.ts`) in one file and list it in `apps/cli/src/setup/registry.ts`. The application itself does not change. Templates a platform needs (like `deploy/vercel`) go under `deploy/`.
+Implement `BackendTarget` or `DatabaseOption` (`apps/cli/src/setup/types.ts`) in one file and list it in `apps/cli/src/setup/registry.ts`. The application itself does not change. Templates a platform needs (like `deploy/vercel`) go under `deploy/`. Places a deployment repository can use are a list of their own, see [Adding a place](own-repository.md#adding-a-place).
 
 ## On serverless platforms
 

@@ -51,7 +51,7 @@ const dir = () => mkdtempSync(join(tmpdir(), "qd-wiz-"));
 
 describe("qd setup wizard", () => {
   it("offers every target and database without preselecting a provider", () => {
-    expect(TARGETS.map((t) => t.id)).toEqual(["server", "platform", "repository", "vercel"]);
+    expect(TARGETS.map((t) => t.id)).toEqual(["server", "platform", "repository"]);
     expect(DATABASES.map((d) => d.id)).toEqual(["sqlite", "postgres", "neon"]);
   });
 
@@ -89,45 +89,19 @@ describe("qd setup wizard", () => {
     await expect(runWizard({ prompt: s.prompt, fetch: fakeFetch({}).fetch, envFile: join(dir(), "q.env") })).rejects.toThrow("not offered: sqlite");
   });
 
-  it("Vercel + Neon: creates the database, the project, sets variables and deploys", async () => {
+  it("Neon: creates the database and takes the address for many short connections", async () => {
     const f = fakeFetch({
       "POST https://console.neon.tech/api/v2/projects": () => [201, {
         project: { id: "p-1" },
         connection_uris: [{ connection_uri: "postgresql://u:pw@ep-x.eu.aws.neon.tech/neondb?sslmode=require", connection_parameters: { host: "ep-x.eu.aws.neon.tech", pooler_host: "ep-x-pooler.eu.aws.neon.tech" } }],
       }],
-      "GET https://api.vercel.com/v9/projects/my-api": () => [404, { error: { message: "not found" } }],
-      "POST https://api.vercel.com/v11/projects": (b) => [200, { id: "prj_1", name: b.name, link: { repoId: 42 } }],
-      "POST https://api.vercel.com/v10/projects/prj_1/env": () => [201, { created: [] }],
-      "POST https://api.vercel.com/v13/deployments": () => [200, { url: "my-api-abc.vercel.app" }],
     });
-    const s = scripted([
-      "vercel", "vtoken", "", "my-api", "someone/quarterdeck", "", "fra1",
-      "neon", "ntoken", "", "aws-eu-central-1",
-      "https://app.example.org", "",
-      true, false, false, false,
-      "log",
-      true,
-    ]);
+    const s = scripted(["platform", "", "neon", "ntoken", "", "aws-eu-central-1", false, "https://my-web.vercel.app", "https://my-api.vercel.app", true, false, false, false, "log", true]);
     const r = await runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") });
     expect(s.left).toEqual([]);
     expect(r.values.DATABASE_URL).toContain("ep-x-pooler.eu.aws.neon.tech");
-    expect(r.values).toMatchObject({ QD_PUBLIC_URL: "https://app.example.org", QD_API_URL: "https://my-api.vercel.app/api", CORS_ORIGINS: "https://app.example.org" });
-
-    const create = f.calls.find((c) => c.url.includes("/v11/projects"))!;
-    expect(create.body).toMatchObject({ name: "my-api", rootDirectory: "deploy/vercel", framework: null, serverlessFunctionRegion: "fra1", gitRepository: { repo: "someone/quarterdeck" } });
-    expect(create.auth).toBe("Bearer vtoken");
-    const env = f.calls.find((c) => c.url.includes("/env"))!;
-    expect(env.url).toContain("upsert=true");
-    const byKey = Object.fromEntries(env.body.map((e: any) => [e.key, e]));
-    expect(byKey.DATABASE_URL.type).toBe("sensitive");
-    expect(byKey.SESSION_SECRET.type).toBe("sensitive");
-    expect(byKey.QD_PUBLIC_URL.type).toBe("encrypted");
-    // Previews are built from unreviewed code: they must not get the production database and keys.
-    for (const e of env.body) expect(e.target, e.key).toEqual(["production"]);
-    const deploy = f.calls.find((c) => c.url.includes("/v13/deployments"))!;
-    expect(deploy.body.gitSource).toEqual({ type: "github", repoId: 42, ref: "main" });
-    // nothing is sent before the summary was confirmed: the last answer was the confirmation
-    expect(s.out.join("\n")).not.toContain("vtoken");
+    expect(s.out.join("\n")).not.toContain("ntoken");
+    expect(s.out.join("\n")).toContain("count as different websites"); // two names under vercel.app
   });
 
   it("run again on the same server keeps the instance's own keys and leaves a backup", async () => {
@@ -146,30 +120,6 @@ describe("qd setup wizard", () => {
     for (const k of ["SESSION_SECRET", "ENCRYPTION_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]) expect(second.file[k], k).toBe(first.file[k]);
     expect(second.out).toContain("set up already");
     expect(parseEnvFile(readFileSync(`${envFile}.bak`, "utf8"))).toEqual(first.file);
-  });
-
-  it("a Vercel project that exists keeps its keys; the wizard switches the scheduler off", async () => {
-    const run = async (envs: object[]) => {
-      const f = fakeFetch({
-        "GET https://api.vercel.com/v9/projects/my-api": () => [200, { id: "prj_1" }],
-        "PATCH https://api.vercel.com/v9/projects/my-api": () => [200, { id: "prj_1" }],
-        "GET https://api.vercel.com/v10/projects/prj_1/env": () => [200, { envs }],
-        "POST https://api.vercel.com/v10/projects/prj_1/env": () => [201, {}],
-      });
-      const s = scripted(["vercel", "vtoken", "", "my-api", "someone/quarterdeck", "", "", "postgres", "postgres://u:p@h/db", "https://my-web.vercel.app", "", true, false, false, false, "log", true]);
-      const r = await runWizard({ prompt: s.prompt, fetch: f.fetch, envFile: join(dir(), "q.env") });
-      return { sent: Object.fromEntries(f.calls.find((c) => c.method === "POST")!.body.map((e: any) => [e.key, e.value])), out: s.out.join("\n"), r };
-    };
-    const fresh = await run([{ key: "SESSION_SECRET", target: ["preview"] }]);
-    expect(fresh.sent.SCHEDULER).toBe("off");
-    expect(fresh.sent.CRON_SECRET.length).toBeGreaterThanOrEqual(24);
-    expect(fresh.out).toContain("https://my-api.vercel.app/api/v1/internal/digest/run");
-    expect(fresh.out).toContain(fresh.sent.CRON_SECRET);
-    expect(fresh.out).toContain("count as different websites"); // two names under vercel.app
-    const again = await run(["SESSION_SECRET", "ENCRYPTION_KEY", "CRON_SECRET"].map((key) => ({ key, target: ["production"] })));
-    for (const k of ["SESSION_SECRET", "ENCRYPTION_KEY", "CRON_SECRET"]) expect(again.sent).not.toHaveProperty(k);
-    expect(again.sent.QD_PUBLIC_URL).toBe("https://my-web.vercel.app");
-    expect(again.out).toContain("same as before");
   });
 
   it("asks again for an address that is none, and completes the API address", async () => {

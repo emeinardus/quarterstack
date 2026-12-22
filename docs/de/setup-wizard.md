@@ -31,8 +31,7 @@ Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und
    | --- | --- |
    | Eigener Server oder Docker-Host | schreibt `quarterdeck.env` (Rechte 600) und prüft sie inklusive Datenbankverbindung |
    | Andere Plattform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | schreibt `quarterdeck.platform.env` zum Import in die Variablen oder den Secret-Speicher der Plattform; dort läuft das Docker-Image |
-   | Eigenes GitHub-Repository | legt ein kleines Repository an, das die Web-App auf deinen Webspace und das Backend zu Vercel bringt und Updates vorschlägt; siehe [Eigenes Betriebs-Repository](own-repository.md) |
-   | Vercel | mit deinem Vercel-Token: legt das Projekt an oder aktualisiert es (Root Directory `deploy/vercel`), setzt die Variablen für Production (Secrets als *sensitive*) und startet ein Production-Deployment aus deinem Git-Repository |
+   | Eigenes GitHub-Repository | legt ein kleines Repository an, das alles veröffentlicht und Updates vorschlägt. Backend (eigener Server, Vercel, jedes andere System per Skript), Web-App und Datenbank wählst du einzeln; siehe [Eigenes Betriebs-Repository](own-repository.md) |
 2. **Wo die Daten liegen.** Ebenfalls Plugins (`apps/cli/src/setup/databases`): SQLite-Datei (nur für Ziele mit dauerhafter Festplatte), jedes PostgreSQL per Verbindungsadresse (selbst betrieben, Supabase, Amazon RDS, Azure Database, Neon, …) oder eine neue Neon-Datenbank, angelegt mit deinem Neon-API-Key (bei Serverless-Zielen über den Connection Pooler).
 3. **Wo die Web-App liegt**: vom Backend unter einer Adresse mit ausgeliefert oder getrennt gehostet (dann werden auch API-Adresse und `CORS_ORIGINS` gesetzt).
 4. **Anmeldung**: E-Mail und Passwort, OpenID Connect, GitHub; der Assistent nennt die Callback-URLs zum Eintragen.
@@ -41,9 +40,7 @@ Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und
 
 Am Ende gibt der Assistent den `Setup-Code` für das erste Konto aus.
 
-Preview-Deployments von Vercel bekommen keine Variablen: Sie entstehen aus Branches, die noch niemand geprüft hat, und dürfen nicht an die Produktionsdatenbank. Hat eine frühere Version des Assistenten sie auch für Previews gesetzt, entferne sie in den Projekteinstellungen. Für funktionierende Previews setzt du Variablen mit eigener Datenbank und eigenen Schlüsseln.
-
-**Noch einmal ausführen** ist für dieselbe Instanz ungefährlich: `SESSION_SECRET`, `ENCRYPTION_KEY`, Webhook-, Cron- und VAPID-Schlüssel bleiben, wie sie sind, denn gespeicherte Tokens sind damit verschlüsselt. Beim eigenen Server liest der Assistent sie aus `quarterdeck.env` (die vorige Datei bleibt als `quarterdeck.env.bak`), auf Vercel rührt er vorhandene Variablen nicht an. Bei einer anderen Plattform kann er sie nicht sehen: Behalte dort die Werte, die die Plattform hat.
+**Noch einmal ausführen** ist für dieselbe Instanz ungefährlich: `SESSION_SECRET`, `ENCRYPTION_KEY`, Webhook-, Cron- und VAPID-Schlüssel bleiben, wie sie sind, denn gespeicherte Tokens sind damit verschlüsselt. Beim eigenen Server liest der Assistent sie aus `quarterdeck.env` (die vorige Datei bleibt als `quarterdeck.env.bak`), vorhandene Secrets eines Betriebs-Repositorys rührt er nicht an. Bei einer anderen Plattform kann er sie nicht sehen: Behalte dort die Werte, die die Plattform hat.
 
 Starte die Instanz auf dem eigenen Server danach neu (`docker compose restart quarterdeck`); sie liest die Datei nur beim Start.
 
@@ -55,11 +52,11 @@ QD_PUBLIC_URL=https://quarterdeck.example.org DATABASE_URL=sqlite:///data/quarte
 
 Das schreibt `quarterdeck.env` aus den Umgebungsvariablen des Befehls: jeder Schlüssel der [Konfiguration](configuration.md), auch als `KEY_FILE`. Fehlende Secrets der Instanz werden erzeugt, vorhandene bleiben. Würde eine Instanz mit dem Ergebnis nicht starten, wird nichts geschrieben und jedes Problem genannt.
 
-Tokens für Vercel oder Neon werden nur während des Laufs genutzt und nicht gespeichert.
+Ein API-Schlüssel für Neon wird nur während des Laufs genutzt und nicht gespeichert. Zugangsdaten für ein Betriebs-Repository liegen dort als verschlüsselte Secrets.
 
 ## Plattform oder Datenbank-Anbieter ergänzen
 
-`BackendTarget` oder `DatabaseOption` (`apps/cli/src/setup/types.ts`) in einer Datei umsetzen und in `apps/cli/src/setup/registry.ts` eintragen. Die Anwendung selbst ändert sich nicht. Vorlagen, die eine Plattform braucht (wie `deploy/vercel`), liegen unter `deploy/`.
+`BackendTarget` oder `DatabaseOption` (`apps/cli/src/setup/types.ts`) in einer Datei umsetzen und in `apps/cli/src/setup/registry.ts` eintragen. Die Anwendung selbst ändert sich nicht. Vorlagen, die eine Plattform braucht (wie `deploy/vercel`), liegen unter `deploy/`. Die Orte für ein Betriebs-Repository sind eine eigene Liste, siehe [Einen Ort ergänzen](own-repository.md#einen-ort-ergänzen).
 
 ## Auf Serverless-Plattformen
 

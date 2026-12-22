@@ -2,7 +2,7 @@
 import type { Files } from "./release";
 
 /** The same rules the web image gives nginx (deploy/docker/web.*.conf). */
-const SECURITY_HEADERS: [string, string][] = [
+export const SECURITY_HEADERS: [string, string][] = [
   ["X-Content-Type-Options", "nosniff"],
   ["X-Frame-Options", "DENY"],
   ["Referrer-Policy", "no-referrer"],

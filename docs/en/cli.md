@@ -4,7 +4,7 @@
 
 | Command | What it does |
 | --- | --- |
-| `qd setup` | Sets up an instance: backend target (own server, other platform, Vercel, …), database (SQLite, PostgreSQL, new Neon database, …), web app address, sign-in. Generates secrets and applies the configuration to the chosen target after you confirm. See [Setup wizard](setup-wizard.md). |
+| `qd setup` | Sets up an instance: backend target (own server, other platform, deployment repository), database (SQLite, PostgreSQL, new Neon database, …), web app address, sign-in. Generates secrets and applies the configuration to the chosen target after you confirm. See [Setup wizard](setup-wizard.md). |
 | `qd setup --non-interactive` | The same without questions, with values from environment variables. See [Setup wizard](setup-wizard.md#without-questions). |
 | `qd deploy [--web-only\|--backend-only]` | Brings web app and backend to what `quarterdeck.yaml` says. See [Your own deployment repository](own-repository.md). |
 | `qd update [--pull-request]` | Moves `quarterdeck.yaml` to the newest version, in the file or as a pull request. |

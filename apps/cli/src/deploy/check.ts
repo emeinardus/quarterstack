@@ -14,9 +14,9 @@ async function get(http: Http, url: string): Promise<{ status: number; text: str
 }
 
 /** Waits until the backend answers in the new version and reaches its database. */
-export async function checkBackend(http: Http, api: string, version: string, wait: (ms: number) => Promise<void> = sleep): Promise<void> {
+export async function checkBackend(http: Http, api: string, version: string, wait: (ms: number) => Promise<void> = sleep, tries = 12): Promise<void> {
   let last = "";
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < tries; i++) {
     if (i) await wait(5_000);
     const r = await get(http, `${api}/v1/meta`);
     if (typeof r === "string") last = r;
@@ -38,7 +38,7 @@ export async function checkBackend(http: Http, api: string, version: string, wai
 }
 
 /** Looks at the web app the way a browser does. Returns what is wrong. */
-export async function checkSite(http: Http, url: string, api: string): Promise<string[]> {
+export async function checkSite(http: Http, url: string, api: string, kind: "webspace" | "github-pages" | "folder" = "webspace"): Promise<string[]> {
   const config = await get(http, `${url}/config.json`);
   if (typeof config === "string") return [`${url} cannot be reached (${config}). Is the address set up and does it have a certificate?`];
   let given: string | undefined;
@@ -47,10 +47,10 @@ export async function checkSite(http: Http, url: string, api: string): Promise<s
   } catch {
     /* handled below */
   }
-  if (given !== api) return [`${url} does not show the files that were just uploaded. Does the address point to the folder in frontend.path?`];
+  if (given !== api) return [`${url} does not show the files that were just uploaded. ${kind === "webspace" ? "Does the address point to the folder in frontend.path?" : "Does the address belong to the place they went to?"}`];
   const problems: string[] = [];
   const deep = await get(http, `${url}/tasks/some-page`);
-  if (typeof deep !== "string" && !(deep.status === 200 && deep.text.includes("<div id=\"root\">"))) problems.push("Reloading a page inside the app shows an error: the web server does not use the uploaded .htaccess. It has to answer unknown addresses with index.html.");
-  if (typeof deep !== "string" && !deep.headers.get("x-frame-options")) problems.push("The web server does not send the security headers from the uploaded .htaccess (mod_headers).");
+  if (typeof deep !== "string" && !(deep.status === 200 && deep.text.includes("<div id=\"root\">"))) problems.push(`Reloading a page inside the app shows an error: ${kind === "webspace" ? "the web server does not use the uploaded .htaccess. It has" : "the web server has"} to answer unknown addresses with index.html.`);
+  if (typeof deep !== "string" && !deep.headers.get("x-frame-options")) problems.push(kind === "webspace" ? "The web server does not send the security headers from the uploaded .htaccess (mod_headers)." : "The web server does not send the security headers; they are listed in the uploaded file _headers.");
   return problems;
 }

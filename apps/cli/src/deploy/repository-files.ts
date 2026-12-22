@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { stringify } from "yaml";
-import type { BackendSpec, FrontendSpec } from "./spec";
+import { backendOf, parseSpec, type PlaceSpec } from "./spec";
 
 /**
  * The files of an operations repository. They hold no logic: get-qd.sh fetches the qd of the version named in
@@ -45,7 +45,7 @@ function deployWorkflow(pages: boolean): string {
 # Brings the web app and the backend to what quarterdeck.yaml says.
 on:
   push:
-    paths: [quarterdeck.yaml]
+    paths: [quarterdeck.yaml, "deploy-*.sh"]
   workflow_dispatch:
 
 permissions:
@@ -117,9 +117,11 @@ export interface RepositorySpec {
   source: string;
   /** Leave the source out of the file when it is the usual one. */
   usualSource: string;
-  frontend: Partial<FrontendSpec> & { type: string; url: string };
-  backend: Partial<BackendSpec> & { type: string; url: string };
+  frontend: PlaceSpec;
+  backend: PlaceSpec;
   settings: Record<string, string>;
+  /** Scripts of the chosen places. */
+  extra?: Record<string, string>;
 }
 
 function readme(s: RepositorySpec): string {
@@ -148,14 +150,16 @@ Dieses Repository betreibt ein Quarterdeck. Es enthält keinen Programmcode, nur
 
 /** quarterdeck.yaml comes last: committing it starts the first deployment. */
 export function repositoryFiles(s: RepositorySpec, minute = Math.floor(Math.random() * 50) + 5): [string, string][] {
-  const { version, source, usualSource, frontend, backend, settings } = s;
+  const { version, source, usualSource, frontend, backend, settings, extra = {} } = s;
   const yaml = stringify({ version, ...(source !== usualSource && { source }), frontend, backend, ...(Object.keys(settings).length && { settings }) }, { lineWidth: 0 });
   const files: [string, string][] = [
     ["README.md", readme(s)],
     [".github/get-qd.sh", GET_QD.replace("__SOURCE__", usualSource)],
     [".github/workflows/update.yml", UPDATE.replace("__MINUTE__", String(minute))],
   ];
-  if (backend.type !== "external") files.push([".github/workflows/jobs.yml", JOBS.replace("__MINUTE__", String(minute))]);
+  const spec = parseSpec(yaml);
+  if (!backendOf(spec).keepsRunning(spec.backend)) files.push([".github/workflows/jobs.yml", JOBS.replace("__MINUTE__", String(minute))]);
+  files.push(...Object.entries(extra));
   files.push([".github/workflows/deploy.yml", deployWorkflow(frontend.type === "github-pages")]);
   files.push(["quarterdeck.yaml", `# What runs here. Saving this file deploys it. No passwords or keys in here: they are repository secrets.\n${yaml}`]);
   return files;

@@ -1,26 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Builds the files of a release into dist/release. Run after `pnpm build` (or use `pnpm bundle:release`).
 //   QD_RELEASE_VERSION=1.4.0 for a tag; without it the version is <source version>-edge.<commit>.
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
+import { commit, version } from "./build-version.mjs";
 
 const require = createRequire(import.meta.url);
 const root = join(import.meta.dirname, "..");
 const out = join(root, "dist/release");
-const { SOURCE_VERSION } = require(join(root, "packages/config/dist/index.js"));
-
-const wanted = process.env.QD_RELEASE_VERSION?.replace(/^v/, "");
-if (wanted && wanted !== SOURCE_VERSION && !wanted.startsWith(`${SOURCE_VERSION}-`)) {
-  console.error(`The tag says ${wanted}, packages/config/src/version.ts says ${SOURCE_VERSION}. Change one of them.`);
-  process.exit(1);
-}
-const commit = process.env.GITHUB_SHA ?? execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-const version = wanted || `${SOURCE_VERSION}-edge.${commit.slice(0, 7)}`;
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

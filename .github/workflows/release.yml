@@ -33,6 +33,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - id: version
+        run: node scripts/build-version.mjs >> "$GITHUB_OUTPUT"
+        env:
+          QD_RELEASE_VERSION: ${{ github.ref_name }}
       - id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
@@ -48,9 +52,11 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: QD_BUILD_VERSION=${{ steps.version.outputs.version }}
 
   bundles:
     runs-on: ubuntu-latest
+    needs: images
     permissions:
       contents: write
     steps:

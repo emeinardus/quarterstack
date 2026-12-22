@@ -107,6 +107,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - id: version
+        run: node scripts/build-version.mjs >> "$GITHUB_OUTPUT"
+        env:
+          QD_RELEASE_VERSION: ""
       - id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
@@ -119,10 +123,12 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: QD_BUILD_VERSION=${{ steps.version.outputs.version }}
 
+  # After the images: whoever deploys the bundles also finds the image of the same version.
   publish-bundles:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, publish-images]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
@@ -145,3 +151,38 @@ jobs:
           gh release view edge >/dev/null 2>&1 || gh release create edge --prerelease --target "$GITHUB_SHA" \
             --title "edge (latest main)" --notes "Built from the latest commit on main. Not a stable release."
           gh release upload edge dist/release/* --clobber
+
+  # What people do with a build: deploy it with qd, here over SSH to this machine with Docker, from the published files.
+  try-deployment:
+    runs-on: ubuntu-latest
+    needs: publish-bundles
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Deploy to a server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download edge --repo "$GITHUB_REPOSITORY" --pattern qd.cjs
+          sudo systemctl start ssh
+          ssh-keygen -q -t ed25519 -N '' -f key && mkdir -p ~/.ssh && cat key.pub >> ~/.ssh/authorized_keys && chmod go-w ~ && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys
+          cat > quarterdeck.yaml <<YAML
+          version: edge
+          source: $GITHUB_REPOSITORY
+          frontend: { type: backend, url: "http://localhost:8080" }
+          backend: { type: server, url: "http://localhost:8080", host: localhost, user: $USER, https: own }
+          YAML
+          node -e 'const r=n=>require("crypto").randomBytes(n).toString("base64");console.log(JSON.stringify({DATABASE_URL:"sqlite:///data/quarterdeck.db",SESSION_SECRET:r(40)+"$x",ENCRYPTION_KEY:r(32),REGISTRY_TOKEN:process.env.GH_TOKEN,QUARTERDECK_TOKEN:process.env.GH_TOKEN,BACKEND_SSH_KEY:require("fs").readFileSync("key","utf8")}))' > secrets.json
+          export QD_SECRETS="$(cat secrets.json)"
+          key="$(node qd.cjs deploy 2>&1 | grep -oE 'SHA256:[A-Za-z0-9+/]{43}' | head -n 1)"
+          sed -i "s|https: own|https: own, hostKey: \"$key\"|" quarterdeck.yaml
+          node qd.cjs deploy
+          node qd.cjs deploy
+          curl -sf localhost:8080/readyz | grep ok
+          curl -sf localhost:8080/tasks | grep 'id="root"'
+          test "$(stat -c %a ~/quarterdeck/compose.yaml)" = 600

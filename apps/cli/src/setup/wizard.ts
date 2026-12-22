@@ -42,19 +42,20 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
 
   // 1. Backend
   const targetId = await prompt.choose("Where should the backend run?", plugins.targets.map((t) => ({ value: t.id, label: t.label })));
-  const target = plugins.targets.find((t) => t.id === targetId)!;
-  const prepared = await target.prepare(ctx);
+  const chosen = plugins.targets.find((t) => t.id === targetId)!;
+  const prepared = await chosen.prepare(ctx);
+  const target: BackendTarget = { ...chosen, ...prepared.target };
 
   // 2. Database
   const dbs = plugins.databases.filter((d) => !target.serverless || d.serverlessCapable);
   const dbId = await prompt.choose("Where should the data live?", dbs.map((d) => ({ value: d.id, label: d.label })));
   const database = dbs.find((d) => d.id === dbId)!;
-  const values: Record<string, string> = { DATABASE_URL: await database.collect(ctx, target) };
+  const values: Record<string, string> = { DATABASE_URL: await database.collect(prepared.dataFolder ? { ...ctx, envFile: `${prepared.dataFolder}/quarterdeck.env` } : ctx, target) };
 
   // 3. Web app address
-  const sameHost = target.servesWebApp && (await prompt.confirm("Does the backend also serve the web app (one address for both)?", !target.serverless));
+  const sameHost = prepared.oneAddress ?? (target.servesWebApp && (await prompt.confirm("Does the backend also serve the web app (one address for both)?", !target.serverless)));
   if (sameHost) {
-    values.QD_PUBLIC_URL = await askUrl(prompt, "Address of this instance", target.serverless ? prepared.apiUrl?.replace(/\/api$/, "") : "http://localhost:8080");
+    values.QD_PUBLIC_URL = await askUrl(prompt, "Address of this instance", prepared.oneAddress ? undefined : target.serverless ? prepared.apiUrl?.replace(/\/api$/, "") : "http://localhost:8080", prepared.hostsWebApp);
   } else {
     if (!prepared.hostsWebApp) prompt.out("The web app is hosted separately (deploy/docker/web.Dockerfile or any static host).");
     values.QD_PUBLIC_URL = await askUrl(prompt, "Address of the web app (e.g. https://app.example.org)", undefined, prepared.hostsWebApp);

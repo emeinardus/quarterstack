@@ -29,7 +29,7 @@ Jeder grüne Build von `main` veröffentlicht Container-Images (Tag `edge`, kein
 node qd.cjs setup
 ```
 
-Er fragt, wo das Backend läuft, welche Datenbank genutzt wird und wie man sich anmeldet. Für eine Plattform wie Vercel braucht er ein Token dieser Plattform und die Verbindungs-URL einer PostgreSQL-Datenbank. Für den eigenen Server schreibt er `quarterdeck.env`; derselbe Assistent steckt im Image:
+Er fragt, wo das Backend läuft, welche Datenbank genutzt wird und wie man sich anmeldet. Er kann auch ein [Betriebs-Repository](own-repository.md) anlegen, das jeden Teil an einen Ort deiner Wahl bringt. Für den eigenen Server schreibt er `quarterdeck.env`; derselbe Assistent steckt im Image:
 
 ```bash
 docker run --rm -it -v quarterdeck-data:/data ghcr.io/emeinardus/quarterdeck:edge qd setup

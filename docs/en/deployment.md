@@ -4,7 +4,7 @@ Nothing in Quarterdeck is tied to one hosting provider, database or log service.
 
 | Part | Options | Chosen by |
 | --- | --- | --- |
-| Backend | Docker or Node 22 on any server; container services (AWS, Azure, Google Cloud, …); serverless platforms through a template under `deploy/` (included: Vercel) | `qd setup` |
+| Backend | a server of your own with Docker or Node 22; container services (AWS, Azure, Google Cloud, …); function platforms | [deployment repository](own-repository.md) or `qd setup` |
 | Frontend | served by the backend (all-in-one image) or separately (web image, any static host) | `QD_API_URL` of the web container |
 | Database | SQLite or any PostgreSQL (self-hosted, Neon, Supabase, RDS, Azure …) | `DATABASE_URL` |
 | Logs | stdout or file | `LOG_DESTINATION` |
@@ -20,12 +20,11 @@ Web app, backend and database in different places, with updates: [Your own deplo
 The core runs behind a generic Node handler (`apps/api/src/serverless.ts`); platforms only need a thin template under `deploy/`. The easiest way is `qd setup` (see [Setup wizard](setup-wizard.md)), which configures the chosen target for you.
 
 - **Container services** (AWS App Runner/ECS, Azure Container Apps, Google Cloud Run, Kubernetes, Fly, Render, …): run the image from `deploy/docker/Dockerfile` and import the variables that `qd setup` (target “Other platform”) writes.
-- **Vercel**: template in `deploy/vercel` (`vercel.json` and a one-line function that loads the handler). `qd setup` creates the project with root directory `deploy/vercel`, sets the variables and deploys. By hand: create a project from your repository with that root directory and set the variables listed in [Configuration](configuration.md).
-- **Other function platforms** (e.g. AWS Lambda, Azure Functions): need a small template like `deploy/vercel` that hands requests to `serverless.ts`; contributions welcome.
+- **Function platforms:** every release has `quarterdeck-serverless.zip` with one Node handler in `api/index.js`. A [deployment repository](own-repository.md) puts it on Vercel, or on any other platform through a script. To build from source on Vercel instead, `deploy/vercel` is a template: a project with that root directory and the variables from [Configuration](configuration.md).
 
 On serverless platforms the configuration comes only from the platform's environment. Migrations run on the first request of a new instance (with a lock). SQLite is refused there.
 
-**Scheduled jobs.** The daily digest needs something that wakes the server every minute. On a long-running server this is built in (`SCHEDULER=internal`). On function platforms nothing runs in the background: `qd setup` sets `SCHEDULER=off` and a `CRON_SECRET` for Vercel and prints the two addresses a cron service has to call (digest with waiting e-mails, and cloud usage), see [Notifications](notifications.md#daily-digest) and [Cloud usage](cloud-usage.md). Without that call neither happens.
+**Scheduled jobs.** The daily digest needs something that wakes the server every minute. On a long-running server this is built in (`SCHEDULER=internal`). On function platforms nothing runs in the background: `qd setup` sets `SCHEDULER=off` and a `CRON_SECRET`, and two addresses have to be called regularly (digest with waiting e-mails, and cloud usage). A deployment repository does that itself; otherwise use a cron service, see [Notifications](notifications.md#daily-digest) and [Cloud usage](cloud-usage.md). Without that call neither happens.
 
 ## Separate frontend
 

@@ -2,6 +2,9 @@
 import { CONFIG_KEYS, configSchema, INSTANCE_KEYS, loadConfig, SECRET_KEYS } from "@quarterdeck/config";
 import { parse } from "yaml";
 import { z } from "zod";
+import type { Backend, Frontend } from "./adapter";
+import { BACKENDS } from "./backends";
+import { FRONTENDS, WITH_BACKEND } from "./frontends";
 
 /**
  * quarterdeck.yaml: what an operations repository says about its instance. It names a version, where the web app
@@ -16,44 +19,28 @@ const address = z
 /** Only a site of its own: the web app expects to be at the top of its address. */
 const siteAddress = address.refine((u) => new URL(u).pathname === "/", "must be an address of its own such as https://deck.example.org, without a path");
 
-const remote = {
-  url: siteAddress,
-  host: z.string().min(1),
-  user: z.string().min(1),
-  /** The folder the address points to (document root). */
-  path: z.string().min(1).default("."),
-  /** Allows the first upload into a folder that already has a website. */
-  replace: z.boolean().default(false),
-};
+/** One object per listed place, chosen by `type`; what is allowed next to it is up to the place. */
+function places(list: { type: string; fields: z.ZodRawShape }[], url: z.ZodTypeAny) {
+  const options = list.map((p) => z.object({ type: z.literal(p.type), url, ...p.fields }).strict());
+  return z.discriminatedUnion("type", options as unknown as [z.ZodObject<{ type: z.ZodLiteral<string> }>, ...z.ZodObject<{ type: z.ZodLiteral<string> }>[]]) as unknown as z.ZodType<PlaceSpec, z.ZodTypeDef, unknown>;
+}
 
-const frontend = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("sftp"), ...remote, port: z.number().int().default(22), hostKey: z.string().regex(/^SHA256:[A-Za-z0-9+/]{43}=?$/, "must look like SHA256:…").optional() }).strict(),
-  z.object({ type: z.literal("ftps"), ...remote, port: z.number().int().default(21) }).strict(),
-  z.object({ type: z.literal("github-pages"), url: siteAddress, path: z.string().default("site") }).strict(),
-  z.object({ type: z.literal("folder"), url: siteAddress, path: z.string().min(1).default("site") }).strict(),
-  z.object({ type: z.literal("external"), url: siteAddress }).strict(),
-]);
+/** The fields of a place are checked by its own schema and only read by the place itself. */
+export type PlaceSpec = { type: string; url: string } & Record<string, unknown>;
 
-const backend = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("vercel"), url: address, project: z.string().min(1), team: z.string().optional(), region: z.string().optional() }).strict(),
-  z.object({ type: z.literal("external"), url: address }).strict(),
-]);
-
-const VERSION_PATTERN = /^(edge|\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$/;
+export const VERSION_PATTERN = /^(edge|\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$/;
 
 const specSchema = z
   .object({
     version: z.string().regex(VERSION_PATTERN, "must be a version such as 1.4.0, or edge"),
     source: z.string().regex(/^[\w.-]+\/[\w.-]+$/, "must look like owner/name").default(defaultSource()),
-    frontend,
-    backend,
+    frontend: places(FRONTENDS, siteAddress),
+    backend: places(BACKENDS, address),
     settings: z.record(z.union([z.string(), z.number(), z.boolean()]).transform(String)).default({}),
   })
   .strict();
 
 export type Spec = z.infer<typeof specSchema>;
-export type FrontendSpec = Spec["frontend"];
-export type BackendSpec = Spec["backend"];
 
 export class SpecError extends Error {}
 
@@ -75,6 +62,10 @@ export function parseSpec(text: string): Spec {
   const r = specSchema.safeParse(raw ?? {});
   if (!r.success) throw new SpecError(["quarterdeck.yaml is not valid:", ...r.error.issues.map((i) => `  ${i.path.join(".") || "file"}: ${i.message}`)].join("\n"));
   const problems: string[] = [];
+  if (oneAddress(r.data)) {
+    if (!backendOf(r.data).servesWebApp) problems.push(`  frontend.type: a backend of type ${r.data.backend.type} cannot show the web app itself; choose another place for it.`);
+    if (r.data.frontend.url !== r.data.backend.url) problems.push("  frontend.url and backend.url have to be the same with frontend.type: backend.");
+  }
   for (const key of Object.keys(r.data.settings)) {
     if (SECRET_KEYS.has(key)) problems.push(`  settings.${key} is a secret. Remove it here (and change it, it is in the history now) and add it as the repository secret ${secretName(key)}.`);
     else if (DERIVED_KEYS.includes(key)) problems.push(`  settings.${key} follows from the addresses of frontend and backend; remove it.`);
@@ -107,14 +98,19 @@ export function backendEnv(spec: Spec, secrets: Record<string, string>): Record<
   }
   // The licence asks for a link to the code that really runs.
   if (spec.source !== defaultSource()) values.QD_SOURCE_URL ??= `https://github.com/${spec.source}`;
+  const place = backendOf(spec);
   return {
+    ...place.defaults,
     ...values,
     QD_PUBLIC_URL: spec.frontend.url,
-    QD_API_URL: apiUrl(spec.backend.url),
-    CORS_ORIGINS: new URL(spec.frontend.url).origin,
-    SCHEDULER: "off",
+    ...(!oneAddress(spec) && { QD_API_URL: apiUrl(spec.backend.url), CORS_ORIGINS: new URL(spec.frontend.url).origin }),
+    ...(!place.keepsRunning(spec.backend) && { SCHEDULER: "off" }),
   };
 }
+
+export const backendOf = (spec: Spec): Backend => BACKENDS.find((b) => b.type === spec.backend.type)!;
+export const frontendOf = (spec: Spec): Frontend => FRONTENDS.find((f) => f.type === spec.frontend.type)!;
+export const oneAddress = (spec: Spec) => spec.frontend.type === WITH_BACKEND;
 
 /** Checks the environment before anything is changed. Keys the platform already has count as given. */
 export function checkEnv(values: Record<string, string>, present: Set<string>): string[] {

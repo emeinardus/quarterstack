@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DeployError, sha256, type Files } from "../release";
-import { MANIFEST } from "../site";
+import { DeployError, sha256, type Files } from "./release";
+import { MANIFEST } from "./site";
 
 /** A folder on somebody's web server. Paths are relative to the document root, with / between folders. */
 export interface Webspace {

@@ -47,6 +47,12 @@ export interface PreparedTarget {
   apiUrl?: string;
   /** What is configured there already. The instance's own keys in it are kept: stored tokens are encrypted with them. */
   existing?: Record<string, string>;
+  /** What the answers changed about the target, for example because it can go to several places. */
+  target?: Partial<Pick<BackendTarget, "serverless" | "servesWebApp" | "keepsRunning">>;
+  /** One address for web app and backend was chosen already. */
+  oneAddress?: boolean;
+  /** Where files of the instance live there; the default for a SQLite file. */
+  dataFolder?: string;
   /** The target also puts the web app online, so it needs an https address without a path. */
   hostsWebApp?: boolean;
   /** The target calls the digest and usage jobs itself; no cron service is needed. */
