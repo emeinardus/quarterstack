@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
-import type { NotificationService, SnippetId, SnippetService, StandupService } from "@quarterdeck/core";
+import type { NotificationService, SnippetId, SnippetService, StandupHistoryService, StandupService } from "@quarterdeck/core";
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
-import { NOTIFICATIONS, SNIPPETS, STANDUP } from "../tokens";
+import { NOTIFICATIONS, SNIPPETS, STANDUP, STANDUP_HISTORY } from "../tokens";
 
 const Snippet = z.object({ title: z.string(), command: z.string(), projectId: z.string().nullable().optional() });
 const Focus = z.object({ minutes: z.number().nullable() });
@@ -16,6 +16,7 @@ export class DailyWorkController {
     @Inject(SNIPPETS) private readonly snippets: SnippetService,
     @Inject(NOTIFICATIONS) private readonly notifications: NotificationService,
     @Inject(STANDUP) private readonly standups: StandupService,
+    @Inject(STANDUP_HISTORY) private readonly history: StandupHistoryService,
   ) {}
 
   @Get("snippets")
@@ -52,5 +53,11 @@ export class DailyWorkController {
   @Get("reports/standup")
   standup(@Req() req: AuthedRequest, @Query("since") since?: string) {
     return this.standups.since(currentUser(req).id, since || "24h");
+  }
+
+  /** Day by day, saved. `before` goes further back, `refresh=true` looks at today again. */
+  @Get("reports/standup/days")
+  standupDays(@Req() req: AuthedRequest, @Query("days") days?: string, @Query("before") before?: string, @Query("refresh") refresh?: string) {
+    return this.history.list(currentUser(req).id, { days: days === undefined ? undefined : Number(days), before, refresh: refresh === "true" });
   }
 }

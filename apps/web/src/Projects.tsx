@@ -14,6 +14,7 @@ export function Projects({ apiUrl }: { apiUrl: string }) {
   const [name, setName] = useState("");
   const [newArea, setNewArea] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [moved, setMoved] = useState<string | null>(null);
   const [archived, setArchived] = useState<Project[]>([]);
   const [showArchived, setShowArchived] = useState(false);
   /** The project a search result pointed at. */
@@ -39,6 +40,7 @@ export function Projects({ apiUrl }: { apiUrl: string }) {
 
   async function run(fn: () => Promise<unknown>) {
     setError(null);
+    setMoved(null);
     try {
       await fn();
       await load();
@@ -67,13 +69,23 @@ export function Projects({ apiUrl }: { apiUrl: string }) {
   const areaName = (id: string | null) => areas.find((a) => a.id === id)?.name;
 
   const setStatus = (p: Project, status: Project["status"]) => run(() => api(apiUrl, `/v1/projects/${p.id}`, { method: "PATCH", json: { status } }));
+  const move = (p: Project, areaId: string | null) => run(async () => {
+    await api(apiUrl, `/v1/projects/${p.id}`, { method: "PATCH", json: { areaId } });
+    setMoved(areaId ? t(`“${p.name}” is now in ${areaName(areaId)}.`, `„${p.name}“ ist jetzt im Bereich ${areaName(areaId)}.`) : t(`“${p.name}” is now without an area.`, `„${p.name}“ hat jetzt keinen Bereich.`));
+  });
   const row = (p: Project) => (
     <div key={p.id} className={p.id === foundId ? "row found" : "row"} ref={p.id === foundId ? scrollHere : undefined} style={{ padding: "14px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}>
       <div>
         <div>{p.name}</div>
-        <div className="small muted">{[areaName(p.areaId), p.targetDate && t(`Target ${p.targetDate}`, `Ziel ${p.targetDate}`)].filter(Boolean).join(" · ") || t("no area", "kein Bereich")}</div>
+        {p.targetDate && <div className="small muted">{t(`Target ${p.targetDate}`, `Ziel ${p.targetDate}`)}</div>}
       </div>
       <div className="row">
+        {areas.length > 0 && (
+          <select style={{ width: "auto", maxWidth: 200 }} aria-label={t(`Area of ${p.name}`, `Bereich von ${p.name}`)} title={t("Move to another area", "In einen anderen Bereich verschieben")} value={p.areaId ?? ""} onChange={(e) => void move(p, e.target.value || null)}>
+            <option value="">{t("No area", "Ohne Bereich")}</option>
+            {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        )}
         <span className="chip">{STATUS_LABEL[p.status]}</span>
         {p.status === "archived" ? (
           <button type="button" className="btn" aria-label={t(`Restore ${p.name}`, `${p.name} wiederherstellen`)} onClick={() => setStatus(p, "active")}>{t("Restore", "Wiederherstellen")}</button>
@@ -98,6 +110,7 @@ export function Projects({ apiUrl }: { apiUrl: string }) {
       </form>
 
       {error && <div className="error" role="alert">{error}</div>}
+      {moved && <div className="chip ok" role="status" style={{ alignSelf: "flex-start" }}>{moved}</div>}
 
       <div className="card">
         {projects.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{area ? t("No projects in this area yet.", "Noch keine Projekte in diesem Bereich.") : t("No projects yet.", "Noch keine Projekte.")}</p>}

@@ -10,7 +10,7 @@ export function RegisterApp({ mode, registerUrl, homepageUrl, callbackUrl }: { m
   const values = [
     { label: mode === "app" ? "GitHub App name" : "Application name", value: "Quarterdeck" },
     { label: "Homepage URL", value: homepageUrl },
-    { label: mode === "app" ? "Callback URL" : "Authorization callback URL", value: callbackUrl },
+    { label: "Callback URL (Redirect URI)", value: callbackUrl },
   ];
   return (
     <>

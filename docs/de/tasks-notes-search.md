@@ -27,9 +27,12 @@ Markdown-Notizen, optional einem Projekt zugeordnet.
 | body | Markdown, bis 200.000 Zeichen |
 | projectId | optional; wird das Projekt gelöscht, bleibt die Notiz erhalten und ist danach keinem Projekt zugeordnet |
 
-**Web-App, „Wissen“:** Liste der Notizen, Editor mit *Schreiben* und *Vorschau*, Projektzuordnung, Löschen. Ungespeicherte Änderungen werden angezeigt, und der Browser warnt vor dem Verlassen.
+**Web-App, „Wissen“:** Die Notiz öffnet sich in einem großen Editor, der sie zeigt, wie sie aussehen wird, mit einer Leiste für Überschriften, fett, kursiv, durchgestrichen, Code, Listen, Checklisten, Zitate, Codeblöcke, Links, Links zu Notizen, Tabellen und Linien. Markdown geht auch beim Tippen: `# ` macht eine Überschrift, `- ` eine Liste, `[[Titel]]` einen Link zu einer Notiz. Ein Klick auf einen Notiz-Link öffnet sie, Strg oder Cmd und ein Klick einen Web-Link.
 
-Die Vorschau kennt Überschriften, Absätze, **fett**, *kursiv*, `Code`, Codeblöcke, Links (nur `http`, `https`, `mailto`), Aufzählungen und nummerierte Listen, Zitate und Trennlinien. HTML in einer Notiz wird als einfacher Text angezeigt und nie ausgeführt.
+- **Speichert von selbst**, kurz nachdem du aufhörst zu tippen, auch wenn du die Notiz verlässt. Ein neuer Titel wird mit *Speichern* gespeichert, weil sich Links in anderen Notizen mitändern.
+- **Bleibt Markdown.** Notizen werden als Markdown gespeichert; *Als Markdown bearbeiten* zeigt den Text selbst. Notizen mit Teilen, die der Editor nicht kennt (HTML, Link-Referenzen), öffnen sich als Text, damit nichts verloren geht.
+- **Mehr Platz:** *Liste ausblenden* gibt dem Editor die ganze Breite.
+- HTML in einer Notiz wird als einfacher Text angezeigt und nie ausgeführt. Bilder werden von `https`-Adressen gezeigt.
 
 ## Erfassen
 

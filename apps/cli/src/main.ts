@@ -13,6 +13,7 @@ const HELP = `qd – Quarterdeck command line
 
 Usage:
   qd setup [--lang en|de]     Set up an instance: where it runs, its address, database, sign-in
+  qd setup --dir <folder>     Where the wizard keeps its files (default: Quarterdeck on the desktop)
   qd setup --non-interactive  The same without questions, with values from environment variables
   qd deploy [--web-only|--backend-only]  Bring web app and backend to what quarterdeck.yaml says
   qd update [--pull-request]  Move quarterdeck.yaml to the newest version
@@ -46,9 +47,10 @@ async function run(argv: string[]): Promise<number> {
     const value = (name: string) => (options.includes(name) ? options.splice(options.indexOf(name), 2)[1] : undefined);
     const lang = value("--lang");
     const source = value("--source");
-    if (options.length === 0 && (!lang || lang === "en" || lang === "de") && (!source || /^[\w.-]+\/[\w.-]+$/.test(source))) return setupInteractive(envFile, io, { source, lang: lang as "en" | "de" | undefined });
+    const folder = value("--dir");
+    if (options.length === 0 && (!lang || lang === "en" || lang === "de") && (!source || /^[\w.-]+\/[\w.-]+$/.test(source))) return setupInteractive(envFile, io, { source, folder, lang: lang as "en" | "de" | undefined });
     if (options.length === 1 && options[0] === "--non-interactive") return setupFromEnvironment(envFile, io);
-    return io.err("Usage: qd setup [--lang en|de] [--source owner/name] | qd setup --non-interactive"), 1;
+    return io.err("Usage: qd setup [--lang en|de] [--source owner/name] [--dir folder] | qd setup --non-interactive"), 1;
   }
   if (cmd === "config" && sub === "init") return configInit(envFile, io);
   if (cmd === "config" && sub === "check") return configCheck(io, rest.includes("--connect"));

@@ -11,6 +11,7 @@ export interface UsersTable {
   role: string;
   password_hash: string;
   timezone: string;
+  timezone_confirmed: number;
   language: string | null;
   email_verified_at: Timestamp | null;
   created_at: Timestamp;
@@ -25,6 +26,15 @@ export interface SnippetsTable {
   project_id: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
+}
+
+export interface StandupDaysTable {
+  owner_id: string;
+  local_date: string;
+  /** JSON list of StandupEntry. */
+  entries_json: string;
+  complete: number;
+  saved_at: Timestamp;
 }
 
 export interface FocusBlocksTable {
@@ -479,6 +489,7 @@ export interface Database {
   inbox_items: InboxItemsTable;
   bookmarks: BookmarksTable;
   snippets: SnippetsTable;
+  standup_days: StandupDaysTable;
   focus_blocks: FocusBlocksTable;
   held_mails: HeldMailsTable;
   search_index: SearchIndexTable;

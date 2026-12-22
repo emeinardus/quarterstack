@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useState } from "react";
-import { api, errorText, formatTimestamp, type GitHubConnection, type GitHubStatus, type Page, type Project, type RemoteRepo, type TrackedRepo } from "./api";
+import { api, errorText, formatTimestamp, type GitHubConnection, type GitHubStatus, type Area, type Page, type Project, type RemoteRepo, type TrackedRepo } from "./api";
 import { filterRepos, groupByOwner } from "./githubRepos";
 import { copyText, newKey } from "./browser";
 import { t } from "./i18n";
+import { ProjectPicker } from "./ProjectPicker";
 import { ConnectGitHub } from "./ConnectGitHub";
 import { refreshGitHub } from "./autoRefresh";
 
 const MAX_AT_ONCE = 50;
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const NEW_AREA = "new";
 
 /** Connect GitHub accounts, choose repositories and assign them to projects. */
 export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
   const [status, setStatus] = useState<GitHubStatus | null>(null);
   const [tracked, setTracked] = useState<TrackedRepo[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [picking, setPicking] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(() => {
@@ -24,14 +28,16 @@ export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
   });
 
   async function load() {
-    const [s, repoList, p] = await Promise.all([
+    const [s, repoList, p, a] = await Promise.all([
       api<GitHubStatus>(apiUrl, "/v1/github"),
       api<{ items: TrackedRepo[] }>(apiUrl, "/v1/github/repositories"),
       api<Page<Project>>(apiUrl, "/v1/projects?status=active,planned,paused&limit=200"),
+      api<Area[]>(apiUrl, "/v1/areas"),
     ]);
     setStatus(s);
     setTracked(repoList.items);
     setProjects(p.items);
+    setAreas(a);
   }
 
   useEffect(() => {
@@ -105,6 +111,7 @@ export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
                   <Picker
                     apiUrl={apiUrl}
                     connection={c}
+                    areas={areas}
                     onDone={async (addedIds) => {
                       setPicking(null);
                       await load();
@@ -149,15 +156,14 @@ export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
                 {r.syncError && <div className="small" style={{ color: "#f0bd98" }}>{t("Last fetch failed:", "Letzter Abruf fehlgeschlagen:")} {r.syncError}</div>}
               </div>
               <div className="row">
-                <select
-                  aria-label={t(`Project for ${r.fullName}`, `Projekt für ${r.fullName}`)}
-                  value={r.projectId ?? ""}
-                  onChange={(e) => void run(() => api(apiUrl, `/v1/github/repositories/${r.id}`, { method: "PATCH", json: { projectId: e.target.value || null } }))}
-                  style={{ minHeight: 44 }}
-                >
-                  <option value="">{t("No project", "Kein Projekt")}</option>
-                  {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <ProjectPicker
+                  label={t(`Project for ${r.fullName}`, `Projekt für ${r.fullName}`)}
+                  value={r.projectId}
+                  projects={projects}
+                  areas={areas}
+                  onChange={(projectId) => void run(() => api(apiUrl, `/v1/github/repositories/${r.id}`, { method: "PATCH", json: { projectId } }))}
+                  create={{ label: t(`+ New project “${r.fullName.split("/")[1]}”`, `+ Neues Projekt „${r.fullName.split("/")[1]}“`), run: () => void run(() => api(apiUrl, "/v1/github/projects", { method: "POST", json: { repositoryIds: [r.id], areaId: areas.find((a) => sameName(a.name, r.fullName.split("/")[0]!))?.id ?? null } })) }}
+                />
                 <button type="button" className="btn" onClick={() => confirm(t(`Remove “${r.fullName}”? Its copied pull requests and issues and its reviews are deleted here; nothing changes on GitHub.`, `„${r.fullName}“ entfernen? Die kopierten Pull Requests und Issues und die Reviews dazu werden hier gelöscht; bei GitHub ändert sich nichts.`)) && void run(() => api(apiUrl, `/v1/github/repositories/${r.id}`, { method: "DELETE" }))} aria-label={t(`Remove ${r.fullName}`, `${r.fullName} entfernen`)}>{t("Remove", "Entfernen")}</button>
               </div>
             </div>
@@ -242,12 +248,15 @@ function WebhookHelp({ apiUrl, admin, webhook }: { apiUrl: string; admin: boolea
   );
 }
 
-function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; connection: GitHubConnection; onDone: (addedIds: string[]) => Promise<void>; onError: (text: string) => void }) {
+function Picker({ apiUrl, connection, areas, onDone, onError }: { apiUrl: string; connection: GitHubConnection; areas: Area[]; onDone: (addedIds: string[]) => Promise<void>; onError: (text: string) => void }) {
   const [repos, setRepos] = useState<RemoteRepo[] | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [asProjects, setAsProjects] = useState(true);
+  /** null: not chosen by hand yet, so the area named like the owner of the repositories is suggested. */
+  const [area, setArea] = useState<string | null>(null);
 
   useEffect(() => {
     api<{ items: RemoteRepo[]; truncated: boolean }>(apiUrl, `/v1/github/connections/${connection.id}/available`)
@@ -267,10 +276,19 @@ function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; conne
     return next;
   });
 
+  const owners = [...new Set([...chosen].map((n) => n.split("/")[0]!))];
+  const owner = owners.length === 1 ? owners[0]! : null;
+  const matching = owner ? areas.find((a) => sameName(a.name, owner)) : undefined;
+  const areaId = area === NEW_AREA && (!owner || matching) ? (matching?.id ?? "") : (area ?? matching?.id ?? "");
+
   async function save() {
     setBusy(true);
     try {
       const r = await api<{ items: { id: string }[] }>(apiUrl, "/v1/github/repositories", { method: "POST", json: { connectionId: connection.id, fullNames: [...chosen] } });
+      if (asProjects) {
+        const target = areaId === NEW_AREA ? (await api<Area>(apiUrl, "/v1/areas", { method: "POST", json: { name: owner } })).id : areaId || null;
+        await api(apiUrl, "/v1/github/projects", { method: "POST", json: { repositoryIds: r.items.map((x) => x.id), areaId: target } });
+      }
       await onDone(r.items.map((x) => x.id));
     } catch (e) {
       onError(errorText(e));
@@ -305,6 +323,21 @@ function Picker({ apiUrl, connection, onDone, onError }: { apiUrl: string; conne
           </div>
         ))}
       </div>
+      {chosen.size > 0 && (
+        <div className="row">
+          <label className="row" style={{ minHeight: 44, gap: 10, flexWrap: "nowrap" }}>
+            <input type="checkbox" checked={asProjects} onChange={(e) => setAsProjects(e.target.checked)} />
+            <span>{chosen.size === 1 ? t("Also create a project for it", "Auch gleich als Projekt anlegen") : t("Also create a project for each", "Auch gleich je ein Projekt anlegen")}</span>
+          </label>
+          {asProjects && (
+            <select style={{ flex: "1 1 200px", width: "auto", maxWidth: 320 }} aria-label={t("Area for the new projects", "Bereich für die neuen Projekte")} value={areaId} onChange={(e) => setArea(e.target.value)}>
+              <option value="">{t("No area", "Ohne Bereich")}</option>
+              {areas.map((a) => <option key={a.id} value={a.id}>{t(`Area ${a.name}`, `Bereich ${a.name}`)}</option>)}
+              {owner && !matching && <option value={NEW_AREA}>{t(`New area “${owner}”`, `Neuer Bereich „${owner}“`)}</option>}
+            </select>
+          )}
+        </div>
+      )}
       <div className="row">
         <button type="button" className="btn pri" disabled={chosen.size === 0 || busy} onClick={() => void save()}>{chosen.size ? t(`Add ${chosen.size}`, `${chosen.size} übernehmen`) : t("Add", "Übernehmen")}</button>
         <button type="button" className="btn" onClick={() => void onDone([])}>{t("Close", "Schließen")}</button>

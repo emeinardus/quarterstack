@@ -2,6 +2,8 @@
 
 `qd db export` schreibt **alle Daten** der Instanz in eine Datei; `qd db import` lädt so eine Datei in eine leere Datenbank. Nutze es für Sicherungen und für den Umzug zwischen Datenbanken, etwa von SQLite auf PostgreSQL oder von eigenem PostgreSQL zu Neon.
 
+Nur deine eigenen Daten, lesbar auch ohne Quarterdeck: [Daten exportieren](account.md#daten-exportieren).
+
 ## Export
 
 ```

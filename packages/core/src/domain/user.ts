@@ -10,6 +10,8 @@ export interface User {
   role: UserRole;
   passwordHash: string;
   timezone: string;
+  /** The person said themselves that this is where they are; until then it is only a guess. */
+  timezoneConfirmed?: boolean;
   /** Interface and mail language; null or absent: the browser and NOTIFICATION_LANGUAGE decide. */
   language?: "en" | "de" | null;
   /**

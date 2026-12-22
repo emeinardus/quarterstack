@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillMirror, SkillService, SkillStorageService, type SkillHost, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
-import { SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, StandupHistoryService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillMirror, SkillService, SkillStorageService, type SkillHost, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
+import { exportPerson, SqlStandupRepository, SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
 import { AuthGuard } from "./http/auth.guard";
 import { afterAnswer, paddedTo } from "./http/background";
 import { cookiePolicy } from "./http/cookies";
@@ -27,7 +27,7 @@ import { SetupController } from "./setup/setup.controller";
 import type { SetupService } from "./setup/setup.service";
 import type { AppLogger } from "./logger";
 import type { Runtime } from "./runtime";
-import { BACKGROUND, DASHBOARD, ACCOUNT, ACCOUNT_MAIL, REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, SKILL_STORAGE, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET, SNIPPETS, STANDUP } from "./tokens";
+import { BACKGROUND, DASHBOARD, ACCOUNT, ACCOUNT_MAIL, REVIEWS, RELEASES, CLOUD, API_TOKENS, SKILLS, SKILL_STORAGE, AREAS, AUTH, BOOKMARKS, COOKIE_POLICY, INBOX, CRON_SECRET, DIGEST, DIGEST_INFO, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, GITHUB_WEBHOOK, LOCAL_ENABLED, NOTIFICATIONS, NOTIFICATION_INFO, PUSH, LOGGER, LOGIN_LIMITER, LOGIN_PROVIDERS, NOTES, PROJECTS, RUNTIME, SEARCH, SETTINGS, SETUP, SIGNIN_SETTINGS, TASKS, WEBHOOK_SECRET, SNIPPETS, STANDUP, STANDUP_HISTORY, PERSON_EXPORT } from "./tokens";
 import { GitHubLoginProvider, OidcLoginProvider, type LoginProvider } from "./auth/login-providers";
 import { ExternalAuthController, type SigninSettings } from "./modules/external-auth.controller";
 import { GitHubController, type GitHubSettings } from "./modules/github.controller";
@@ -118,6 +118,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   if (deps.runtime.mode === "ready") {
     const { db, config } = deps.runtime;
     const users = new SqlUserRepository(db);
+    const timezoneFor = async (id: UserId) => (await users.findById(id))?.timezone;
     const languageFor = async (id: UserId) => (await users.findById(id))?.language;
     const localEnabled = config.AUTH_METHODS.includes("local");
     const auth = new AuthService(users, new SqlSessionRepository(db), deps.hasher ?? argon2Hasher, systemClock, { signupMode: config.SIGNUP_MODE, localEnabled, firstAccountCode: firstAccountCode(config.SESSION_SECRET) }, new SqlIdentityRepository(db));
@@ -178,7 +179,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const noteService = new NoteService(new SqlNoteRepository(db), projectRepo, systemClock, index);
     const bookmarks = new BookmarkService(new SqlBookmarkRepository(db), systemClock, deps.pageFetcher !== undefined ? deps.pageFetcher : config.BOOKMARK_FETCH ? new WebPageFetcher({ allowPrivateHosts: config.BOOKMARK_ALLOW_PRIVATE_HOSTS }) : null, index);
     const inbox = new InboxService(new SqlInboxRepository(db), noteService, tasks, bookmarks, systemClock, index);
-    const digest = new DigestService(new SqlDigestRepository(db), taskRepo, new SqlGitHubDataRepository(db), connections, notifications, systemClock, { language: config.NOTIFICATION_LANGUAGE, languageFor, webUrl: signin.webUrl }, deps.logger);
+    const digest = new DigestService(new SqlDigestRepository(db), taskRepo, new SqlGitHubDataRepository(db), connections, notifications, systemClock, { language: config.NOTIFICATION_LANGUAGE, languageFor, timezoneFor, webUrl: signin.webUrl }, deps.logger);
     const cronSecret = config.CRON_SECRET ?? null;
     const digestInfo: DigestInfo = { scheduler: config.SCHEDULER === "internal" && !deps.runtime.platformOwnsEnv ? "internal" : cronSecret ? "external" : "off", mailSends: notificationInfo.mailSends };
     const webhookSecret = config.GITHUB_WEBHOOK_SECRET ?? null;
@@ -205,6 +206,8 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: NOTES, useValue: noteService },
       { provide: BOOKMARKS, useValue: bookmarks },
       { provide: SNIPPETS, useValue: new SnippetService(new SqlSnippetRepository(db), projectRepo, systemClock) },
+      { provide: STANDUP_HISTORY, useValue: new StandupHistoryService(new SqlStandupRepository(db), new SqlDashboardRepository(db), new SqlGitHubDataRepository(db), connections, trackedRepos, new SqlReviewRunRepository(db), githubClient, crypto, systemClock, timezoneFor, deps.logger) },
+      { provide: PERSON_EXPORT, useValue: (id: UserId) => exportPerson(db, id) },
       { provide: STANDUP, useValue: new StandupService(new SqlDashboardRepository(db), new SqlGitHubDataRepository(db), connections, new SqlReviewRunRepository(db), systemClock, { language: config.NOTIFICATION_LANGUAGE, languageFor }) },
       { provide: INBOX, useValue: inbox },
       { provide: SKILLS, useValue: skillService },
@@ -261,6 +264,11 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   const module: DynamicModule = { module: RootModule, controllers, providers };
   const app = await NestFactory.create<NestExpressApplication>(module, { logger: false, bodyParser: false, rawBody: true });
   (app.getHttpAdapter().getInstance() as Express).set("case sensitive routing", true);
+  // A separately hosted frontend needs CORS, also in setup mode so it can show what is missing. It comes first:
+  // without its headers a browser hides every other answer, an error included.
+  const corsList = deps.runtime.mode === "ready" ? deps.runtime.config.CORS_ORIGINS : (process.env.CORS_ORIGINS ?? "");
+  const origins = corsList.split(",").map((s) => s.trim()).filter(Boolean);
+  if (origins.length) app.enableCors({ origin: origins, credentials: true, allowedHeaders: ["content-type", "x-csrf-token", "idempotency-key"] });
   // GitHub signs the exact bytes it sends, so the raw body is kept next to the parsed one. 1 MB is generous for any webhook payload.
   // Skills may hold files of several MiB, so their path takes larger bodies, JSON or a raw zip. A body is read before the
   // guard runs, so requests without any credentials are turned away first.
@@ -273,16 +281,14 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   if (deps.runtime.mode === "ready" && deps.runtime.config.TRUST_PROXY) {
     (app.getHttpAdapter().getInstance() as Express).set("trust proxy", deps.runtime.config.TRUST_PROXY);
   }
-  // A separately hosted frontend needs CORS, also in setup mode so it can show what is missing.
-  const corsList = deps.runtime.mode === "ready" ? deps.runtime.config.CORS_ORIGINS : (process.env.CORS_ORIGINS ?? "");
-  const origins = corsList.split(",").map((s) => s.trim()).filter(Boolean);
-  if (origins.length) app.enableCors({ origin: origins, credentials: true, allowedHeaders: ["content-type", "x-csrf-token", "idempotency-key"] });
   mountFrontend(app.getHttpAdapter().getInstance() as Express, deps.runtime);
   return app;
 }
 
 /** Lets a request through to the large-body parsers only if it carries a session cookie or a bearer token. */
 function requireCredentials(req: Request, res: Response, next: NextFunction) {
+  // Browsers ask first whether another origin may send this, without any credentials. CORS answers that.
+  if (req.method === "OPTIONS") return next();
   if (req.headers.authorization || (req.headers.cookie ?? "").includes(`${SESSION_COOKIE}=`)) return next();
   res.status(401).type("application/problem+json").json({ type: "about:blank", title: "Unauthorized", status: 401, detail: "sign in first" });
 }

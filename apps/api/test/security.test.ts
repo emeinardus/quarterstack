@@ -245,6 +245,23 @@ describe("requests from other sites", () => {
     await split.app.close();
   });
 
+  it("answers the browser's question before the sign-in check, and errors stay readable for the other address", async () => {
+    const origin = "https://app.example.org";
+    const { app } = await readyApp("open", { config: { CORS_ORIGINS: origin } });
+    const http = () => request(app.getHttpServer());
+    for (const path of ["/api/v1/skills/storage", "/api/v1/skills/import", "/api/v1/tasks"]) {
+      const r = await http().options(path).set("origin", origin).set("access-control-request-method", "POST").set("access-control-request-headers", "content-type,x-csrf-token");
+      expect(r.status, path).toBe(204);
+      expect(r.headers["access-control-allow-origin"], path).toBe(origin);
+      const refused = await http().post(path).set("origin", origin).send({});
+      expect(refused.status, path).toBe(401);
+      expect(refused.headers["access-control-allow-origin"], path).toBe(origin);
+    }
+    const stranger = await http().options("/api/v1/skills/storage").set("origin", "https://evil.example").set("access-control-request-method", "POST");
+    expect(stranger.headers["access-control-allow-origin"]).toBeUndefined();
+    await app.close();
+  });
+
   it("a malformed cookie counts as no cookie", async () => {
     const { app } = await readyApp("open");
     expect((await request(app.getHttpServer()).get("/api/v1/auth/status").set("cookie", "qd_session=%")).status).toBe(200);

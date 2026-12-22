@@ -13,6 +13,7 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /auth/{oidc\|github}/callback` | public | provider callback; returns to the web app with `?login=ok` or `?login_error=` |
 | `GET /me` | signed in | current user |
 | `POST /me/confirm` | **browser session** | `{password}`; marks the session as confirmed for ten minutes. Changing settings, restarting, connection tests and new access tokens answer `403` with the title `Confirmation required` when it is not |
+| `GET /me/export?language=` | **browser session** | everything of the signed-in person as a zip, without secrets |
 | `GET /me/sessions`, `DELETE /me/sessions/{id}` | signed in | list and end sessions |
 | `GET /projects?status=&area=&limit=&cursor=` | signed in | list projects (paged) |
 | `POST /projects`, `GET/PATCH/DELETE /projects/{id}` | signed in | create, read, change, delete |
@@ -38,6 +39,7 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /github/repositories?project=&connection=` | signed in | selected repositories |
 | `POST /github/repositories` | signed in | `{connectionId, fullNames[]}` (at most 50, each `owner/name`, checked against GitHub); already selected ones are kept |
 | `PATCH /github/repositories/{id}` | signed in | `{projectId}` assign to a project or `null` to detach |
+| `POST /github/projects` | signed in | `{repositoryIds[], areaId?}`; makes a project out of each repository that has none, and returns the repositories |
 | `DELETE /github/repositories/{id}` | signed in | stop tracking |
 | `POST /github/repositories/{id}/sync` | signed in | fetch pull requests and issues of one repository; returns `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; failures are `409` (token or repository) or `502` and are saved as `syncError` |
 | `GET /github/pull-requests?repo=&project=&state=&limit=` | signed in | copied pull requests, newest first; `state` is a comma list of `open`, `closed`, `merged`; `limit` at most 500 |
@@ -90,6 +92,7 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `GET /notifications/deliveries?limit=` | signed in | the last e-mail attempts: `{items: [{status, error, title, createdAt}]}` |
 | `GET /digest` | signed in | the digest settings `{enabled, time, timezone, weekdays, scheduler, catchUpMinutes, mailSends}`; `scheduler` is `internal`, `external` (cron with `CRON_SECRET`) or `off` |
 | `PUT /digest` | signed in | body `{enabled, time: "HH:MM", timezone: "Europe/Berlin", weekdays: [1..7]}` (1 = Monday); `422` for an unknown time zone or time, or no weekday |
+| `GET /reports/standup/days?days=&before=&refresh=` | signed in | `{today, days: [{date, entries, complete, savedAt}]}`, the newest day first; see [Standup](daily-work.md#standup) |
 | `GET /digest/preview` | signed in | `{title, body, empty}`: what the digest would say now; nothing is sent |
 | `POST` or `GET /internal/digest/run` | `Authorization: Bearer <CRON_SECRET>` | sends the digests that are due; answers `{checked, due, notified, empty, failed}`; `404` without `CRON_SECRET`, `401` for a wrong one |
 | `POST /webhooks/github` | GitHub's signature | receives GitHub webhooks (`ping`, `pull_request`, `issues`, `repository`); `X-Hub-Signature-256` must match `GITHUB_WEBHOOK_SECRET`; answers `200 {event, matched}` or `{event, ignored}`, `401` for a bad signature, `404` when no secret is set, `422` for a malformed payload |

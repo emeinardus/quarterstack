@@ -9,7 +9,7 @@ Bei GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*.
 | Feld | Wert |
 | --- | --- |
 | Homepage URL | dein `QD_PUBLIC_URL` |
-| Authorization callback URL | `<API-Adresse>/v1/auth/github/callback` (dieselbe Adresse wie bei der GitHub-Anmeldung) |
+| Callback URL (Redirect URI) | `<API-Adresse>/v1/auth/github/callback` (dieselbe Adresse wie bei der GitHub-Anmeldung) |
 
 Am schnellsten: Ein Admin öffnet die Seite **GitHub**. Sie zeigt die Werte, die bei GitHub einzutragen sind, nimmt Client-ID und Secret entgegen, speichert sie und startet den Server neu. Oder setze `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` selbst (siehe [Konfiguration](configuration.md)). Ohne sie lässt sich nichts verbinden. Eine OAuth-App dient der Anmeldung und der GitHub-Verbindung zugleich.
 
@@ -42,8 +42,8 @@ Dieser Modus ist gegen eine GitHub-Attrappe getestet, noch nicht gegen eine echt
 Web-App: *Mehr → GitHub*.
 
 1. **Mit GitHub verbinden.** GitHub fragt nach deiner Zustimmung und schickt dich zurück. Das Konto erscheint unter *Konten*.
-2. **Repositories wählen.** Zeigt alle Repositories, die das Konto sehen kann (bis zu 1.000), gruppiert nach Konto oder Organisation. Mit Tippen filtern. Bis zu 50 auf einmal auswählen und bestätigen. Bereits ausgewählte sind markiert.
-3. **Einem Projekt zuordnen.** Jedes ausgewählte Repository hat ein Projekt-Menü. Ein Repository gehört zu höchstens einem Projekt; ein Projekt kann mehrere Repositories haben. Wird ein Projekt gelöscht, werden nur die Zuordnungen gelöst.
+2. **Repositories wählen.** Zeigt alle Repositories, die das Konto sehen kann (bis zu 1.000), gruppiert nach Konto oder Organisation. Mit Tippen filtern. Bis zu 50 auf einmal auswählen und bestätigen. Bereits ausgewählte sind markiert. **Auch gleich je ein Projekt anlegen** macht aus jedem neuen Repository ein Projekt, im Bereich deiner Wahl; ein Bereich, der heißt wie die GitHub-Organisation, wird vorgeschlagen. Gibt es in dem Bereich schon ein Projekt mit dem Namen und ohne Repository, wird dieses genommen statt ein zweites angelegt.
+3. **Einem Projekt zuordnen.** Jedes ausgewählte Repository hat ein Projekt-Menü, mit dem Bereich hinter jedem Projekt; der letzte Eintrag legt ein neues Projekt mit dem Namen des Repositories an. Ein Repository gehört zu höchstens einem Projekt; ein Projekt kann mehrere Repositories haben. Wird ein Projekt gelöscht, werden nur die Zuordnungen gelöst.
 4. **Entfernen.** *Entfernen* beendet das Verfolgen eines Repositories. *Trennen* löscht das gespeicherte Token und die über dieses Konto gewählten Repositories.
 
 **Mehrere Konten** (zum Beispiel privat und eine Organisation): verbinde sie nacheinander. GitHub verbindet immer das Konto, das bei github.com gerade angemeldet ist; wechsle es dort zuerst. Verbindest du dasselbe Konto erneut, ersetzt das sein Token, statt einen zweiten Eintrag anzulegen.

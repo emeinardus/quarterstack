@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req, Res } from "@nestjs/common";
-import { renderNotificationMail, RESET_MINUTES, type AccountService, type Mailer } from "@quarterdeck/core";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Query, Req, Res } from "@nestjs/common";
+import { isTimeZone, localMoment, renderNotificationMail, RESET_MINUTES, type AccountService, type Mailer } from "@quarterdeck/core";
+import type { PersonExport } from "@quarterdeck/db";
+import type { UserId } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { currentUser, Public, SessionOnly, type AuthedRequest } from "../http/auth.guard";
@@ -9,7 +11,9 @@ import type { FailureLimiter } from "../http/rate-limit";
 import { parse } from "../http/validate";
 import type { AppLogger } from "../logger";
 import type { Background } from "../http/background";
-import { ACCOUNT, ACCOUNT_MAIL, BACKGROUND, COOKIE_POLICY, LOGGER, LOGIN_LIMITER } from "../tokens";
+import { personZip } from "../person-export";
+import { VERSION } from "../runtime";
+import { ACCOUNT, ACCOUNT_MAIL, BACKGROUND, COOKIE_POLICY, LOGGER, LOGIN_LIMITER, PERSON_EXPORT } from "../tokens";
 
 export interface AccountMail {
   mailer: Mailer;
@@ -41,6 +45,7 @@ export class AccountController {
     @Inject(LOGIN_LIMITER) private readonly limiter: FailureLimiter,
     @Inject(LOGGER) private readonly log: AppLogger,
     @Inject(BACKGROUND) private readonly background: Background,
+    @Inject(PERSON_EXPORT) private readonly exportPerson: (id: UserId) => Promise<PersonExport>,
   ) {}
 
   /** Every place that takes the password of a signed-in person counts wrong ones together, so a stolen session cannot guess it. */
@@ -77,6 +82,16 @@ export class AccountController {
   async confirmIdentity(@Req() req: AuthedRequest, @Body() body: unknown) {
     const { password } = parse(Confirm, body);
     await this.withPassword(req, () => this.accounts.confirm(currentUser(req).id, req.qd!.session!.id, password));
+  }
+
+  /** Everything that belongs to the signed-in person as one zip, without secrets. */
+  @SessionOnly()
+  @Get("me/export")
+  async export(@Req() req: AuthedRequest, @Res() res: Response, @Query("language") language?: string) {
+    const user = currentUser(req);
+    const at = new Date();
+    const zip = personZip(await this.exportPerson(user.id), { version: VERSION, at, language: language === "de" ? "de" : "en" });
+    res.status(200).set({ "content-type": "application/zip", "content-disposition": `attachment; filename="quarterdeck-${localMoment(at, isTimeZone(user.timezone) ? user.timezone : "UTC").date}.zip"`, "x-content-type-options": "nosniff", "cache-control": "no-store" }).send(Buffer.from(zip));
   }
 
   @SessionOnly()

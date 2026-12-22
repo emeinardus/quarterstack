@@ -31,19 +31,25 @@ Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und
 | Weg | Was passiert |
 | --- | --- |
 | Online, fertig eingerichtet | Du wählst die Orte für Backend, Web-App und Datenbank. Ein Repository von dir bringt alles dorthin und holt Updates: [Eigenes Betriebs-Repository](own-repository.md) |
-| Auf diesem Rechner oder Server, mit Docker | schreibt `quarterdeck.env` hierher; du startest es mit `docker compose up -d` |
-| Nur eine Datei mit den Einstellungen | schreibt `quarterdeck.platform.env` für eine Plattform, die du selbst einrichtest; es wird nichts veröffentlicht |
+| Auf diesem Rechner oder Server, mit Docker | schreibt eine fertige `compose.yaml`; du startest es mit `docker compose up -d` |
+| Nur eine Datei mit den Einstellungen | schreibt `platform.env` für eine Plattform, die du selbst einrichtest; es wird nichts veröffentlicht |
+
+**Ein Ordner für alles.** Alle Dateien kommen in `Quarterdeck` auf deinem Desktop, auf einem Rechner ohne Desktop in dein Home-Verzeichnis, darin ein Ordner je Instanz. Der Assistent legt eine Kopie von sich dazu und *Quarterdeck Setup*, um ihn beim nächsten Mal per Doppelklick zu öffnen. `--dir <Ordner>` nimmt einen anderen Ort. Im Docker-Image, in einem Checkout oder neben einer `quarterdeck.env` oder `compose.yaml` schreibt der Assistent stattdessen dorthin, als `quarterdeck.env`.
+
+**Was bereitliegen sollte** für den Online-Weg: ein GitHub-Konto, der Ort fürs Backend, eine Domain mit Zugriff auf ihre DNS-Einstellungen und eine PostgreSQL-Datenbank (nicht auf einem eigenen Server). Soll die Web-App auf einen Webspace, sollte er schon existieren, mit der Adresse darauf angelegt und HTTPS eingeschaltet.
 
 **Beim Beantworten:**
 
-- Enter übernimmt den Vorschlag in Klammern, `<` geht eine Frage zurück. Deine Antworten bleiben als Vorschlag erhalten, auch Tokens und Passwörter.
+- Wähle mit den Pfeiltasten und Enter; `←` oder `<` geht eine Frage zurück. Wo du tippst, übernimmt Enter den Vorschlag in Klammern. Deine Antworten bleiben als Vorschlag erhalten, auch Tokens und Passwörter.
 - Alles wird sofort ausprobiert: Rechte des GitHub-Accounts, Vercel-Token und Projektname, Zugang und Ordner des Webspace, SSH und Docker auf einem Server, die Verbindung zur Datenbank.
-- Die Zusammenfassung am Ende zeigt alle Teile. Enter legt los, eine Nummer öffnet diesen Teil noch einmal. Vorher wird nichts angelegt oder geändert.
-- Geht danach etwas schief, bleiben alle Antworten erhalten: eine ändern oder es noch einmal versuchen.
+- Die Zusammenfassung am Ende zeigt alle Teile. Leg los oder ändere einen Teil. Vorher wird nichts angelegt oder geändert.
+- Geht danach etwas schief, bleiben alle Antworten erhalten: eine ändern oder es noch einmal versuchen. Erreicht GitHub deinen Webspace nicht, kann der Assistent die Web-App von deinem Rechner hochladen.
+- Eine Datenbank, die schon zu einem Quarterdeck gehört, wird erkannt: nimm eine andere oder mach mit ihren Daten weiter (mit dem früheren Schlüssel funktionieren auch die gespeicherten Verbindungen weiter).
+- Farben richten sich nach `NO_COLOR`; ohne echtes Terminal ist alles einfacher Text mit Nummern zum Eintippen.
 
-Beim Online-Weg wartet der Assistent dann auf die Veröffentlichung und zeigt, was noch zu tun ist, zum Beispiel den DNS-Eintrag. Der Setup-Code für deinen Account und der Schlüssel zum Entschlüsseln stehen in einer Datei bei dir (`<Repository>-keys.txt`), damit sie nicht in einem Screenshot landen. Übernimm beide in deinen Passwort-Manager und lösche die Datei.
+Beim Online-Weg wartet der Assistent dann auf die Veröffentlichung und zeigt, was noch zu tun ist, zum Beispiel den DNS-Eintrag. Der Setup-Code für deinen Account und der Schlüssel zum Entschlüsseln stehen in der Datei `keys.txt` im Ordner der Instanz, damit sie nicht in einem Screenshot landen. Übernimm beide in deinen Passwort-Manager und lösche die Datei.
 
-**Noch einmal ausführen** ist ungefährlich. Auf diesem Rechner bleiben die Schlüssel der Instanz, wie sie sind, und die vorige Datei bleibt als `quarterdeck.env.bak`; starte die Instanz danach neu. Bei einem vorhandenen Repository fragt der Assistent, ob du seine Einstellungen ändern willst, dann bleiben die Schlüssel, oder neu anfangen möchtest.
+**Noch einmal ausführen** ist ungefährlich. Auf diesem Rechner bleiben die Schlüssel der Instanz, wie sie sind, und die vorige Datei bleibt mit der Endung `.bak`; starte die Instanz danach neu. Bei einem vorhandenen Repository fragt der Assistent, ob du seine Einstellungen ändern willst, dann bleiben die Schlüssel, oder neu anfangen möchtest.
 
 ### Ohne Fragen
 

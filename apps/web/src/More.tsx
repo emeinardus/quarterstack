@@ -9,7 +9,7 @@ export function More({ apiUrl, user, onLogout }: { apiUrl: string; user: User; o
     { href: "/tasks", title: t("Tasks", "Aufgaben"), text: t("All open and finished tasks", "Alle offenen und erledigten Aufgaben") },
     { href: "/standup", title: "Standup", text: t("What you did, ready to paste", "Was du gemacht hast, zum Einfügen") },
     { href: "/snippets", title: "Snippets", text: t("Commands and texts to use again", "Befehle und Texte zum Wiederverwenden") },
-    { href: "/account", title: t("Account", "Konto"), text: t("Name, e-mail, password, signed-in devices, delete account", "Name, E-Mail, Passwort, angemeldete Geräte, Konto löschen") },
+    { href: "/account", title: t("Account", "Konto"), text: t("Name, time zone, password, signed-in devices, export your data", "Name, Zeitzone, Passwort, angemeldete Geräte, Daten exportieren") },
     { href: "/notifications", title: t("Notifications", "Benachrichtigungen"), text: t("Inbox, e-mail rules and delivery log", "Posteingang, E-Mail-Regeln und Versandprotokoll") },
     { href: "/reviews", title: "Reviews", text: t("Let Claude check pull requests and post the review to GitHub if you want", "Pull Requests von Claude prüfen lassen und die Review auf Wunsch in GitHub posten") },
     { href: "/releases", title: "Releases", text: t("Suggest a version, generate notes, save as draft or publish", "Version vorschlagen, Notes erzeugen, als Entwurf speichern oder veröffentlichen") },

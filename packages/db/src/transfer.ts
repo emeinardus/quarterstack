@@ -32,6 +32,7 @@ export const TRANSFER_TABLES = [
   "push_subscriptions",
   "digest_settings",
   "digest_runs",
+  "standup_days",
   "skills",
   "skill_versions",
   "skill_files",

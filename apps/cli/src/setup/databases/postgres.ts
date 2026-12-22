@@ -35,7 +35,7 @@ export const postgres: DatabaseOption = {
       if (!problem) {
         iv.info(t(`✓ Connected to ${host}.`, `✓ Verbindung zu ${host} klappt.`));
         if (isUnencryptedRemote(url)) iv.info(t("Note: this connection is not encrypted. Add ?sslmode=require to the link unless both machines share a private network.", "Hinweis: Diese Verbindung ist unverschlüsselt. Hänge ?sslmode=require an den Link, außer beide Rechner sind im selben privaten Netz."));
-        return done;
+        return { ...done, link: url };
       }
       iv.info(t(`✗ No connection from this computer: ${problem}`, `✗ Von diesem Rechner aus keine Verbindung: ${problem}`));
       const next = await iv.choose({

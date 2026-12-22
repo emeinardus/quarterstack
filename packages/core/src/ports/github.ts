@@ -54,6 +54,14 @@ export interface RemoteIssue {
   closedAt: Date | null;
 }
 
+export interface OwnCommit {
+  sha: string;
+  /** First line of the message. */
+  title: string;
+  at: Date;
+  url: string;
+}
+
 export interface ListOptions {
   /** Only items changed at or after this time. */
   since?: Date;
@@ -85,6 +93,8 @@ export interface GitHubClient {
   getRepository(token: string, fullName: string): Promise<RemoteRepo | null>;
   /** Newest first. Throws GitHubRepoGone when the repository no longer exists or is no longer visible. */
   listPullRequests(token: string, fullName: string, options?: ListOptions): Promise<Listed<RemotePullRequest>>;
+  /** Commits of one person on the default branch, newest first. Optional: without it, days show no commits. */
+  listCommits?(token: string, fullName: string, options: { author: string; since: Date; until: Date }): Promise<OwnCommit[]>;
   /** Issues only (GitHub also returns pull requests here; they are left out). Newest change first. */
   listIssues(token: string, fullName: string, options?: ListOptions): Promise<Listed<RemoteIssue>>;
 }

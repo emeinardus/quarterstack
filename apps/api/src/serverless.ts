@@ -20,11 +20,21 @@ function instance(): Promise<Express> {
   return ready;
 }
 
+/** The platform would cut the request off without a word a little later. */
+const tooSlow = () => new Promise<never>((_r, reject) => setTimeout(() => reject(new Error("The server is still starting. Please try again in a moment.")), 25_000).unref());
+
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   try {
-    const app = await instance();
+    const app = await Promise.race([instance(), tooSlow()]);
     app(req as never, res as never);
   } catch (err) {
+    const origin = req.headers.origin;
+    if (origin && (process.env.CORS_ORIGINS ?? "").split(",").some((o) => o.trim() === origin)) {
+      res.setHeader("access-control-allow-origin", origin);
+      res.setHeader("access-control-allow-credentials", "true");
+      res.setHeader("vary", "Origin");
+    }
+    res.setHeader("retry-after", "2");
     res.statusCode = 503;
     res.setHeader("content-type", "application/problem+json");
     res.end(JSON.stringify({ type: "about:blank", title: "Service Unavailable", status: 503, detail: err instanceof Error ? err.message : "startup failed" }));

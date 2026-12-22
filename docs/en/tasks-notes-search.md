@@ -27,9 +27,12 @@ Markdown notes, optionally attached to a project.
 | body | Markdown, up to 200,000 characters |
 | projectId | optional; deleting the project keeps the note and detaches it |
 
-**Web app, “Knowledge”:** list of notes, editor with *Write* and *Preview*, project assignment, delete. Unsaved changes are shown and the browser warns before leaving.
+**Web app, “Knowledge”:** the note opens in a large editor that shows it as it will look, with a toolbar for headings, bold, italic, strikethrough, code, lists, checklists, quotes, code blocks, links, links to notes, tables and lines. Markdown works while typing too: `# ` makes a heading, `- ` a list, `[[Title]]` a link to a note. A click on a note link opens it, Ctrl or Cmd and a click a web link.
 
-The preview supports headings, paragraphs, **bold**, *italic*, `code`, code blocks, links (only `http`, `https`, `mailto`), bullet and numbered lists, block quotes and rules. HTML in a note is shown as plain text and never executed.
+- **Saved by itself** a moment after you stop typing, also when you leave the note. A new title is saved with *Save*, because links in other notes change with it.
+- **Stays Markdown.** Notes are stored as Markdown; *Edit as Markdown* shows the text itself. Notes with parts the editor does not know (HTML, link references) open as text, so nothing gets lost.
+- **More room:** *Hide list* gives the editor the whole width.
+- HTML in a note is shown as plain text and never executed. Pictures are shown from `https` addresses.
 
 ## Capture
 

@@ -28,6 +28,12 @@ export interface DatabaseAnswer {
   summary: string;
   /** Creates the database if it has to be created, and returns its DATABASE_URL. Called after the person has agreed. */
   url(): Promise<string>;
+  /** Of a database that exists already and could be reached. */
+  link?: string;
+  /** It holds the data of an instance that is to go on. */
+  existing?: boolean;
+  /** The encryption key of that instance. */
+  formerKey?: string;
 }
 
 /** Where the data lives. A new one is a file in databases/ and an entry in registry.ts. */

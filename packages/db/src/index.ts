@@ -25,6 +25,8 @@ export * from "./repositories/cloud-repository";
 export * from "./repositories/release-action-repository";
 export * from "./repositories/review-repository";
 export * from "./repositories/push-repository";
+export * from "./repositories/standup-repository";
+export * from "./person-export";
 export * from "./transfer";
 export * from "./rotate-keys";
 export * from "./repositories/snippet-repository";

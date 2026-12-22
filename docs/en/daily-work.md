@@ -10,7 +10,13 @@ On the start page: 30, 60 or 120 minutes (the API accepts 5 to 480). During the 
 
 ## Standup
 
-*Standup* sums up the last 24 hours, 3 days or week: finished tasks, tasks in progress, your pull requests, reviews posted and notes changed, in your language, ready to copy. Commits are not included. API: `GET /api/v1/reports/standup?since=24h` (1h to 168h).
+*Standup* shows what you did, one card per day: your commits, finished tasks, tasks in progress, pull requests, reviews posted and notes changed. Choose two days, three, a week or a month, go further back with *Show older days*, and copy a day or everything as text. A day with nothing says *No entry*.
+
+- **Days are saved.** Tasks and notes only know when they were last changed, so every day is stored and stays as it was, also when you go on with the task later. The scheduler saves the day before; without a scheduler this happens when you open the page. Today is looked up again after five minutes or with *Refresh*.
+- **Commits** are yours on the default branches of your chosen repositories, read from GitHub. Commits pushed or merged later are added to the day they were written, for a week afterwards.
+- **A day** runs from midnight to midnight in your [time zone](account.md).
+
+API: `GET /api/v1/reports/standup/days?days=3` (1 to 31; `before=2026-01-31` for older ones, `refresh=true` for a fresh look at today). `GET /api/v1/reports/standup?since=24h` (1h to 168h) still gives one summary without commits.
 
 ## Offline
 

@@ -35,6 +35,26 @@ describe.each(dialects)("repositories on %s", (_name, url) => {
 
   afterAll(async () => db.close());
 
+  it.runIf(url.startsWith("postgres"))("updates the schema once when several instances start together, and leaves no lock behind", async () => {
+    const name = `qdmig_${ulid().toLowerCase()}`;
+    await sql.raw(`create database ${name}`).execute(db.kysely);
+    const target = new URL(url);
+    target.pathname = `/${name}`;
+    const instances = Array.from({ length: 6 }, () => createDb(target.toString(), { serverless: true }));
+    try {
+      const results = await Promise.all(instances.map((i) => migrateToLatest(i)));
+      const all = (await migrationStatus(instances[0]!)).length;
+      expect(results.map((r) => r.results?.length ?? 0).sort((x, y) => y - x)).toEqual([all, 0, 0, 0, 0, 0]);
+      expect((await migrationStatus(instances[0]!)).every((m) => m.executedAt)).toBe(true);
+      expect((await sql<{ n: string }>`select count(*) as n from pg_locks where locktype = 'advisory' and database = (select oid from pg_database where datname = ${name})`.execute(db.kysely)).rows[0]!.n).toBe("0");
+      await sql`insert into kysely_migration (name, timestamp) values ('9999_future', 'x')`.execute(instances[0]!.kysely);
+      await expect(migrateToLatest(instances[1]!)).rejects.toThrow(/newer version/);
+    } finally {
+      await Promise.all(instances.map((i) => i.close()));
+      await sql.raw(`drop database ${name} with (force)`).execute(db.kysely);
+    }
+  });
+
   it("creates the first account once, also with several connections at the same time", async () => {
     // A database of its own: the shared one has accounts already.
     const name = `qdfirst_${ulid().toLowerCase()}`;

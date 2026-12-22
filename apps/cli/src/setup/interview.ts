@@ -1,17 +1,53 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from "./i18n";
+import type { Kind } from "./look";
 
-/** The bare input and output of a terminal. Tests script it. */
+export interface MenuEntry {
+  label: string;
+  hint?: string;
+}
+
+export interface Heading {
+  title: string;
+  about?: string;
+  /** Which one of how many. */
+  step?: [number, number];
+}
+
+/** The bare input and output of a terminal. Tests script it. What is optional exists where somebody sits in front of it. */
 export interface TerminalIo {
-  out(line: string): void;
+  out(line: string, kind?: Kind): void;
   /** One line of input. */
   line(prompt: string): Promise<string>;
   /** The same without showing what is typed. */
   hidden(prompt: string): Promise<string>;
   /** Lets another program use the terminal in between. */
   suspend<T>(run: () => T): T;
-  /** Makes the question stand out, where the terminal can. */
-  strong?(text: string): string;
+  welcome?(lines: string[]): void;
+  heading?(heading: Heading): void;
+  /** Choosing with the arrow keys. -1: back, where that is possible. */
+  select?(entries: MenuEntry[], at: number, back?: boolean): Promise<number>;
+  /** Shows that something is going on, until the returned function is called. */
+  busy?(text: string): () => void;
+  summary?(title: string, parts: { title: string; lines: string[] }[]): void;
+  finale?(title: string, lines: string[]): void;
+}
+
+/** Waits for something with a sign of life. */
+export async function busy<T>(io: TerminalIo, text: string, run: () => Promise<T> | T): Promise<T> {
+  const stop = io.busy?.(text);
+  try {
+    return await run();
+  } finally {
+    stop?.();
+  }
+}
+
+/** A choice outside of the questions: with the arrow keys, or typed where there are none. "" is the first entry. */
+export async function menu(io: TerminalIo, prompt: string, entries: [typed: string, label: string][]): Promise<string> {
+  if (!io.select) return (await io.line(prompt)).trim();
+  io.out("");
+  return entries[await io.select(entries.map(([, label]) => ({ label })), 0, false)]![0];
 }
 
 type Check = (value: string) => string | null | Promise<string | null>;
@@ -54,7 +90,7 @@ export class Interview {
   /** What was said since the last question; shown only when a question follows or nothing was skipped. */
   private pending: string[] = [];
   private replaying = false;
-  private heading: string | null = null;
+  private heading: Heading | null = null;
 
   constructor(readonly io: TerminalIo) {}
 
@@ -75,9 +111,9 @@ export class Interview {
   }
 
   /** Starts a part. Its heading appears with its first question. */
-  section(id: string, title: string, about?: string) {
+  section(id: string, title: string, about?: string, step?: [number, number]) {
     this.current = id;
-    this.heading = `\n━━ ${title} ${"━".repeat(Math.max(3, 60 - title.length))}${about ? `\n${about}` : ""}`;
+    this.heading = { title, ...(about && { about }), ...(step && { step }) };
   }
 
   info(text: string) {
@@ -87,8 +123,12 @@ export class Interview {
   }
 
   private showHeading() {
-    if (this.heading) this.io.out(this.heading);
+    const h = this.heading;
     this.heading = null;
+    if (!h?.title) return;
+    if (this.io.heading) return this.io.heading(h);
+    const title = h.step ? `${t(`Step ${h.step[0]} of ${h.step[1]}`, `Schritt ${h.step[0]} von ${h.step[1]}`)}: ${h.title}` : h.title;
+    this.io.out(`\n━━ ${title} ${"━".repeat(Math.max(3, 60 - title.length))}${h.about ? `\n${h.about}` : ""}`);
   }
 
   private flush() {
@@ -121,7 +161,7 @@ export class Interview {
     const k = JSON.stringify(key);
     const known = this.results.get(id);
     if (known?.key === k) return known.value as T;
-    const value = await run();
+    const value = await busy(this.io, t("One moment ...", "Einen Moment ..."), run);
     if (good(value)) this.results.set(id, { key: k, value });
     else this.results.delete(id);
     return value;
@@ -147,8 +187,11 @@ export class Interview {
     this.flush();
     const former = this.former.get(id);
     const offered = former !== undefined && fits(former) ? former : def;
+    this.io.out("");
+    if (help) this.io.out(`${help}\n`, "help");
     const [first, ...rest] = q.split("\n");
-    this.io.out([...(help ? ["", help] : []), ...(help && rest.length === 0 ? [] : [""]), this.io.strong?.(first!) ?? first!, ...rest].join("\n"));
+    this.io.out(first!, "question");
+    if (rest.length) this.io.out(rest.join("\n"));
     for (;;) {
       const value = await read(offered);
       if (/^(<|back|zurück|zurueck)$/i.test(value)) {
@@ -177,9 +220,9 @@ export class Interview {
     return this.put(question, def, full, async (d) => clean((await this.io.line(d ? `[${d}] > ` : "> ")).trim() || d || ""));
   }
 
-  secret(question: Question & { clean?: (value: string) => string; check?: Check }): Promise<string> {
-    const { clean = (v) => v, check } = question;
-    const full: Check = async (v) => (!v ? t("Please enter something.", "Bitte etwas eingeben.") : check ? await check(v) : null);
+  secret(question: Question & { clean?: (value: string) => string; check?: Check; optional?: boolean }): Promise<string> {
+    const { clean = (v) => v, check, optional } = question;
+    const full: Check = async (v) => (!v && !optional ? t("Please enter something.", "Bitte etwas eingeben.") : v && check ? await check(v) : null);
     return this.put(question, undefined, full, async (d) => {
       const typed = (await this.io.hidden(d ? t("(hidden, Enter: as before) > ", "(unsichtbar, Enter: wie vorher) > ") : t("(hidden) > ", "(unsichtbar) > "))).trim();
       if (typed && !/^(<|back|zurück|zurueck)$/i.test(typed)) this.io.out(t(`✓ ${typed.length} characters entered`, `✓ ${typed.length} Zeichen eingegeben`));
@@ -191,7 +234,12 @@ export class Interview {
     const { options, def } = question;
     const listed = options.map((o, i) => `  ${i + 1}) ${o.label}${o.hint ? `\n     ${o.hint}` : ""}`).join("\n");
     const at = (v?: string) => options.findIndex((o) => o.value === v) + 1;
-    return this.put({ ...question, q: `${question.q}\n${listed}` }, def, undefined, async (d) => {
+    const { select } = this.io;
+    return this.put({ ...question, q: select ? question.q : `${question.q}\n${listed}` }, def, undefined, async (d) => {
+      if (select) {
+        const i = await select(options, at(d) - 1);
+        return i < 0 ? "<" : options[i]!.value;
+      }
       for (;;) {
         const a = (await this.io.line(at(d) ? `1-${options.length} [${at(d)}] > ` : `1-${options.length} > `)).trim();
         if (/^(<|back|zurück|zurueck)$/i.test(a)) return a;
@@ -204,7 +252,9 @@ export class Interview {
 
   async confirm(question: Question & { def: boolean }): Promise<boolean> {
     const word = (b: boolean) => (b ? "yes" : "no");
+    const { select } = this.io;
     const v = await this.put(question, word(question.def), undefined, async (d) => {
+      if (select) return ["yes", "no", "<"].at(await select([{ label: t("Yes", "Ja") }, { label: t("No", "Nein") }], d === "yes" ? 0 : 1))!;
       for (;;) {
         const a = (await this.io.line(d === "yes" ? t("[Y/n] > ", "[J/n] > ") : t("[y/N] > ", "[j/N] > "))).trim().toLowerCase();
         if (/^(<|back|zurück|zurueck)$/.test(a)) return a;

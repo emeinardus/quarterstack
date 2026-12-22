@@ -4,7 +4,7 @@ Everything about your own account is under **More → Account**.
 
 ## Profile
 
-- **Name** and **time zone** (an IANA name such as `Europe/Berlin`; the daily digest and due dates use it).
+- **Name** and **time zone** (an IANA name such as `Europe/Berlin`). Due dates, the daily digest and the standup go by it. After you create your account, Quarterdeck asks once whether you are where your device says; one click sets the zone. The browser needs no permission to see your position for that, and nothing but the name of the zone is sent.
 - **E-mail address.** Changing it asks for your current password. Accounts without a password get their address from the sign-in provider and cannot change it here.
 - **Language** is chosen under **More → Language** and saved with the account, so it applies on every device after sign-in. See [Language](language.md).
 
@@ -27,6 +27,16 @@ An account that only uses GitHub or OpenID Connect can set a password this way t
 
 The list shows every session with its browser and sign-in time. **Sign out** ends one of them.
 
+## Export your data
+
+**Download zip** gives you everything that is yours in one file:
+
+- `data.json`: areas, projects, tasks, notes, inbox, bookmarks, snippets, standup days, repositories with their pull requests and issues, reviews, notifications and settings.
+- `notes/`: every note as a Markdown file with its title, project and tags at the top; opens in Obsidian or any editor.
+- `tasks.csv` and `bookmarks.csv` for a spreadsheet.
+
+Passwords, tokens and credentials are not included. The files of your skills are in your skills repository. To move a whole instance with all its accounts, use [`qd db export`](backup-and-move.md).
+
 ## Delete account
 
 Type your e-mail address and, if the account has one, your password. The account and everything that belongs to it (projects, tasks, notes, skills, connections, tokens) is removed from the database at once. Backups and export files you made earlier are not touched. The only administrator of an instance cannot delete their account.
@@ -38,6 +48,7 @@ Type your e-mail address and, if the account has one, your password. The account
 | `GET /api/v1/me` | Profile |
 | `PATCH /api/v1/me` | `name`, `email` (with `currentPassword`), `timezone`, `language` (`en`, `de`, `null`) |
 | `POST /api/v1/me/confirm` | `password`; needed for settings and new access tokens when the sign-in is more than ten minutes ago |
+| `GET /api/v1/me/export?language=en` | Your data as a zip; browser session only |
 | `POST /api/v1/me/password` | `currentPassword`, `password` |
 | `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/:id` | Sessions |
 | `DELETE /api/v1/me` | `email`, `password` |

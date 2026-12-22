@@ -16,4 +16,4 @@ Areas group projects (and later cloud accounts and review rules), for example on
 
 Projects belong to the user who created them; others cannot see them. Lists are paged with a cursor (`limit`, `cursor`, `nextCursor`) and can be filtered by `status` (comma-separated) and `area`.
 
-In the web app: **Projects** shows active, planned and paused projects, an area filter, a field to create projects and one to create areas. *Archive* (asks first) moves a project out of the lists; *Archived projects* below the list shows them and *Restore* brings one back.
+In the web app: **Projects** shows active, planned and paused projects, an area filter, a field to create projects and one to create areas. The menu next to a project moves it to **another area**, or to none. *Archive* (asks first) moves a project out of the lists; *Archived projects* below the list shows them and *Restore* brings one back.

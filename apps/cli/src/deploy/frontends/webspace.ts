@@ -35,9 +35,20 @@ const webspace = <S extends typeof sftpFields | typeof ftpsFields>(type: "sftp" 
     fields,
     kind: "webspace",
     live: true,
-    async deploy(site, { spec, secrets, release, out }) {
+    async deploy(site, { spec, secrets, release, out, wait }) {
       const s = spec as unknown as Login & { replace: boolean };
-      const space = await openWebspace({ ...s, type }, secrets);
+      const open = async (more: number): Promise<Webspace> => {
+        try {
+          return await openWebspace({ ...s, type }, secrets);
+        } catch (err) {
+          // Web hosting turns away some connections from data centres for a while; the next one often gets through.
+          if (!more || !(err instanceof DeployError) || !/timed out|ECONN|ETIMEDOUT|EHOSTUNREACH/i.test(err.message)) throw err;
+          out(`${err.message} Trying again in 20 seconds ...`);
+          await wait(20_000);
+          return open(more - 1);
+        }
+      };
+      const space = await open(3);
       try {
         const r = await uploadSite(space, site, release.version, s.replace);
         out(`Web app: ${r.uploaded} files uploaded, ${r.unchanged} unchanged, ${r.removed} old ones deleted.`);

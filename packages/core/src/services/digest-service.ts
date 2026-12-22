@@ -36,12 +36,15 @@ export class DigestService {
     private readonly connections: GitHubConnectionRepository,
     private readonly notifier: Notifier,
     private readonly clock: Clock,
-    private readonly settings: LanguageSettings & { webUrl: string | null },
+    private readonly settings: LanguageSettings & { webUrl: string | null; timezoneFor?: (owner: UserId) => Promise<string | undefined> },
     private readonly log?: Logger,
   ) {}
 
   async get(owner: UserId): Promise<DigestSettings> {
-    return (await this.digests.find(owner)) ?? { userId: owner, ...DEFAULT_DIGEST, updatedAt: null };
+    const saved = await this.digests.find(owner);
+    if (saved) return saved;
+    const timezone = await this.settings.timezoneFor?.(owner);
+    return { userId: owner, ...DEFAULT_DIGEST, ...(timezone && isTimeZone(timezone) && { timezone }), updatedAt: null };
   }
 
   async update(owner: UserId, input: DigestInput): Promise<DigestSettings> {

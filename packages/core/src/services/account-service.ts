@@ -94,6 +94,7 @@ export class AccountService {
     if (change.timezone !== undefined) {
       assertTimezone(change.timezone);
       next.timezone = change.timezone;
+      next.timezoneConfirmed = true;
     }
     if (change.language !== undefined) next.language = change.language;
     const email = change.email?.trim().toLowerCase();

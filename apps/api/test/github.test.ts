@@ -172,6 +172,29 @@ describe("GitHub connection", () => {
     expect(new URL(back.headers.location!).origin).toBe("http://localhost:8080");
   });
 
+  it("makes projects out of repositories when asked, in an area", async () => {
+    const a = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
+    await a.register("ana@example.org");
+    await connectAccount(a);
+    const [c] = (await a.get("/api/v1/github")).body.connections;
+    const picked = (await a.post("/api/v1/github/repositories", { connectionId: c.id, fullNames: ["ana/site", "ana/api"] }).expect(201)).body.items as { id: string }[];
+    const area = (await a.post("/api/v1/areas", { name: "Club" })).body;
+    const existing = (await a.post("/api/v1/projects", { name: "API", areaId: area.id })).body;
+    const ids = picked.map((r) => r.id);
+    const made = (await a.post("/api/v1/github/projects", { repositoryIds: ids, areaId: area.id }).expect(201)).body.items;
+    expect(made.map((r: { projectId: string }) => r.projectId)).toContain(existing.id);
+    const list = async () => (await a.get("/api/v1/projects")).body.items as { id: string; name: string; areaId: string }[];
+    expect((await list()).map((p) => `${p.name} ${p.areaId === area.id}`).sort()).toEqual(["API true", "site true"]);
+    await a.post("/api/v1/github/projects", { repositoryIds: ids, areaId: null }).expect(201); // both have one: nothing happens
+    expect(await list()).toHaveLength(2);
+    // Moved to no area and back.
+    expect((await a.patch(`/api/v1/projects/${existing.id}`, { areaId: null }).expect(200)).body.areaId).toBeNull();
+    const b = agent(app!);
+    await b.register("bo@example.org");
+    await b.post("/api/v1/github/projects", { repositoryIds: ids }).expect(404);
+    await a.post("/api/v1/github/projects", { repositoryIds: [] }).expect(422);
+  });
+
   it("selects repositories, links them to a project and keeps people apart", async () => {
     const a = agent(await build(ENV, { oauth: fakeOAuth().oauth }));
     await a.register("ana@example.org");

@@ -5,10 +5,10 @@ import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { loadConfig } from "@quarterdeck/config";
 import { createDb, migrateToLatest, SqlUserRepository } from "@quarterdeck/db";
-import type { CloudUsageService, DigestService, ReviewService } from "@quarterdeck/core";
+import type { CloudUsageService, DigestService, ReviewService, StandupHistoryService } from "@quarterdeck/core";
 import { createApp } from "./create-app";
 import { createLogger, type AppLogger } from "./logger";
-import { CLOUD, DIGEST, REVIEWS } from "./tokens";
+import { CLOUD, DIGEST, REVIEWS, STANDUP_HISTORY } from "./tokens";
 import { loadUsagePlugins } from "./usage/plugins";
 import { SetupService } from "./setup/setup.service";
 
@@ -72,6 +72,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     });
   }
   const digest = app.get<DigestService>(DIGEST, { strict: false });
+  const standup = app.get<StandupHistoryService>(STANDUP_HISTORY, { strict: false });
   const cloud = app.get<CloudUsageService>(CLOUD, { strict: false });
   if (config.REVIEW_RUNNER !== "off") {
     // Reviews run inside this process: interrupted runs are marked, runs that were waiting go on.
@@ -90,6 +91,8 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
               .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "sending held mails failed"))
               .then(() => digest.runDue())
               .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "digest check failed"))
+              .then(() => standup.saveDue())
+              .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "saving the day for the standup failed"))
               .then(() => cloud.syncDue())
               .catch((err) => log.warn({ reason: err instanceof Error ? err.name : "error" }, "usage sync failed"))
               .finally(() => (running = false));

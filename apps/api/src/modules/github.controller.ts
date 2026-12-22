@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomUUID } from "node:crypto";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from "@nestjs/common";
-import { DomainError, type GitHubConnectionId, type GitHubDataService, type GitHubService, type IssueState, type ProjectId, type PullRequestState, type TrackedRepoId } from "@quarterdeck/core";
+import { DomainError, type AreaId, type ProjectService, type GitHubConnectionId, type GitHubDataService, type GitHubService, type IssueState, type ProjectId, type PullRequestState, type TrackedRepoId } from "@quarterdeck/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { FLOW_COOKIE, sealFlow } from "../auth/flow-cookie";
@@ -9,7 +9,7 @@ import type { GitHubConnectFlow } from "../github/connect-flow";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import type { CookiePolicy } from "../http/cookies";
 import { parse } from "../http/validate";
-import { COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, SIGNIN_SETTINGS } from "../tokens";
+import { COOKIE_POLICY, GITHUB, GITHUB_CONNECT, GITHUB_DATA, GITHUB_SETTINGS, PROJECTS, SIGNIN_SETTINGS } from "../tokens";
 import { safeRedirect, type SigninSettings } from "./external-auth.controller";
 
 export interface GitHubSettings {
@@ -31,6 +31,7 @@ const PR_STATES = ["open", "closed", "merged"] as const satisfies readonly PullR
 const ISSUE_STATES = ["open", "closed"] as const satisfies readonly IssueState[];
 
 const SelectBody = z.object({ connectionId: z.string().min(1), fullNames: z.array(z.string().max(200)).max(50) });
+const ProjectsBody = z.object({ repositoryIds: z.array(z.string().max(64)).max(50), areaId: z.string().min(1).nullable().optional() });
 const LinkBody = z.object({ projectId: z.string().min(1).nullable() });
 
 /** Connect GitHub accounts and choose repositories. The token never appears in any answer. */
@@ -43,6 +44,7 @@ export class GitHubController {
     @Inject(GITHUB_SETTINGS) private readonly settings: GitHubSettings,
     @Inject(SIGNIN_SETTINGS) private readonly signin: SigninSettings,
     @Inject(COOKIE_POLICY) private readonly cookies: CookiePolicy,
+    @Inject(PROJECTS) private readonly projects: ProjectService,
   ) {}
 
   @Get()
@@ -87,6 +89,13 @@ export class GitHubController {
   link(@Req() req: AuthedRequest, @Param("id") id: string, @Body() body: unknown) {
     const input = parse(LinkBody, body);
     return this.github.link(currentUser(req).id, id as TrackedRepoId, input.projectId as ProjectId | null);
+  }
+
+  /** Makes a project out of each of these repositories and assigns it. */
+  @Post("projects")
+  async makeProjects(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const input = parse(ProjectsBody, body);
+    return { items: await this.github.makeProjects(currentUser(req).id, input.repositoryIds as TrackedRepoId[], (input.areaId ?? null) as AreaId | null, this.projects) };
   }
 
   @Delete("repositories/:id")

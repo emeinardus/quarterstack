@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AreaId } from "../domain/area";
 import type { GitHubConnection, GitHubConnectionInfo, TrackedRepo } from "../domain/github";
 import { ulid, type GitHubConnectionId, type ProjectId, type TrackedRepoId, type UserId } from "../domain/ids";
 import { invalid, notFound } from "../errors";
 import type { GitHubClient, RemoteRepo } from "../ports/github";
 import type { Clock, Crypto } from "../ports/infrastructure";
 import { GitHubAccess } from "./github-access";
+import type { ProjectService } from "./project-service";
 import type { GitHubConnectionRepository, ProjectRepository, TrackedRepoFilter, TrackedRepoRepository } from "../ports/repositories";
 
 export const MAX_SELECT_AT_ONCE = 50;
@@ -120,6 +122,31 @@ export class GitHubService {
 
   listRepositories(owner: UserId, filter: TrackedRepoFilter = {}): Promise<TrackedRepo[]> {
     return this.repos.list(owner, filter);
+  }
+
+  /** Turns chosen repositories into projects. A project of that name in the same area that has no repository yet is used instead of a second one. */
+  async makeProjects(owner: UserId, ids: TrackedRepoId[], areaId: AreaId | null, projects: Pick<ProjectService, "create">): Promise<TrackedRepo[]> {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) throw invalid("repositoryIds", "choose at least one repository");
+    if (wanted.length > MAX_SELECT_AT_ONCE) throw invalid("repositoryIds", `at most ${MAX_SELECT_AT_ONCE} repositories at once`);
+    const tracked = await this.repos.list(owner);
+    const chosen = wanted.map((id) => tracked.find((r) => r.id === id) ?? null);
+    if (chosen.includes(null)) throw notFound("repository");
+    const known = (await this.projects.list(owner, { status: ["active", "planned", "paused"] }, { limit: 200, cursor: null })).items.filter((p) => p.areaId === areaId);
+    const taken = new Set(tracked.map((r) => r.projectId));
+    const result: TrackedRepo[] = [];
+    for (const repo of chosen as TrackedRepo[]) {
+      if (repo.projectId) {
+        result.push(repo);
+        continue;
+      }
+      const same = known.find((p) => p.name.toLowerCase() === repo.name.toLowerCase());
+      const project = same && !taken.has(same.id) ? same : await projects.create(owner, { name: (same ? repo.fullName : repo.name).slice(0, 120), areaId });
+      taken.add(project.id);
+      known.push(project);
+      result.push(await this.link(owner, repo.id, project.id));
+    }
+    return result;
   }
 
   async unselect(owner: UserId, id: TrackedRepoId): Promise<void> {

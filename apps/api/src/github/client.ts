@@ -7,7 +7,7 @@ import {
   type GitHubViewer,
   type ListOptions,
   type Listed,
-  type RemoteIssue,
+  type OwnCommit, type RemoteIssue,
   type RemotePullRequest,
   type RemoteRepo,
 } from "@quarterdeck/core";
@@ -149,7 +149,17 @@ export class FetchGitHubClient implements GitHubClient {
     return { items, truncated: true };
   }
 
-  private async get(token: string, path: string, on404: boolean | "gone" = false): Promise<Response> {
+  async listCommits(token: string, fullName: string, options: { author: string; since: Date; until: Date }): Promise<OwnCommit[]> {
+    const [owner, name] = fullName.split("/");
+    if (!owner || !name) return [];
+    const query = new URLSearchParams({ author: options.author, since: options.since.toISOString(), until: options.until.toISOString(), per_page: String(PAGE) });
+    const res = await this.get(token, `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits?${query}`, "empty");
+    if (!res.ok) return []; // a repository without any commit answers 409
+    const rows = (await res.json()) as { sha: string; html_url: string; commit: { message: string; author: { date: string } | null; committer: { date: string } | null } }[];
+    return rows.map((c) => ({ sha: c.sha, title: (c.commit.message.split("\n")[0] ?? "").slice(0, 200), at: new Date(c.commit.author?.date ?? c.commit.committer?.date ?? options.since), url: c.html_url }));
+  }
+
+  private async get(token: string, path: string, on404: boolean | "gone" | "empty" = false): Promise<Response> {
     let res: Response;
     try {
       res = await this.http(this.urls.api + path, {
@@ -159,6 +169,7 @@ export class FetchGitHubClient implements GitHubClient {
       throw upstream("GitHub could not be reached");
     }
     if (res.ok || (on404 === true && res.status === 404)) return res;
+    if (on404 === "empty" && res.status === 409) return res;
     if (on404 === "gone" && (res.status === 404 || res.status === 410)) throw new GitHubRepoGone("repository not found");
     if (res.status === 401) throw new GitHubTokenRejected("GitHub answered 401");
     if (res.status === 403 || res.status === 429) {

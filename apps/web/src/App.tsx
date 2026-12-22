@@ -4,6 +4,7 @@ import { Confirm } from "./Confirm";
 import { currentSubscription, dropSubscription, endpointFingerprint, type PushInfo } from "./push";
 import { Snippets } from "./Snippets";
 import { Standup } from "./Standup";
+import { WhereAreYou } from "./WhereAreYou";
 import { useEffect, useState } from "react";
 import { api, loadRuntimeConfig, setCsrfToken, type AuthStatus, type RuntimeConfig, type User } from "./api";
 import { Auth } from "./Auth";
@@ -136,6 +137,7 @@ export function App() {
   return (
     <Shell apiUrl={config.apiUrl} user={status.user} onLogout={logout} unread={unread}>
       {!online && <div className="chip" role="status">{t("Offline: showing what was loaded last.", "Offline: angezeigt wird der zuletzt geladene Stand.")}</div>}
+      {!status.user.timezoneConfirmed && online && <WhereAreYou apiUrl={config.apiUrl} current={status.user.timezone} onDone={(p) => setStatus((s) => (s?.user ? { ...s, user: { ...s.user, ...p } } : s))} />}
       <Page path={location.pathname} apiUrl={config.apiUrl} user={status.user} onLogout={logout} />
       <Confirm apiUrl={config.apiUrl} />
     </Shell>

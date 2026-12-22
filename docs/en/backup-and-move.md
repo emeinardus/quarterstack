@@ -2,6 +2,8 @@
 
 `qd db export` writes **all data** of the instance into one file; `qd db import` loads such a file into an empty database. Use it for backups and to move between databases, for example from SQLite to PostgreSQL, or from a self-hosted PostgreSQL to Neon.
 
+Only your own data, readable without Quarterdeck: [Export your data](account.md#export-your-data).
+
 ## Export
 
 ```

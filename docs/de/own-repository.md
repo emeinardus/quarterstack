@@ -22,7 +22,7 @@ Du brauchst Node.js 22, einen GitHub-Account und die Zugangsdaten der Orte, die 
 node qd.cjs setup      # „Online, fertig eingerichtet“ wählen
 ```
 
-Der [Einrichtungsassistent](setup-wizard.md#im-terminal-qd-setup) fragt nach GitHub, Backend, Web-App, Datenbank und Anmeldung, probiert alles sofort aus und zeigt eine Zusammenfassung. Wenn du zustimmst, legt er das Repository an, speichert Passwörter und Schlüssel verschlüsselt als Repository-Secrets, veröffentlicht und zeigt, was noch zu tun ist, zum Beispiel einen DNS-Eintrag.
+Der [Einrichtungsassistent](setup-wizard.md#im-terminal-qd-setup) fragt nach GitHub, Backend, Web-App, Datenbank und Anmeldung, probiert alles sofort aus und zeigt eine Zusammenfassung. Ein Webspace für die Web-App sollte schon existieren, mit seiner Adresse und HTTPS. Wenn du zustimmst, legt er das Repository an, speichert Passwörter und Schlüssel verschlüsselt als Repository-Secrets, veröffentlicht und zeigt, was noch zu tun ist, zum Beispiel einen DNS-Eintrag.
 
 **Rechte bei GitHub:** Zum Anlegen des Repositorys braucht es die Rechte `repo` und `workflow`. Der Assistent nutzt den Account des Programms `gh` und fragt GitHub nach einem fehlenden Recht, oder er nimmt ein Token, das nirgends gespeichert wird.
 

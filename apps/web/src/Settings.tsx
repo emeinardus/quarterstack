@@ -157,7 +157,10 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
 
   return (
     <div className="stack">
-      <h1>{t("Settings", "Einstellungen")}</h1>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h1>{t("Settings", "Einstellungen")}</h1>
+        <span className="row"><a className="btn" href="/account">{t("Time zone and account", "Zeitzone und Konto")}</a><a className="btn" href="/account#export">{t("Export data", "Daten exportieren")}</a></span>
+      </div>
       <ConnectionTests apiUrl={apiUrl} />
       <p className="muted" style={{ margin: 0 }}>
         {t("Credentials and switches of this instance. You can replace or remove secret values, but never see them. Changes are written to the configuration file and apply after a restart.", "Zugänge und Schalter dieser Instanz. Geheime Werte kannst du ersetzen oder entfernen, aber nie ansehen. Änderungen stehen in der Konfigurationsdatei und gelten nach einem Neustart.")}

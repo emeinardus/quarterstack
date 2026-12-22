@@ -71,14 +71,14 @@ describe("offline data belongs to one person", () => {
     expect(JSON.stringify([...stores].map(([n, m]) => [n, ...m.values()]))).not.toContain("ada's note");
     await p.api("/api", "/v1/auth/login", { method: "POST", json: { email: "bob" } });
     net = false;
-    await expect(p.api("/api", NOTES)).rejects.toThrow("offline");
+    await expect(p.api("/api", NOTES)).rejects.toThrow("did not answer");
   });
 
   it("is not shown when somebody else signs in without a sign-out in between", async () => {
     const p = await adaReads();
     await p.api("/api", "/v1/auth/login", { method: "POST", json: { email: "bob" } });
     net = false;
-    await expect(p.api("/api", NOTES)).rejects.toThrow("offline");
+    await expect(p.api("/api", NOTES)).rejects.toThrow("did not answer");
     expect([...stores.keys()].filter((k) => k.includes("ada"))).toEqual([]);
   });
 
@@ -114,7 +114,7 @@ describe("offline data belongs to one person", () => {
     p.setPendingSignOut(true);
     const again = await page();
     expect(again.pendingSignOut()).toBe(true);
-    await expect(again.api("/api", "/v1/auth/status")).rejects.toThrow("offline");
+    await expect(again.api("/api", "/v1/auth/status")).rejects.toThrow("did not answer");
   });
 });
 

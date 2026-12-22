@@ -13,6 +13,7 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /auth/{oidc\|github}/callback` | öffentlich | Rücksprung vom Anbieter; zurück zur Web-App mit `?login=ok` oder `?login_error=` |
 | `GET /me` | angemeldet | aktuelle Person |
 | `POST /me/confirm` | **Browser-Sitzung** | `{password}`; bestätigt die Sitzung für zehn Minuten. Einstellungen ändern, Neustart, Verbindungstests und neue Zugriffstoken antworten sonst mit `403` und dem Titel `Confirmation required` |
+| `GET /me/export?language=` | **Browser-Sitzung** | alles der angemeldeten Person als ZIP, ohne Geheimnisse |
 | `GET /me/sessions`, `DELETE /me/sessions/{id}` | angemeldet | Sitzungen auflisten und beenden |
 | `GET /projects?status=&area=&limit=&cursor=` | angemeldet | Projekte auflisten (geblättert) |
 | `POST /projects`, `GET/PATCH/DELETE /projects/{id}` | angemeldet | anlegen, lesen, ändern, löschen |
@@ -38,6 +39,7 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /github/repositories?project=&connection=` | angemeldet | ausgewählte Repositories |
 | `POST /github/repositories` | angemeldet | `{connectionId, fullNames[]}` (höchstens 50, je `owner/name`, bei GitHub geprüft); bereits gewählte bleiben |
 | `PATCH /github/repositories/{id}` | angemeldet | `{projectId}` einem Projekt zuordnen oder `null` zum Lösen |
+| `POST /github/projects` | angemeldet | `{repositoryIds[], areaId?}`; macht aus jedem Repository ohne Projekt eins und liefert die Repositories |
 | `DELETE /github/repositories/{id}` | angemeldet | nicht mehr verfolgen |
 | `POST /github/repositories/{id}/sync` | angemeldet | holt Pull Requests und Issues eines Repositories; Antwort `{repositoryId, fullName, pullRequests, issues, truncated, syncedAt}`; Fehler sind `409` (Token oder Repository) oder `502` und werden als `syncError` gespeichert |
 | `GET /github/pull-requests?repo=&project=&state=&limit=` | angemeldet | kopierte Pull Requests, neueste zuerst; `state` ist eine Kommaliste aus `open`, `closed`, `merged`; `limit` höchstens 500 |
@@ -90,6 +92,7 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `GET /notifications/deliveries?limit=` | angemeldet | die letzten Mail-Versuche: `{items: [{status, error, title, createdAt}]}` |
 | `GET /digest` | angemeldet | die Einstellungen des Tagesüberblicks `{enabled, time, timezone, weekdays, scheduler, catchUpMinutes, mailSends}`; `scheduler` ist `internal`, `external` (Cron mit `CRON_SECRET`) oder `off` |
 | `PUT /digest` | angemeldet | Body `{enabled, time: "HH:MM", timezone: "Europe/Berlin", weekdays: [1..7]}` (1 = Montag); `422` bei unbekannter Zeitzone oder Uhrzeit oder ohne Wochentag |
+| `GET /reports/standup/days?days=&before=&refresh=` | angemeldet | `{today, days: [{date, entries, complete, savedAt}]}`, der neueste Tag zuerst; siehe [Standup](daily-work.md#standup) |
 | `GET /digest/preview` | angemeldet | `{title, body, empty}`: was der Tagesüberblick jetzt sagen würde; es wird nichts gesendet |
 | `POST` oder `GET /internal/digest/run` | `Authorization: Bearer <CRON_SECRET>` | sendet die fälligen Tagesüberblicke; Antwort `{checked, due, notified, empty, failed}`; `404` ohne `CRON_SECRET`, `401` bei falschem |
 | `POST /webhooks/github` | GitHub-Signatur | nimmt GitHub-Webhooks entgegen (`ping`, `pull_request`, `issues`, `repository`); `X-Hub-Signature-256` muss zu `GITHUB_WEBHOOK_SECRET` passen; Antwort `200 {event, matched}` oder `{event, ignored}`, `401` bei falscher Signatur, `404` ohne Secret, `422` bei fehlerhaftem Inhalt |

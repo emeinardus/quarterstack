@@ -41,6 +41,15 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   return { apiUrl: base, ...meta };
 }
 
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** The browser got no answer it may read; its own message ("Failed to fetch") helps nobody. */
+export class NoAnswer extends TypeError {
+  constructor() {
+    super(t("The server did not answer. Please check your connection and try again.", "Der Server hat nicht geantwortet. Bitte prüfe deine Verbindung und versuche es noch einmal."));
+  }
+}
+
 let csrfToken: string | null = null;
 /** Set after sign-in or from /auth/status; sent with every changing request (double-submit CSRF protection). */
 export function setCsrfToken(token: string | null) {
@@ -67,8 +76,7 @@ export async function api<T>(base: string, path: string, init: RequestInit & { j
   const url = `${base}${path}`;
   const asked = dataOwner();
   let res: Response;
-  try {
-    res = await fetch(url, {
+  const send = () => fetch(url, {
     credentials: "include",
     ...rest,
     headers: {
@@ -77,7 +85,16 @@ export async function api<T>(base: string, path: string, init: RequestInit & { j
       ...headers,
     },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
-    });
+  });
+  try {
+    try {
+      res = await send();
+      // A backend that sleeps between requests may need a second attempt. Reading twice does no harm.
+      if (res.status === 503 && reading) res = await wait(1500).then(send);
+    } catch (e) {
+      if (!reading || navigator.onLine === false) throw e;
+      res = await wait(1500).then(send);
+    }
   } catch (e) {
     // No network: what was read last is better than nothing.
     const kept = reading && keepable(path) ? await recall<T>(url) : undefined;
@@ -85,7 +102,7 @@ export async function api<T>(base: string, path: string, init: RequestInit & { j
       await noteIdentity(path, kept);
       return kept;
     }
-    throw e;
+    throw e instanceof TypeError ? new NoAnswer() : e;
   }
   const body = res.status !== 204 && res.headers.get("content-type")?.includes("json") ? await res.json() : null;
   if (res.status === 401) await forget();
@@ -102,6 +119,9 @@ export interface User {
   email: string;
   name: string;
   role: "admin" | "member";
+  timezone: string;
+  /** False until the person said where they are. */
+  timezoneConfirmed: boolean;
 }
 
 export interface AuthStatus {
@@ -119,7 +139,6 @@ export interface AuthStatus {
 }
 
 export interface Profile extends User {
-  timezone: string;
   language: "en" | "de" | null;
   hasPassword: boolean;
 }
@@ -146,6 +165,20 @@ export interface Project {
   areaId: string | null;
   startDate: string | null;
   targetDate: string | null;
+}
+
+export interface StandupEntry {
+  kind: "commit" | "done" | "in_progress" | "pull_request" | "review" | "note";
+  id: string;
+  text: string;
+  ref?: string;
+  state?: "open" | "merged" | "closed";
+  url?: string | null;
+}
+export interface StandupDay {
+  date: string;
+  entries: StandupEntry[];
+  complete: boolean;
 }
 
 export interface Page<T> {
@@ -224,7 +257,7 @@ export interface Dashboard {
   sync: { lastAt: string | null; failed: number; repositories: number } | null;
 }
 
-export const errorText = (e: unknown) => (e instanceof ApiError ? (e.detail ?? e.title) : String(e));
+export const errorText = (e: unknown) => (e instanceof ApiError ? (e.detail ?? e.title) : e instanceof NoAnswer ? e.message : String(e));
 
 /** Today's date in the browser's time zone as YYYY-MM-DD. */
 export function localToday(now = new Date()): string {

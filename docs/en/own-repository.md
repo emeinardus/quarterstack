@@ -22,7 +22,7 @@ You need Node.js 22, a GitHub account, and the access data of the places you wan
 node qd.cjs setup      # choose "Online, set up for me"
 ```
 
-The [setup wizard](setup-wizard.md#in-the-terminal-qd-setup) asks for GitHub, backend, web app, database and sign-in, tries everything out at once and shows a summary. After you agree it creates the repository, stores passwords and keys as encrypted repository secrets, deploys, and shows what is left to do, for example a DNS record.
+The [setup wizard](setup-wizard.md#in-the-terminal-qd-setup) asks for GitHub, backend, web app, database and sign-in, tries everything out at once and shows a summary. A web space for the web app should already exist, with its address and HTTPS. After you agree it creates the repository, stores passwords and keys as encrypted repository secrets, deploys, and shows what is left to do, for example a DNS record.
 
 **Rights at GitHub:** creating the repository needs the rights `repo` and `workflow`. The wizard uses the account of the `gh` program and asks GitHub for a missing right, or takes a token that is saved nowhere.
 

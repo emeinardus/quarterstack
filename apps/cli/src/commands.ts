@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, createWriteStream, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { stringify as stringifyYaml } from "yaml";
 import { CONFIG_KEYS, generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, parseEnvFile, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
 import { AccountService, AesGcmCrypto, firstAccountCode, RESET_MINUTES, systemClock } from "@quarterdeck/core";
-import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError, tryConnection } from "@quarterdeck/db";
+import { createDb, exportLines, holdsInstance, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError, tryConnection } from "@quarterdeck/db";
 import { openWebspace } from "./deploy/frontends/webspace";
+import { fetchRelease, WEB_BUNDLE } from "./deploy/release";
+import { buildSite } from "./deploy/site";
+import { apiUrl, frontendOf, parseSpec } from "./deploy/spec";
 import { readHostKey, runOnce } from "./deploy/ssh";
+import { keepWizard, usualFolder } from "./setup/folder";
 import { setLang, systemLang, t, type Lang } from "./setup/i18n";
 import { ghProgram } from "./setup/repository";
 import { terminalIo } from "./setup/terminal";
@@ -182,9 +188,12 @@ export async function dbMigrate(io: Io): Promise<number> {
 }
 
 /** qd setup: the interactive wizard (see setup/wizard.ts). */
-export async function setupInteractive(envFile: string, io: Io, options: { source?: string; lang?: Lang } = {}): Promise<number> {
+export async function setupInteractive(envFile: string, io: Io, options: { source?: string; lang?: Lang; folder?: string } = {}): Promise<number> {
   setLang(options.lang ?? systemLang());
   const terminal = terminalIo(() => t("Stopped. If you had not agreed yet, nothing was created.", "Abgebrochen. Falls du noch nicht zugestimmt hattest, wurde nichts angelegt."));
+  // Inside the image, in a checkout or next to an instance, the configuration belongs there. Otherwise into the one folder.
+  const here = !!process.env.QD_ENV_FILE || ["quarterdeck.env", "compose.yaml", "pnpm-workspace.yaml"].some((f) => existsSync(f));
+  const folder = resolve(options.folder ?? usualFolder());
   try {
     const result = await runWizard({
       io: terminal,
@@ -192,10 +201,20 @@ export async function setupInteractive(envFile: string, io: Io, options: { sourc
       gh: ghProgram,
       ssh: { readHostKey, run: runOnce, openWebspace: (spec, secrets) => openWebspace(spec as Parameters<typeof openWebspace>[0], secrets) },
       tryDatabase: tryConnection,
-      envFile,
+      holdsInstance,
+      folder,
+      ...(here && { envFile }),
       source: options.source,
+      uploadHere: async ({ answer, version, frontend, backend, secrets }, out) => {
+        const release = await fetchRelease(answer.source, version, { http: globalThis.fetch, token: answer.readToken });
+        const spec = parseSpec(stringifyYaml({ version, frontend, backend }));
+        const place = frontendOf(spec);
+        await place.deploy!(buildSite(await release.bundle(WEB_BUNDLE), apiUrl(spec.backend.url), place.kind), { spec: spec.frontend, release: release.info, secrets, http: globalThis.fetch, out, wait: (ms) => new Promise((r) => setTimeout(r, ms)) });
+      },
     });
-    if (result.way === "here") return configCheck(io, true, () => loadConfig({ envFile }));
+    const starter = keepWizard(folder);
+    if (starter) terminal.out(t(`To run this setup again, open ${starter}. You can delete the qd.cjs you downloaded.`, `Um diese Einrichtung noch einmal zu starten, öffne ${starter}. Die heruntergeladene qd.cjs kannst du löschen.`), "help");
+    if (result.way === "here" && here) return configCheck(io, true, () => loadConfig({ envFile }));
     return 0;
   } catch (err) {
     if (err instanceof SetupAbort) {

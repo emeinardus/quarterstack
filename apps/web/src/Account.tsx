@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type Profile, type SessionInfo } from "./api";
-import { t } from "./i18n";
+import { lang, t } from "./i18n";
 import { forget } from "./offline";
 
 /** Your own account: profile, password, signed-in devices and deletion. */
@@ -19,6 +19,11 @@ export function Account({ apiUrl }: { apiUrl: string }) {
     setProfile(p);
     setForm({ name: p.name, email: p.email, timezone: p.timezone, currentPassword: "" });
   };
+
+  // "Export my data" on the settings page leads here.
+  useEffect(() => {
+    if (profile && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [profile]);
 
   const load = useCallback(async () => {
     const [p, s] = await Promise.all([api<Profile>(apiUrl, "/v1/me"), api<SessionInfo[]>(apiUrl, "/v1/me/sessions")]);
@@ -131,9 +136,16 @@ export function Account({ apiUrl }: { apiUrl: string }) {
         ))}
       </div>
 
+      <section id="export" className="card stack" style={{ padding: 16 }}>
+        <h2>{t("Export your data", "Daten exportieren")}</h2>
+        <p className="small muted" style={{ margin: 0 }}>{t("One zip file with everything of yours: projects, tasks, notes (also as Markdown files), inbox, bookmarks, snippets, standup days, reviews and settings. Passwords, tokens and credentials are not included.", "Eine ZIP-Datei mit allem, was dir gehört: Projekte, Aufgaben, Notizen (auch als Markdown-Dateien), Inbox, Lesezeichen, Snippets, Standup-Tage, Reviews und Einstellungen. Passwörter, Tokens und Zugangsdaten sind nicht enthalten.")}</p>
+        <a className="btn" style={{ alignSelf: "flex-start" }} href={`${apiUrl}/v1/me/export?language=${lang}`} download>{t("Download zip", "ZIP herunterladen")}</a>
+        {profile.role === "admin" && <p className="small muted" style={{ margin: 0 }}>{t("To move the whole instance with all accounts:", "Um die ganze Instanz mit allen Konten umzuziehen:")} <code>qd db export</code></p>}
+      </section>
+
       <form className="card stack" style={{ padding: 16 }} onSubmit={deleteAccount}>
         <h2>{t("Delete account", "Konto löschen")}</h2>
-        <p className="small muted">{t("Removes your account with all projects, tasks, notes, skills and connections. To keep a copy, export the data first.", "Entfernt dein Konto mit allen Projekten, Aufgaben, Notizen, Skills und Verbindungen. Wenn du eine Kopie behalten willst, exportiere die Daten vorher.")}</p>
+        <p className="small muted">{t("Removes your account with all projects, tasks, notes, skills and connections. To keep a copy, download the zip above first.", "Entfernt dein Konto mit allen Projekten, Aufgaben, Notizen, Skills und Verbindungen. Wenn du eine Kopie behalten willst, lade vorher die ZIP-Datei oben herunter.")}</p>
         <div className="field"><label htmlFor="del">{t("Type your e-mail address", "Deine E-Mail-Adresse eingeben")}</label><input id="del" type="email" autoComplete="off" value={remove.email} onChange={(e) => setRemove({ ...remove, email: e.target.value })} required /></div>
         {profile.hasPassword && <div className="field"><label htmlFor="delpw">{t("Password", "Passwort")}</label><input id="delpw" type="password" autoComplete="current-password" value={remove.password} onChange={(e) => setRemove({ ...remove, password: e.target.value })} required /></div>}
         <button className="btn" type="submit" disabled={busy}>{t("Delete account", "Konto löschen")}</button>

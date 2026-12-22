@@ -9,7 +9,7 @@ At GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*.
 | Field | Value |
 | --- | --- |
 | Homepage URL | your `QD_PUBLIC_URL` |
-| Authorization callback URL | `<API address>/v1/auth/github/callback` (the same address as for GitHub sign-in) |
+| Callback URL (Redirect URI) | `<API address>/v1/auth/github/callback` (the same address as for GitHub sign-in) |
 
 The quickest way: an admin opens the **GitHub** page, which shows the values to enter on GitHub, takes the client id and secret, saves them and restarts the server. Or set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` yourself (see [Configuration](configuration.md)). Without them nothing can be connected. One OAuth app serves sign-in and the GitHub connection.
 
@@ -42,8 +42,8 @@ This mode is tested against a stand-in for GitHub, not yet against a real GitHub
 Web app: *More → GitHub*.
 
 1. **Connect with GitHub.** GitHub asks for your consent and sends you back. The account then appears under *Accounts*.
-2. **Choose repositories.** Lists every repository the account can see (up to 1,000), grouped by account or organization. Type to filter. Select up to 50 at a time and confirm. Repositories that are already selected are marked.
-3. **Assign to a project.** Each selected repository has a project menu. A repository belongs to at most one project; a project can have several repositories. Deleting a project only detaches its repositories.
+2. **Choose repositories.** Lists every repository the account can see (up to 1,000), grouped by account or organization. Type to filter. Select up to 50 at a time and confirm. Repositories that are already selected are marked. **Also create a project for each** makes a project out of every new repository, in the area you choose; an area named like the GitHub organization is suggested. A project of the same name in that area that has no repository yet is used instead of a second one.
+3. **Assign to a project.** Each selected repository has a project menu, with the area behind each project; its last entry makes a new project of the repository's name. A repository belongs to at most one project; a project can have several repositories. Deleting a project only detaches its repositories.
 4. **Remove.** *Remove* stops tracking a repository. *Disconnect* deletes the stored token and the repositories chosen through that account.
 
 **More than one account** (for example private and an organization's): connect each one in turn. GitHub always connects the account that is signed in at github.com at that moment, so switch accounts there first. Connecting the same account again replaces its token instead of adding a second entry.

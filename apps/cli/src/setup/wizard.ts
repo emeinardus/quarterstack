@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
+import { parse as parseYaml } from "yaml";
 import { generateInstanceSecrets, generateVapidKeys, INSTANCE_KEYS, keepInstanceKeys, parseEnvFile, updateEnvFile } from "@quarterdeck/config";
 import { firstAccountCode } from "@quarterdeck/core";
 import type { SshTools } from "../deploy/adapter";
 import { BACKENDS } from "../deploy/backends";
 import { FRONTENDS, WITH_BACKEND } from "../deploy/frontends";
 import { DeployError, type Http } from "../deploy/release";
+import { composeFile } from "../deploy/backends/server";
+import { defaultSource } from "../deploy/spec";
 import { newerReleases } from "../deploy/update";
 import { isForeign, siteOf, suggestApiAddress, toAddress } from "./address";
 import { t } from "./i18n";
-import { Interview, type TerminalIo } from "./interview";
+import { busy, Interview, menu, type TerminalIo } from "./interview";
 import { DATABASES } from "./registry";
 import { askRepository, latestRun, publish, redeploy, watchDeployment, type GhProgram, type RepositoryAnswer } from "./repository";
 import { SetupAbort, type DatabaseAnswer, type Fetch } from "./types";
@@ -22,8 +25,14 @@ export interface WizardDeps {
   gh: GhProgram;
   ssh: SshTools;
   tryDatabase(url: string): Promise<string | null>;
-  /** Where the first way writes its configuration. */
-  envFile: string;
+  /** Whether an instance keeps its data there already. */
+  holdsInstance?(url: string): Promise<boolean>;
+  /** The one folder everything is written to. */
+  folder: string;
+  /** An instance or checkout in the current folder: the way "here" then stays there. */
+  envFile?: string;
+  /** Uploads the web app from this computer, for web space that GitHub does not reach. */
+  uploadHere?(online: OnlinePlan, out: (line: string) => void): Promise<void>;
   /** Another repository to take Quarterdeck from (a fork). */
   source?: string;
   wait?: (ms: number) => Promise<void>;
@@ -43,13 +52,17 @@ interface Part {
   lines: string[];
 }
 
+export type OnlinePlan = Omit<Parameters<typeof publish>[2], "values"> & { url: string };
+
 interface Plan {
   way: Way;
   parts: Part[];
   /** Everything but DATABASE_URL and the instance's own keys. */
   values: Record<string, string>;
   database: DatabaseAnswer;
-  online?: Omit<Parameters<typeof publish>[2], "values"> & { url: string };
+  online?: OnlinePlan;
+  /** On this computer: whether HTTPS comes along or is there already. */
+  proxy?: "caddy" | "own";
   /** What happens after agreeing. */
   consequence: string;
 }
@@ -64,9 +77,18 @@ const BLOCK = "─".repeat(64);
 export async function runWizard(deps: WizardDeps): Promise<WizardResult> {
   const { io } = deps;
   const iv = new Interview(io);
-  io.out(t("Setting up Quarterdeck", "Quarterdeck einrichten"));
-  io.out(BLOCK);
-  io.out(t("Enter takes the suggestion in [ ]. < goes one question back. Ctrl+C quits.\nNothing is created or changed before you agree at the end.", "Enter übernimmt den Vorschlag in [ ]. < geht eine Frage zurück. Strg+C beendet.\nEs wird nichts angelegt oder geändert, bevor du am Ende zustimmst."));
+  const large = process.platform === "darwin" ? "Cmd" : t("Ctrl", "Strg");
+  const intro = [
+    t("This sets up your Quarterdeck, one question at a time.", "Hier richtest du dein Quarterdeck ein, eine Frage nach der anderen."),
+    t("Nothing is created or changed before you agree at the end.", "Es wird nichts angelegt oder geändert, bevor du am Ende zustimmst."),
+    "",
+    io.select
+      ? t(`•  < goes one question back, Ctrl+C quits.\n•  Text too small? ${large} and + makes it larger.`, `•  < geht eine Frage zurück, Strg+C beendet.\n•  Schrift zu klein? ${large} und + macht sie größer.`)
+      : t("Enter takes the suggestion in [ ]. < goes one question back. Ctrl+C quits.", "Enter übernimmt den Vorschlag in [ ]. < geht eine Frage zurück. Strg+C beendet."),
+    t(`•  Everything that is written goes into one folder:\n   ${deps.folder}`, `•  Alles, was dabei gespeichert wird, liegt in einem Ordner:\n   ${deps.folder}`),
+  ];
+  if (io.welcome) io.welcome(intro);
+  else [t("Setting up Quarterdeck", "Quarterdeck einrichten"), BLOCK, ...intro].forEach((l) => io.out(l));
 
   for (;;) {
     const plan = await iv.run(() => ask(iv, deps));
@@ -84,12 +106,19 @@ export async function runWizard(deps: WizardDeps): Promise<WizardResult> {
 /** Shows everything in one place. False: a part was opened again. */
 async function confirmPlan(iv: Interview, plan: Plan): Promise<boolean> {
   const { io } = iv;
-  io.out(`\n${BLOCK}\n${t("Summary", "Zusammenfassung")}\n`);
-  const width = Math.max(...plan.parts.map((p) => p.title.length)) + 2;
-  plan.parts.forEach((p, i) => p.lines.forEach((line, n) => io.out(n ? `     ${"".padEnd(width)}${line}` : `  ${i + 1}  ${p.title.padEnd(width)}${line}`)));
-  io.out(`\n${plan.consequence}`);
+  const title = t("Summary", "Zusammenfassung");
+  if (io.summary) io.summary(title, plan.parts);
+  else {
+    io.out(`\n${BLOCK}\n${title}\n`);
+    const width = Math.max(...plan.parts.map((p) => p.title.length)) + 2;
+    plan.parts.forEach((p, i) => p.lines.forEach((line, n) => io.out(n ? `     ${"".padEnd(width)}${line}` : `  ${i + 1}  ${p.title.padEnd(width)}${line}`)));
+  }
+  io.out(`\n${plan.consequence}`, "help");
   for (;;) {
-    const a = (await io.line(t(`\nEnter: go ahead   1-${plan.parts.length}: change this part > `, `\nEnter: loslegen   1-${plan.parts.length}: diesen Teil ändern > `))).trim();
+    const a = await menu(io, t(`\nEnter: go ahead   1-${plan.parts.length}: change this part > `, `\nEnter: loslegen   1-${plan.parts.length}: diesen Teil ändern > `), [
+      ["", t("Go ahead", "Loslegen")],
+      ...plan.parts.map((p, i): [string, string] => [String(i + 1), t(`Change: ${p.title}`, `Ändern: ${p.title}`)]),
+    ]);
     if (!a) return true;
     const part = plan.parts[Number(a) - 1];
     if (part) {
@@ -101,10 +130,10 @@ async function confirmPlan(iv: Interview, plan: Plan): Promise<boolean> {
 }
 
 async function ask(iv: Interview, deps: WizardDeps): Promise<Plan> {
-  iv.section("way", t("How should Quarterdeck run?", "Wie soll Quarterdeck laufen?"));
+  iv.section("way", "");
   const way = await iv.choose<Way>({
     id: "way",
-    q: t("Please choose:", "Bitte wählen:"),
+    q: t("How should Quarterdeck run?", "Wie soll Quarterdeck laufen?"),
     options: [
       {
         value: "online",
@@ -114,7 +143,7 @@ async function ask(iv: Interview, deps: WizardDeps): Promise<Plan> {
       {
         value: "here",
         label: t("On this computer or server, with Docker", "Auf diesem Rechner oder Server, mit Docker"),
-        hint: t("Writes the configuration here. You start it with one command.", "Schreibt die Konfiguration hierher. Du startest es mit einem Befehl."),
+        hint: t("Writes the configuration. You start it with one command.", "Schreibt die Konfiguration. Du startest es mit einem Befehl."),
       },
       {
         value: "file",
@@ -126,16 +155,34 @@ async function ask(iv: Interview, deps: WizardDeps): Promise<Plan> {
   return way === "online" ? askOnline(iv, deps) : askManual(iv, deps, way);
 }
 
-const step = (n: number, of: number, title: string) => t(`Step ${n} of ${of}: ${title}`, `Schritt ${n} von ${of}: ${title}`);
-
 async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
   const { fetch, ssh } = deps;
 
-  iv.section("github", step(1, 5, "GitHub"), t("A repository of yours deploys Quarterdeck and proposes new versions.", "Ein Repository von dir veröffentlicht Quarterdeck und schlägt neue Versionen vor."));
+  iv.section("ready", t("What you need", "Was du brauchst"));
+  await iv.pause({
+    id: "ready",
+    help: t(
+      `It goes quickest when this is ready:
+• A GitHub account.
+• A place for the backend: a server of your own with Docker, a Vercel account, or another platform.
+• A domain, and access to its DNS settings.
+• If the web app goes to web space: the web space should already exist, with the address you want (deck.example.org, say) created there and HTTPS switched on. You also need its FTP or SFTP login.
+• A PostgreSQL database and its link, for example a free one at https://neon.com. Not needed on a server of your own.`,
+      `Am schnellsten geht es, wenn das bereitliegt:
+• Ein GitHub-Konto.
+• Ein Platz fürs Backend: ein eigener Server mit Docker, ein Vercel-Konto oder eine andere Plattform.
+• Eine Domain und Zugriff auf ihre DNS-Einstellungen.
+• Falls die Web-App auf einen Webspace soll: Der Webspace sollte schon existieren, mit der gewünschten Adresse (zum Beispiel deck.example.org) darauf angelegt und HTTPS eingeschaltet. Dazu brauchst du die FTP- oder SFTP-Zugangsdaten.
+• Eine PostgreSQL-Datenbank und ihr Link, zum Beispiel eine kostenlose bei https://neon.com. Auf einem eigenen Server nicht nötig.`,
+    ),
+    q: t("Ready? You can also create the rest on the way.", "Kann es losgehen? Den Rest kannst du auch unterwegs anlegen."),
+  });
+
+  iv.section("github", "GitHub", t("A repository of yours deploys Quarterdeck and proposes new versions.", "Ein Repository von dir veröffentlicht Quarterdeck und schlägt neue Versionen vor."), [1, 5]);
   const answer = await askRepository(iv, fetch, deps.gh, deps.source);
   const version = await iv.once("version", answer.source, async () => (await newerReleases(fetch as unknown as Http, answer.source, "0.0.0", answer.readToken))[0]?.version ?? "edge");
 
-  iv.section("backend", step(2, 5, t("Backend", "Backend")), t("The part that works: data, sign-in, GitHub, digest.", "Der Teil, der arbeitet: Daten, Anmeldung, GitHub, Tagesüberblick."));
+  iv.section("backend", t("Backend", "Backend"), t("The part that works: data, sign-in, GitHub, digest.", "Der Teil, der arbeitet: Daten, Anmeldung, GitHub, Tagesüberblick."), [2, 5]);
   const backends = BACKENDS.filter((b) => b.ask);
   const backendType = await iv.choose({ id: "backend.place", q: t("Where should the backend run?", "Wo soll das Backend laufen?"), options: backends.map((b) => ({ value: b.type, label: b.label(), hint: b.hint() })) });
   const backend = backends.find((b) => b.type === backendType)!;
@@ -148,7 +195,7 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
     });
   }
 
-  iv.section("web", step(3, 5, t("Web app", "Web-App")), t("The part you see in the browser.", "Der Teil, den du im Browser siehst."));
+  iv.section("web", t("Web app", "Web-App"), t("The part you see in the browser.", "Der Teil, den du im Browser siehst."), [3, 5]);
   const frontends = FRONTENDS.filter((f) => f.ask && (f.type !== WITH_BACKEND || backend.servesWebApp));
   let isPublic = false;
   let frontendType: string;
@@ -201,11 +248,11 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
   }
   const f = await frontend.ask!({ iv, fetch, ssh, url });
 
-  iv.section("database", step(4, 5, t("Database", "Datenbank")), t("Where your tasks, notes and settings are stored.", "Dort werden deine Aufgaben, Notizen und Einstellungen gespeichert."));
+  iv.section("database", t("Database", "Datenbank"), t("Where your tasks, notes and settings are stored.", "Dort werden deine Aufgaben, Notizen und Einstellungen gespeichert."), [4, 5]);
   const keepsRunning = backend.keepsRunning(b.fields as never) !== false;
-  const database = await askDatabase(iv, deps, backend.hasDisk ? "/data" : null, true, !keepsRunning);
+  const database = await askDatabase(iv, deps, backend.hasDisk ? "/data" : null, true, !keepsRunning, answer.keepKeys);
 
-  iv.section("signin", step(5, 5, t("Sign-in", "Anmeldung")));
+  iv.section("signin", t("Sign-in", "Anmeldung"), undefined, [5, 5]);
   const signin = await askSignIn(iv, url, `${api}/api`, { reviews: !!backend.hasDisk });
 
   return {
@@ -245,7 +292,7 @@ function checkSite(v: string, vercelName: boolean): string | null {
 }
 
 async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"): Promise<Plan> {
-  iv.section("address", step(1, 3, t("Address", "Adresse")));
+  iv.section("address", t("Address", "Adresse"), undefined, [1, 3]);
   const check = (v: string) => (URL.canParse(v) && /^https?:$/.test(new URL(v).protocol) ? null : t("That is no address. Example: https://deck.example.org", "Das ist keine Adresse. Beispiel: https://deck.example.org"));
   const url = await iv.ask({
     id: "url",
@@ -257,6 +304,17 @@ async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"):
   });
   let api = url;
   let functions = false;
+  let proxy: "caddy" | "own" = "own";
+  if (way === "here" && !deps.envFile && url.startsWith("https:")) {
+    proxy = await iv.choose({
+      id: "proxy",
+      q: t("Is there already a web server such as nginx, Caddy or Traefik on this machine?", "Läuft auf diesem Rechner schon ein Webserver wie nginx, Caddy oder Traefik?"),
+      options: [
+        { value: "caddy", label: t("No, set one up for me", "Nein, richte einen ein"), hint: t("Caddy gets the certificate for HTTPS by itself. Ports 80 and 443 have to be free and reachable.", "Caddy holt das Zertifikat für HTTPS selbst. Die Ports 80 und 443 müssen frei und erreichbar sein.") },
+        { value: "own", label: t("Yes", "Ja"), hint: t("Let it pass the address on to 127.0.0.1:8080.", "Leite die Adresse darin an 127.0.0.1:8080 weiter.") },
+      ],
+    });
+  }
   if (way === "file") {
     if (await iv.confirm({ id: "split", help: t("The container shows the web app and answers the API under one address.", "Der Container zeigt die Web-App und beantwortet die API unter einer Adresse."), q: t("Do you want to host the web app separately?", "Willst du die Web-App getrennt hosten?"), def: false })) {
       api = await iv.ask({ id: "api", q: t("Address of the backend", "Adresse des Backends"), def: suggestApiAddress(url), clean: (v) => toAddress(v).replace(/\/api$/, ""), check });
@@ -264,17 +322,18 @@ async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"):
     functions = await iv.confirm({ id: "functions", q: t("Does the backend run as a function that sleeps between requests (AWS Lambda, Azure Functions, ...)?", "Läuft das Backend als Funktion, die zwischen den Anfragen schläft (AWS Lambda, Azure Functions, ...)?"), def: false });
   }
 
-  iv.section("database", step(2, 3, t("Database", "Datenbank")));
-  const folder = way === "here" ? dirname(resolve(deps.envFile)) : functions ? null : "/data";
-  const database = await askDatabase(iv, deps, folder, way === "file", functions);
+  iv.section("database", t("Database", "Datenbank"), undefined, [2, 3]);
+  const beside = way === "here" && deps.envFile;
+  const database = await askDatabase(iv, deps, beside ? dirname(resolve(beside)) : functions ? null : "/data", !beside, functions, !!beside);
 
-  iv.section("signin", step(3, 3, t("Sign-in", "Anmeldung")));
+  iv.section("signin", t("Sign-in", "Anmeldung"), undefined, [3, 3]);
   const signin = await askSignIn(iv, url, `${api}/api`, { reviews: !functions });
-  const file = way === "here" ? deps.envFile : platformFile(deps.envFile);
+  const file = targetFile(deps, way, url);
   return {
     way,
     values: { ...signin.values, QD_PUBLIC_URL: url, ...(api !== url && { QD_API_URL: `${api}/api`, CORS_ORIGINS: new URL(url).origin }), ...(functions && { SCHEDULER: "off", CRON_SECRET: "" }) },
     database,
+    proxy,
     parts: [
       { id: "address", title: t("Address", "Adresse"), lines: [url, ...(api !== url ? [api] : [])] },
       { id: "database", title: t("Database", "Datenbank"), lines: [database.summary] },
@@ -284,12 +343,42 @@ async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"):
   };
 }
 
-const platformFile = (envFile: string) => join(dirname(envFile), "quarterdeck.platform.env");
+/** Where an instance or a checkout is already, its own file; otherwise a folder of its own in the one folder for everything. */
+function targetFile({ envFile, folder }: WizardDeps, way: "here" | "file", url: string): string {
+  if (envFile) return way === "here" ? envFile : join(dirname(envFile), "quarterdeck.platform.env");
+  const name = new URL(url).hostname;
+  return join(folder, name, way === "here" ? "compose.yaml" : "platform.env");
+}
 
-async function askDatabase(iv: Interview, deps: WizardDeps, dataFolder: string | null, fixedFolder: boolean, serverless: boolean): Promise<DatabaseAnswer> {
+async function askDatabase(iv: Interview, deps: WizardDeps, dataFolder: string | null, fixedFolder: boolean, serverless: boolean, sameInstance = false): Promise<DatabaseAnswer> {
   const options = DATABASES.filter((d) => dataFolder || !d.needsDisk);
-  const id = await iv.choose({ id: "db.place", q: t("Where should the data be stored?", "Wo sollen die Daten gespeichert werden?"), options: options.map((d) => ({ value: d.id, label: d.label(), hint: d.hint() })) });
-  return options.find((d) => d.id === id)!.ask({ iv, fetch: deps.fetch, dataFolder, fixedFolder, serverless, tryDatabase: deps.tryDatabase });
+  for (;;) {
+    const id = await iv.choose({ id: "db.place", q: t("Where should the data be stored?", "Wo sollen die Daten gespeichert werden?"), options: options.map((d) => ({ value: d.id, label: d.label(), hint: d.hint() })) });
+    const answer = await options.find((d) => d.id === id)!.ask({ iv, fetch: deps.fetch, dataFolder, fixedFolder, serverless, tryDatabase: deps.tryDatabase });
+    const { link } = answer;
+    if (!link || sameInstance || !deps.holdsInstance || !(await iv.once("db.holds", link, () => deps.holdsInstance!(link)))) return answer;
+    const what = await iv.choose({
+      id: "db.existing",
+      help: t("This database already belongs to a Quarterdeck, with its accounts and data.", "Diese Datenbank gehört schon zu einem Quarterdeck, mit dessen Accounts und Daten."),
+      q: t("What do you want to do?", "Was möchtest du tun?"),
+      options: [
+        { value: "other", label: t("Use another, empty database", "Eine andere, leere Datenbank nehmen"), hint: t("For a fresh start. You can also empty this one at your provider and enter its link again.", "Für einen Neuanfang. Du kannst auch diese bei deinem Anbieter leeren und den Link noch einmal eingeben.") },
+        { value: "keep", label: t("Go on with this data", "Mit diesen Daten weitermachen"), hint: t("You sign in with your former account.", "Du meldest dich mit deinem bisherigen Account an.") },
+      ],
+    });
+    if (what === "other") {
+      iv.forget("db.place", "db.link", "db.existing");
+      continue;
+    }
+    const formerKey = await iv.secret({
+      id: "db.formerkey",
+      help: t("The connections in it (GitHub, cloud accounts) are encrypted with the key of the former setup. It is in the keys file that the wizard wrote then. Without it you connect them again.", "Die Verbindungen darin (GitHub, Cloud-Konten) sind mit dem Schlüssel der früheren Einrichtung verschlüsselt. Er steht in der Schlüssel-Datei, die der Assistent damals geschrieben hat. Ohne ihn verbindest du sie neu."),
+      q: t("Former encryption key (empty: I do not have it)", "Früherer Schlüssel (leer: habe ich nicht)"),
+      optional: true,
+      check: (v) => (Buffer.from(v, "base64").length === 32 ? null : t("That is no such key. It has 44 characters and ends in =.", "Das ist kein solcher Schlüssel. Er hat 44 Zeichen und endet mit =.")),
+    });
+    return { ...answer, summary: `${answer.summary} (${t("with its data", "mit ihren Daten")})`, existing: true, ...(formerKey && { formerKey }) };
+  }
 }
 
 async function askSignIn(iv: Interview, url: string, api: string, { reviews }: { reviews: boolean }): Promise<{ values: Record<string, string>; summary: string[] }> {
@@ -316,7 +405,8 @@ async function askSignIn(iv: Interview, url: string, api: string, { reviews }: {
       id: `si.${github}.id`,
       help:
         (github === "app" ? t("Create the GitHub App here (its permissions: docs/en/github.md):", "Lege die GitHub-App hier an (ihre Rechte: docs/de/github.md):") + " https://github.com/settings/apps/new" : t("Create the OAuth app here:", "Lege die OAuth-App hier an:") + " https://github.com/settings/applications/new") +
-        `\n  Application name: Quarterdeck\n  Homepage URL:     ${url}\n  Callback URL:     ${callback}\n` +
+        `\n  Application name:            Quarterdeck\n  Homepage URL:                ${url}\n  Callback URL (Redirect URI): ${callback}\n` +
+        (github === "oauth" ? t("Leave everything else as it is, \"Expire user access tokens\" too. ", "Alles andere lässt du, wie es ist, auch „Expire user access tokens“. ") : "") +
         t("GitHub then shows a client ID, and \"Generate a new client secret\" shows a secret.", "GitHub zeigt dann eine Client ID, und „Generate a new client secret“ zeigt ein Secret."),
       q: "Client ID",
       check: (v) => (/^[A-Za-z0-9._-]{8,}$/.test(v) ? null : t("That does not look like a client ID, for example Ov23li…", "Das sieht nicht nach einer Client ID aus, zum Beispiel Ov23li…")),
@@ -389,74 +479,132 @@ async function apply(iv: Interview, plan: Plan, deps: WizardDeps): Promise<Wizar
   const { io } = iv;
   io.out("");
   const values = await withKeys(iv, { ...plan.values, DATABASE_URL: await plan.database.url() });
+  if (plan.database.formerKey) values.ENCRYPTION_KEY = plan.database.formerKey;
+  mkdirSync(deps.folder, { recursive: true });
   if (plan.way !== "online") return applyFile(iv, plan, values, deps);
-  await applyOnline(iv, plan.online!, values, deps);
+  await applyOnline(iv, plan.online!, values, deps, !!plan.database.existing);
   return { way: plan.way, values };
 }
 
-function applyFile(iv: Interview, plan: Plan, values: Record<string, string>, { envFile }: WizardDeps): WizardResult {
+/** Configuration that is there already, from either kind of file. */
+function readConfiguration(file: string): Record<string, string> {
+  if (!existsSync(file)) return {};
+  const text = readFileSync(file, "utf8");
+  if (!file.endsWith(".yaml")) return parseEnvFile(text);
+  const env = (parseYaml(text) as { services?: { quarterdeck?: { environment?: Record<string, unknown> } } } | null)?.services?.quarterdeck?.environment ?? {};
+  return Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v).replaceAll("$$", "$")]));
+}
+
+function applyFile(iv: Interview, plan: Plan, values: Record<string, string>, deps: WizardDeps): WizardResult {
   const { io } = iv;
-  const file = plan.way === "here" ? envFile : platformFile(envFile);
+  const { envFile } = deps;
+  const url = values.QD_PUBLIC_URL!;
+  const file = targetFile(deps, plan.way as "here" | "file", url);
   const before = existsSync(file) ? readFileSync(file, "utf8") : null;
-  const known = before ? parseEnvFile(before) : {};
+  const known = readConfiguration(file);
   const elsewhere = Object.keys(known).filter((k) => k.endsWith("_FILE") && known[k]).map((k) => k.slice(0, -5));
   const kept = keepInstanceKeys(values, known, elsewhere);
+  if (plan.database.formerKey) kept.ENCRYPTION_KEY = plan.database.formerKey;
   if (INSTANCE_KEYS.some((k) => known[k] && kept[k] === known[k])) io.out(t("An instance is set up here already. Its own keys stay as they are, so its data stays readable.", "Hier ist schon eine Instanz eingerichtet. Ihre Schlüssel bleiben, wie sie sind, damit ihre Daten lesbar bleiben."));
-  if (plan.way === "here") {
-    if (before) copyFileSync(file, `${file}.bak`);
+  mkdirSync(dirname(resolve(file)), { recursive: true });
+  if (before && plan.way === "here") copyFileSync(file, `${file}.bak`);
+  const backup = before ? t(` The file before is ${file}.bak.`, ` Die Datei davor ist ${file}.bak.`) : "";
+  const next: string[] = [];
+  if (plan.way === "here" && envFile) {
     writeFileSync(file, updateEnvFile(before ?? "# Quarterdeck configuration, written by qd setup\n", kept), { mode: 0o600 });
-    io.out(t(`✓ Wrote ${file}.${before ? ` The file before is ${file}.bak.` : ""}`, `✓ ${file} geschrieben.${before ? ` Die Datei davor ist ${file}.bak.` : ""}`));
-    io.out(t("Start it with: docker compose up -d   (it runs already? docker compose restart quarterdeck)", "Starte es mit: docker compose up -d   (läuft es schon? docker compose restart quarterdeck)"));
+    io.out(t(`✓ Wrote ${file}.${backup}`, `✓ ${file} geschrieben.${backup}`));
+    next.push(t("Start it with: docker compose up -d   (it runs already? docker compose restart quarterdeck)", "Starte es mit: docker compose up -d   (läuft es schon? docker compose restart quarterdeck)"));
+  } else if (plan.way === "here") {
+    const source = deps.source ?? defaultSource();
+    const { hostname, port } = new URL(url);
+    const listen = `${plan.proxy === "own" && (url.startsWith("https:") || /^(localhost|127\.)/.test(hostname)) ? "127.0.0.1" : "0.0.0.0"}:${url.startsWith("https:") ? 8080 : port || 80}`;
+    const env = { ...kept, ...(url.startsWith("https:") && { TRUST_PROXY: "true" }) };
+    writeFileSync(file, composeFile(`ghcr.io/${source.split("/")[0]!.toLowerCase()}/quarterdeck:edge`, env, url, plan.proxy ?? "own", listen), { mode: 0o600 });
+    io.out(t(`✓ Wrote ${file}.${backup} It contains passwords and keys.`, `✓ ${file} geschrieben.${backup} Sie enthält Passwörter und Schlüssel.`));
+    next.push(t("Start it with these two commands (Docker has to run):", "Starte es mit diesen zwei Befehlen (Docker muss laufen):"), `  cd "${dirname(resolve(file))}"`, "  docker compose up -d", "", t(`Then open ${url}`, `Öffne dann ${url}`));
   } else {
     writeFileSync(file, updateEnvFile("# Import these variables into your platform, then delete this file.\n", kept), { mode: 0o600 });
     io.out(t(`✓ Wrote ${file}. It contains passwords: import it into the environment variables of your platform, then delete it.`, `✓ ${file} geschrieben. Sie enthält Passwörter: Übernimm sie in die Umgebungsvariablen deiner Plattform und lösche sie danach.`));
-    io.out(t("Container: ghcr.io, image quarterdeck, port 8080. Functions: quarterdeck-serverless.zip of a release. More: docs/en/deployment.md", "Container: ghcr.io, Image quarterdeck, Port 8080. Funktionen: quarterdeck-serverless.zip eines Release. Mehr: docs/de/deployment.md"));
+    next.push(t("Container: ghcr.io, image quarterdeck, port 8080. Functions: quarterdeck-serverless.zip of a release. More: docs/en/deployment.md", "Container: ghcr.io, Image quarterdeck, Port 8080. Funktionen: quarterdeck-serverless.zip eines Release. Mehr: docs/de/deployment.md"));
     if (kept.SCHEDULER === "off") {
       const api = kept.QD_API_URL ?? `${kept.QD_PUBLIC_URL}/api`;
-      io.out(t("Let a cron service call these addresses every minute, with the header Authorization: Bearer <CRON_SECRET from the file>:", "Lass einen Cron-Dienst diese Adressen jede Minute aufrufen, mit dem Header Authorization: Bearer <CRON_SECRET aus der Datei>:"));
-      for (const job of ["digest", "usage"]) io.out(`  ${api}/v1/internal/${job}/run`);
+      next.push(t("Let a cron service call these addresses every minute, with the header Authorization: Bearer <CRON_SECRET from the file>:", "Lass einen Cron-Dienst diese Adressen jede Minute aufrufen, mit dem Header Authorization: Bearer <CRON_SECRET aus der Datei>:"));
+      for (const job of ["digest", "usage"]) next.push(`  ${api}/v1/internal/${job}/run`);
     }
   }
-  io.out(kept.SESSION_SECRET ? t(`\nYou need this code once, for your account: ${firstAccountCode(kept.SESSION_SECRET)}`, `\nDiesen Code brauchst du einmal, für deinen Account: ${firstAccountCode(kept.SESSION_SECRET)}`) : t("\nThe log of the instance shows the code for the first account.", "\nDen Code für den ersten Account zeigt das Log der Instanz."));
+  if (!plan.database.existing) next.push(kept.SESSION_SECRET ? t(`\nYou need this code once, for your account: ${firstAccountCode(kept.SESSION_SECRET)}`, `\nDiesen Code brauchst du einmal, für deinen Account: ${firstAccountCode(kept.SESSION_SECRET)}`) : t("\nThe log of the instance shows the code for the first account.", "\nDen Code für den ersten Account zeigt das Log der Instanz."));
+  finish(io, t("Next steps", "Nächste Schritte"), next);
   return { way: plan.way, values: kept };
 }
 
-async function applyOnline(iv: Interview, online: NonNullable<Plan["online"]>, values: Record<string, string>, deps: WizardDeps): Promise<void> {
+function finish(io: TerminalIo, title: string, lines: string[]) {
+  if (io.finale) return io.finale(title, lines);
+  io.out(`\n${BLOCK}`);
+  for (const line of lines) io.out(line);
+}
+
+/** GitHub's computers are sometimes turned away by a hosting company that this computer reaches without trouble. */
+const NOT_REACHED = /timed out|no answer|ECONN|ETIMEDOUT|EHOSTUNREACH/i;
+
+async function applyOnline(iv: Interview, online: OnlinePlan, values: Record<string, string>, deps: WizardDeps, existingData: boolean): Promise<void> {
   const { io } = iv;
   const { fetch, wait } = deps;
   const { answer, url } = online;
   let last = await latestRun(fetch, answer);
-  await publish(iv, fetch, { ...online, values });
-  if (!answer.keepKeys) saveKeys(io, answer, url, values);
+  await busy(io, t("Setting up the repository", "Repository wird eingerichtet"), () => publish(iv, fetch, { ...online, values }));
+  if (!answer.keepKeys) saveKeys(io, deps.folder, answer, url, values, existingData);
 
+  const todoList = (todo: string[]) => todo.forEach((x) => io.out(explain(x).replace(/^/gm, "  "), "help"));
+  const actions = `https://github.com/${answer.repo}/actions`;
   for (;;) {
-    io.out(t("\nDeploying. This takes about three minutes ...", "\nWird veröffentlicht. Das dauert etwa drei Minuten ..."));
     let ticks = 0;
-    const run = await watchDeployment(fetch, answer, last, () => ++ticks % 12 === 0 && io.out(t(`  ... ${ticks / 12} min`, `  ... ${ticks / 12} min`)), wait);
-    if (!run) {
-      io.out(t(`It is still running or has not started: https://github.com/${answer.repo}/actions`, `Es läuft noch oder hat nicht begonnen: https://github.com/${answer.repo}/actions`));
-      return;
-    }
+    if (!io.busy) io.out(t("\nDeploying. This takes about three minutes ...", "\nWird veröffentlicht. Das dauert etwa drei Minuten ..."));
+    const run = await busy(io, t("Deploying, this takes about three minutes", "Wird veröffentlicht, das dauert etwa drei Minuten"), () =>
+      watchDeployment(fetch, answer, last, () => void (!io.busy && ++ticks % 12 === 0 && io.out(`  ... ${ticks / 12} min`)), wait));
+    if (!run) return finish(io, t("Almost", "Fast fertig"), [t(`It is still running or has not started: ${actions}`, `Es läuft noch oder hat nicht begonnen: ${actions}`)]);
     last = await latestRun(fetch, answer);
     if (!run.ok) {
       io.out(t("\n✗ The deployment failed:", "\n✗ Die Veröffentlichung ist fehlgeschlagen:"));
       for (const e of run.errors) io.out(e.replace(/^/gm, "  "));
       io.out(`  ${run.url}`);
-      if ((await io.line(t("\nEnter: try again   2: change my answers > ", "\nEnter: noch einmal versuchen   2: meine Angaben ändern > "))).trim() === "2") throw new SetupAbort(t("Choose what you want to change.", "Wähle, was du ändern willst."));
+      const webspace = ["sftp", "ftps"].includes(online.frontend.type) && run.errors.some((e) => NOT_REACHED.test(e));
+      if (webspace) io.out(t("\nThe backend is done; only the web app is missing. GitHub did not reach your web space. That often passes by itself, so trying again helps. This computer reached it before and can upload the files as well.", "\nDas Backend ist fertig, nur die Web-App fehlt noch. GitHub hat deinen Webspace nicht erreicht. Oft geht das von selbst vorbei, ein neuer Versuch hilft dann. Dieser Rechner hat ihn vorhin erreicht und kann die Dateien auch hochladen."), "help");
+      if (run.todo.length) {
+        io.out(t("\nThis is left for you in any case:", "\nDas bleibt in jedem Fall für dich zu tun:"));
+        todoList(run.todo);
+      }
+      const upload = webspace && deps.uploadHere;
+      const next = await menu(io, t(`\nEnter: try again   2: change my answers${upload ? "   3: upload from this computer" : ""} > `, `\nEnter: noch einmal versuchen   2: meine Angaben ändern${upload ? "   3: von diesem Rechner hochladen" : ""} > `), [
+        ["", t("Try again", "Noch einmal versuchen")],
+        ...(upload ? [["3", t("Upload the web app from this computer", "Web-App von diesem Rechner hochladen")] as [string, string]] : []),
+        ["2", t("Change my answers", "Meine Angaben ändern")],
+      ]);
+      if (next === "2") throw new SetupAbort(t("Choose what you want to change.", "Wähle, was du ändern willst."));
+      if (next === "3" && upload) {
+        const lines: string[] = [];
+        await busy(io, t("Uploading", "Lade hoch"), () => upload(online, (l) => void lines.push(l)));
+        for (const l of lines) io.out(`✓ ${l}`);
+        if (!run.todo.length) break;
+        io.out(t("\nThis is left for you to do:", "\nDas bleibt für dich zu tun:"));
+        todoList(run.todo);
+        break;
+      }
       await redeploy(fetch, answer);
       continue;
     }
     if (!run.todo.length) break;
     io.out(t("\n✓ Deployed. This is left for you to do:", "\n✓ Veröffentlicht. Das bleibt für dich zu tun:"));
-    for (const todo of run.todo) io.out(explain(todo).replace(/^/gm, "  "));
-    if ((await io.line(t("\nEnter: done, check again   2: later > ", "\nEnter: erledigt, noch einmal prüfen   2: später > "))).trim() === "2") {
-      io.out(t(`To check again later: https://github.com/${answer.repo}/actions, Deploy, "Run workflow".`, `Später noch einmal prüfen: https://github.com/${answer.repo}/actions, Deploy, „Run workflow“.`));
+    todoList(run.todo);
+    const later = await menu(io, t("\nEnter: done, check again   2: later > ", "\nEnter: erledigt, noch einmal prüfen   2: später > "), [["", t("Done, check again", "Erledigt, noch einmal prüfen")], ["2", t("Later", "Später")]]);
+    if (later === "2") {
+      io.out(t(`To check again later: ${actions}, Deploy, "Run workflow".`, `Später noch einmal prüfen: ${actions}, Deploy, „Run workflow“.`));
       break;
     }
     await redeploy(fetch, answer);
   }
-  io.out(`\n${BLOCK}\n${t(`Open ${url} and create your account.`, `Öffne ${url} und lege deinen Account an.`)}`);
-  if (!answer.keepKeys) io.out(t(`You need the setup code from ${keysFile(answer)} for it.`, `Dafür brauchst du den Setup-Code aus ${keysFile(answer)}.`));
+  finish(io, t("Done!", "Fertig!"), existingData || answer.keepKeys
+    ? [t(`Open ${url} and sign in as before.`, `Öffne ${url} und melde dich an wie bisher.`)]
+    : [t(`1. Open ${url} and create your account.`, `1. Öffne ${url} und lege deinen Account an.`), t(`2. You need the setup code for it. It is in ${keysFile(deps.folder, answer)}`, `2. Dafür brauchst du den Setup-Code. Er steht in ${keysFile(deps.folder, answer)}`), t("3. Put code and key into your password manager and delete the file.", "3. Übernimm Code und Schlüssel in deinen Passwort-Manager und lösche die Datei.")]);
 }
 
 /** The deployment reports in English; the one thing nearly everybody has to do is said in both languages. */
@@ -471,26 +619,26 @@ function explain(todo: string): string {
   );
 }
 
-const keysFile = ({ repo }: RepositoryAnswer) => `${repo.split("/")[1]}-keys.txt`;
+const keysFile = (folder: string, { repo }: RepositoryAnswer) => join(resolve(folder), repo.split("/")[1]!, "keys.txt");
 
 /** In a file instead of on the screen: people send each other what a terminal shows. */
-function saveKeys(io: TerminalIo, answer: RepositoryAnswer, url: string, values: Record<string, string>) {
-  const file = resolve(keysFile(answer));
+function saveKeys(io: TerminalIo, folder: string, answer: RepositoryAnswer, url: string, values: Record<string, string>, existingData: boolean) {
+  const file = keysFile(folder, answer);
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(
     file,
     [
       `Quarterdeck, ${url}`,
       "",
-      t("Setup code, needed once for the first account:", "Setup-Code, einmal nötig für den ersten Account:"),
-      firstAccountCode(values.SESSION_SECRET!),
-      "",
+      ...(existingData ? [] : [t("Setup code, needed once for the first account:", "Setup-Code, einmal nötig für den ersten Account:"), firstAccountCode(values.SESSION_SECRET!), ""]),
       t("Encryption key. Without it, the stored tokens in a backup of the database are unreadable:", "Schlüssel. Ohne ihn sind die gespeicherten Tokens in einer Sicherung der Datenbank nicht lesbar:"),
       values.ENCRYPTION_KEY!,
       "",
-      t("Put both into your password manager, then delete this file.", "Übernimm beides in deinen Passwort-Manager und lösche diese Datei dann."),
+      t("Put this into your password manager, then delete this file.", "Übernimm das in deinen Passwort-Manager und lösche diese Datei dann."),
+      ...(/onedrive|dropbox|icloud|google ?drive/i.test(file) ? [t("This folder is copied to a cloud service, so do not leave the file lying here.", "Dieser Ordner wird in einen Cloud-Dienst kopiert, lass die Datei also nicht liegen.")] : []),
       "",
     ].join("\n"),
     { mode: 0o600 },
   );
-  io.out(t(`✓ Setup code and key are in ${file}\n  Put them into your password manager, then delete the file.`, `✓ Setup-Code und Schlüssel stehen in ${file}\n  Übernimm sie in deinen Passwort-Manager und lösche die Datei dann.`));
+  io.out(t(`✓ Setup code and key are in ${file}`, `✓ Setup-Code und Schlüssel stehen in ${file}`));
 }
