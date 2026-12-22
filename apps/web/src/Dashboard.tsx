@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Focus } from "./Focus";
-import { GettingStarted } from "./GettingStarted";
+import { Empty } from "./Empty";
 import { refreshGitHub } from "./autoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { api, errorText, formatDate, formatTimestamp, safeHref, type Dashboard as Data, type Page, type Project } from "./api";
@@ -57,9 +57,13 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
   const tiles = [
     { n: data.counts.dueToday, label: t("due today", "heute fällig"), href: "/tasks" },
     { n: data.counts.overdue, label: t("overdue", "überfällig"), href: "/tasks", warn: data.counts.overdue > 0 },
-    { n: data.counts.reviews, label: t("waiting for you", "warten auf dich"), href: "/github/activity" },
-    { n: data.counts.openPulls, label: t("open PRs", "offene PRs"), href: "/github/activity" },
+    // Without repositories these two could only ever say zero.
+    ...(data.sync ? [
+      { n: data.counts.reviews, label: t("waiting for you", "warten auf dich"), href: "/github/activity" },
+      { n: data.counts.openPulls, label: t("open PRs", "offene PRs"), href: "/github/activity" },
+    ] : []),
   ];
+  const quiet = data.activity.length === 0 && source === "";
   const day = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${data.today}T00:00:00Z`));
 
   return (
@@ -69,7 +73,6 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
         <h1>{t("Today", "Heute")}</h1>
       </div>
       <Focus apiUrl={apiUrl} />
-      <GettingStarted apiUrl={apiUrl} openTasks={data.counts.open} onChange={() => void load().catch(() => undefined)} />
       {error && <div className="error" role="alert">{error}</div>}
       {projects.length > 0 && (
         <select aria-label={t("Filter by project", "Nach Projekt filtern")} value={project} onChange={(e) => setProject(e.target.value)}>
@@ -102,7 +105,9 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
 
           <section className="card" aria-labelledby="tk">
             <div className="hd"><h2 id="tk">{t("Tasks", "Aufgaben")}</h2><a className="small" href="/tasks">{data.counts.open} {t("open", "offen")}</a></div>
-            {data.tasks.length === 0 && <p className="muted" style={{ padding: "0 16px" }}>{t("Nothing is due today.", "Heute ist nichts fällig.")}</p>}
+            {data.tasks.length === 0 && (data.counts.open === 0
+              ? <Empty text={t("No open tasks.", "Keine offenen Aufgaben.")} href="/capture?kind=task" label={t("Add a task", "Aufgabe anlegen")} />
+              : <p className="muted" style={{ padding: "0 16px" }}>{t("Nothing is due today.", "Heute ist nichts fällig.")}</p>)}
             {data.tasks.map((x) => (
               <div key={x.id} className="task">
                 <input type="checkbox" id={`d-${x.id}`} checked={false} onChange={() => void complete(x.id)} />
@@ -117,7 +122,19 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
         </div>
 
         <div className="stack">
-          <section className="stack" style={{ gap: 10 }} aria-labelledby="ac">
+          {!data.sync && (
+            <section className="card" aria-labelledby="gh">
+              <div className="hd"><h2 id="gh">GitHub</h2></div>
+              <Empty text={t("Pull requests, issues and reviews of your repositories.", "Pull Requests, Issues und Reviews deiner Repositories.")} href="/github" />
+            </section>
+          )}
+          {data.cloudAccounts === 0 && (
+            <section className="card" aria-labelledby="cs">
+              <div className="hd"><h2 id="cs">{t("Cloud usage", "Cloud-Verbrauch")}</h2></div>
+              <Empty text={t("How much of your providers’ quotas is used.", "Wie viel von den Kontingenten deiner Anbieter verbraucht ist.")} href="/cloud?add=1" />
+            </section>
+          )}
+          {!quiet && <section className="stack" style={{ gap: 10 }} aria-labelledby="ac">
             <h2 id="ac">{t("Activity", "Aktivität")}</h2>
             <div className="chips" role="group" aria-label={t("Filter by source", "Nach Quelle filtern")}>
               {SOURCES.map((s) => <button key={s.id} type="button" className="chip" aria-pressed={source === s.id} onClick={() => setSource(s.id)}>{s.label}</button>)}
@@ -134,7 +151,7 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
                 );
               })}
             </div>
-          </section>
+          </section>}
 
           {data.quotas.length > 0 && (
             <section className="card" aria-labelledby="cq">

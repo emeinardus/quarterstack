@@ -6,7 +6,7 @@ Quarterdeck kann **Push-Nachrichten** an deine Browser und Handys schicken, dami
 
 Push braucht ein **VAPID-Schlüsselpaar**: Der Server signiert seine Nachrichten mit dem privaten Schlüssel, Browser bekommen den öffentlichen.
 
-- **Mit dem Wizard:** `qd setup` fragt „Push-Nachrichten an Browser schicken?“; der Browser-Wizard hat denselben Schalter im letzten Schritt. Beide erzeugen die Schlüssel und schreiben `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in `quarterdeck.env`.
+- **Mit dem Wizard:** `qd setup` fragt „Push-Nachrichten an Browser schicken?“; der Browser-Wizard schaltet es immer ein. Niemand bekommt eine Nachricht, bevor er sie auf einem Gerät erlaubt. Beide erzeugen die Schlüssel und schreiben `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in `quarterdeck.env`.
 - **Von Hand:** `qd vapid` gibt die drei Zeilen aus. Trage sie in `quarterdeck.env` oder in die Variablen deiner Plattform ein (der private Schlüssel ist ein Geheimnis; nimm `VAPID_PRIVATE_KEY_FILE`, wenn du Geheimnisse in Dateien hältst).
 
 Weitere Schlüssel (siehe [Konfiguration](configuration.md)):

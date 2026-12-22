@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, errorText, formatTimestamp, safeHref, type Issue, type PullRequest, type TrackedRepo } from "./api";
 import { refreshGitHub } from "./autoRefresh";
+import { Empty } from "./Empty";
 import { t } from "./i18n";
 
 type Tab = "pulls" | "issues";
@@ -102,7 +103,7 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
       </div>
 
       <div className="card">
-        {repos.length === 0 && items !== null && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("No repositories chosen yet.", "Noch keine Repositories ausgewählt.")} <a href="/github" style={{ textDecoration: "underline" }}>{t("Set up GitHub", "GitHub einrichten")}</a></p>}
+        {repos.length === 0 && items !== null && <Empty text={t("No repositories chosen yet.", "Noch keine Repositories ausgewählt.")} href="/github" />}
         {repos.length > 0 && items?.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{onlyOpen ? t("Nothing open.", "Nichts Offenes.") : t("Nothing found.", "Nichts gefunden.")} {t("“Refresh” fetches the latest state from GitHub.", "Mit „Aktualisieren“ holst du den neuesten Stand von GitHub.")}</p>}
         {tab === "pulls" && pulls?.map((p) => (
           <div key={p.id} style={{ padding: "12px 16px", borderTop: "1px solid var(--line)" }} className="stack">

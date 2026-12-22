@@ -90,7 +90,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
   const [data, setData] = useState<SettingsOverview | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [cleared, setCleared] = useState<Set<string>>(new Set());
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(() => new URLSearchParams(location.search).get("find") ?? "");
   const [error, setError] = useState<string | null>(null);
   /** Shown next to the save button: the top of this long page is out of sight then. */
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -152,7 +152,8 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
   if (!data) return <div className="stack"><h1>{t("Settings", "Einstellungen")}</h1>{error ? <div className="error" role="alert">{error}</div> : <p className="muted">{t("Loading …", "Lädt …")}</p>}</div>;
 
   const q = filter.trim().toLowerCase();
-  const visible = data.items.filter((i) => i.state !== "planned" && (q === "" || i.key.toLowerCase().includes(q) || i.description[lang].toLowerCase().includes(q)));
+  const groupTitle = (id: string) => data.groups.find((g) => g.id === id)?.title[lang] ?? "";
+  const visible = data.items.filter((i) => i.state !== "planned" && (q === "" || i.key.toLowerCase().includes(q) || i.description[lang].toLowerCase().includes(q) || groupTitle(i.group).toLowerCase().includes(q)));
 
   return (
     <div className="stack">

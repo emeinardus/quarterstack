@@ -7,8 +7,6 @@ RUN corepack enable
 WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web ./apps/web
-# The example data is shared with the command line.
-COPY packages/core/src/demo.ts ./packages/core/src/demo.ts
 RUN pnpm install --frozen-lockfile --filter @quarterdeck/web
 RUN pnpm --filter @quarterdeck/web build
 

@@ -50,6 +50,7 @@ describe("overview", () => {
     expect(r.body.tasks.map((t: { title: string }) => t.title)).toEqual(["old", "today"]);
     expect(r.body.tasks[0].projectName).toBe("Site");
     expect(r.body.sync).toBeNull();
+    expect(r.body.cloudAccounts).toBe(0);
     expect(r.body.activity).toHaveLength(4);
   });
 

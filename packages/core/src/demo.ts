@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Example data for a fresh instance. Used by `qd demo` and by the web app, so both make and remove the same things.
-// No imports: the web app bundles this file as it is.
+// Example data for a fresh instance, used by `qd demo`.
 
 /** Everything the demo makes starts with this, so it can be found and removed again. */
 export const DEMO_PREFIX = "Demo: ";

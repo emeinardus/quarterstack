@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type GitHubStatus } from "./api";
-import { copyText } from "./browser";
+import { RegisterApp } from "./GitHubApp";
 import { t } from "./i18n";
-import type { SettingsOverview } from "./Settings";
+import type { SettingItem, SettingsOverview } from "./Settings";
+
+/** The two values of the app, and GitHub added to the ways to sign in where this page may change that. */
+export function connectValues(items: Pick<SettingItem, "key" | "state" | "value">[], id: string, secret: string): Record<string, string> {
+  const methods = items.find((i) => i.key === "AUTH_METHODS");
+  const now = (methods?.value ?? "local").split(",").map((m) => m.trim()).filter(Boolean);
+  return {
+    GITHUB_CLIENT_ID: id.trim(),
+    GITHUB_CLIENT_SECRET: secret.trim(),
+    ...(methods?.state === "editable" && !now.includes("github") && { AUTH_METHODS: [...now, "github"].join(",") }),
+  };
+}
 
 /** An admin registers the app on GitHub and enters its two values right here, without the settings list. */
 export function ConnectGitHub({ apiUrl, admin, setup, mode }: { apiUrl: string; admin: boolean; setup: GitHubStatus["setup"]; mode: GitHubStatus["mode"] }) {
@@ -11,7 +22,6 @@ export function ConnectGitHub({ apiUrl, admin, setup, mode }: { apiUrl: string; 
   const [id, setId] = useState("");
   const [secret, setSecret] = useState("");
   const [state, setState] = useState<"form" | "saving" | "restarting" | "restart-yourself">("form");
-  const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,7 +35,7 @@ export function ConnectGitHub({ apiUrl, admin, setup, mode }: { apiUrl: string; 
     setError(null);
     setState("saving");
     try {
-      const saved = await api<{ overview: SettingsOverview }>(apiUrl, "/v1/settings", { method: "PUT", json: { set: { GITHUB_CLIENT_ID: id.trim(), GITHUB_CLIENT_SECRET: secret.trim() } } });
+      const saved = await api<{ overview: SettingsOverview }>(apiUrl, "/v1/settings", { method: "PUT", json: { set: connectValues(settings?.items ?? [], id, secret) } });
       setSecret("");
       if (!saved.overview.canRestart) return setState("restart-yourself");
       await api(apiUrl, "/v1/settings/restart", { method: "POST", json: {} });
@@ -48,12 +58,6 @@ export function ConnectGitHub({ apiUrl, admin, setup, mode }: { apiUrl: string; 
     }
   }
 
-  const values = [
-    { label: "Application name", value: "Quarterdeck" },
-    { label: "Homepage URL", value: setup.homepageUrl },
-    { label: mode === "app" ? "Callback URL" : "Authorization callback URL", value: setup.callbackUrl },
-  ];
-
   return (
     <section className="card stack" style={{ padding: 16 }} aria-labelledby="connect-gh">
       <h2 id="connect-gh" style={{ margin: 0 }}>{t("Connect GitHub", "GitHub verbinden")}</h2>
@@ -61,19 +65,7 @@ export function ConnectGitHub({ apiUrl, admin, setup, mode }: { apiUrl: string; 
       {state === "restart-yourself" && <p role="status" style={{ margin: 0 }}>{t("Saved. Restart the server, then reload this page.", "Gespeichert. Starte den Server neu und lade dann diese Seite neu.")}</p>}
       {(state === "form" || state === "saving") && (
         <>
-          <p className="muted" style={{ margin: 0 }}>
-            {t("1. Register an app on GitHub with these values.", "1. Registriere bei GitHub eine App mit diesen Werten.")}{" "}
-            {mode === "app" && t("The permissions it needs are listed in the docs, page “GitHub”.", "Die nötigen Rechte stehen in der Doku, Seite „GitHub“.")}
-          </p>
-          <div><a className="btn pri" href={setup.registerUrl} target="_blank" rel="noreferrer">{t("Open GitHub", "GitHub öffnen")}</a></div>
-          <dl className="stack small" style={{ margin: 0 }}>
-            {values.map((v) => (
-              <div key={v.label} className="row" style={{ justifyContent: "space-between" }}>
-                <div style={{ minWidth: 0 }}><dt className="muted">{v.label}</dt><dd style={{ margin: 0, overflowWrap: "anywhere" }}><code>{v.value}</code></dd></div>
-                <button type="button" className="btn" aria-label={t(`Copy ${v.label}`, `${v.label} kopieren`)} onClick={() => void copyText(v.value).then(() => setCopied(v.label), () => setError(t("The browser refused to copy.", "Kopieren wurde vom Browser verweigert.")))}>{copied === v.label ? t("Copied", "Kopiert") : t("Copy", "Kopieren")}</button>
-              </div>
-            ))}
-          </dl>
+          <RegisterApp mode={mode} {...setup} />
           {settings && !settings.writable ? (
             <p style={{ margin: 0 }}>{t("2. This instance takes its configuration from the platform. Add", "2. Diese Instanz bekommt ihre Konfiguration von der Plattform. Trage dort")} <code>GITHUB_CLIENT_ID</code> {t("and", "und")} <code>GITHUB_CLIENT_SECRET</code> {t("there and deploy again.", "ein und deploye neu.")}</p>
           ) : (

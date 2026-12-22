@@ -165,7 +165,7 @@ function Page({ path, apiUrl, user, onLogout }: { path: string; apiUrl: string; 
   if (path.startsWith("/capture")) return <Capture apiUrl={apiUrl} />;
   if (path.startsWith("/github/activity")) return <Activity apiUrl={apiUrl} />;
   if (path.startsWith("/github")) return <GitHub apiUrl={apiUrl} admin={user.role === "admin"} />;
-  if (path.startsWith("/notifications")) return <Notifications apiUrl={apiUrl} />;
+  if (path.startsWith("/notifications")) return <Notifications apiUrl={apiUrl} admin={user.role === "admin"} />;
   if (path.startsWith("/releases")) return <Releases apiUrl={apiUrl} />;
   if (path.startsWith("/reviews")) return <Reviews apiUrl={apiUrl} />;
   if (path.startsWith("/cloud")) return <Cloud apiUrl={apiUrl} />;

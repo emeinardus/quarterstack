@@ -3,9 +3,10 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError } from "./api";
 import { t } from "./i18n";
 import { FIRST_CODE } from "./Auth";
+import { RegisterApp } from "./GitHubApp";
 import { LanguageSwitch } from "./LanguageSwitch";
 
-const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub", t("Sign-in", "Anmeldung"), t("E-mail and reviews", "E-Mail und Reviews"), t("Check and save", "Prüfen und speichern")];
+const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub"];
 const LAST = STEPS.length - 1;
 
 /** The same rule as for QD_PUBLIC_URL on the server. */
@@ -37,13 +38,8 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [unencrypted, setUnencrypted] = useState(false);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
-  const [methods, setMethods] = useState<("local" | "oidc" | "github")[]>(["local"]);
-  const [oidc, setOidc] = useState({ issuer: "", clientId: "", clientSecret: "", displayName: "" });
-  const [push, setPush] = useState(false);
   const [app, setApp] = useState(false);
   const [appSlug, setAppSlug] = useState("");
-  const [mail, setMail] = useState<{ driver: "log" | "smtp" | "postmark" | "resend"; from: string; secret: string }>({ driver: "log", from: "", secret: "" });
-  const [claudeToken, setClaudeToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -81,19 +77,19 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       if (!r.ok) throw new Error(r.error ?? t("Connection failed", "Verbindung fehlgeschlagen"));
     });
 
-  const complete = () =>
+  /** Everything else (mail, single sign-on, reviews) is set up where it is used. */
+  const complete = (withGitHub: boolean) =>
     run(async () => {
+      const github = { mode: app ? "app" : "oauth", clientId: clientId.trim(), clientSecret: clientSecret.trim(), ...(app && appSlug.trim() && { appSlug: appSlug.trim() }) };
       const saved = await api<{ firstAccountCode: string | null }>(apiUrl, "/v1/setup/complete", {
         method: "POST",
         headers,
         json: {
           publicUrl: publicUrl.trim(),
           databaseUrl,
-          ...(clientId && { github: app ? { mode: "app", clientId, clientSecret, ...(appSlug && { appSlug }) } : { mode: "oauth", clientId, clientSecret } }),
-          ...(mail.driver !== "log" && { mail: { driver: mail.driver, from: mail.from, ...(mail.driver === "smtp" ? { smtpUrl: mail.secret } : { apiKey: mail.secret }) } }),
-          ...(claudeToken && { claudeToken }),
-          ...(push && { push: true }),
-          auth: { methods, ...(methods.includes("oidc") && { oidc: { ...oidc, displayName: oidc.displayName || undefined } }) },
+          ...(withGitHub && { github }),
+          auth: { methods: withGitHub ? ["local", "github"] : ["local"] },
+          push: true, // makes the keys; nobody gets a message before switching it on for a device
         },
       });
       // The next page creates the first account and needs this code; this tab already proved that it may.
@@ -113,10 +109,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       }, 1500);
     });
 
-  // GitHub is optional here; it can be connected later in the settings.
-  const oidcComplete = !methods.includes("oidc") || (!!oidc.issuer && !!oidc.clientId && !!oidc.clientSecret);
-  const githubOk = !methods.includes("github") || !!clientId;
-  const canNext = [code.length >= 12, isAddress(publicUrl) && (db === "sqlite" ? sqlitePath.trim().startsWith("/") : !!dbStatus), !!clientId === !!clientSecret, methods.length > 0 && oidcComplete && githubOk, mail.driver === "log" || (!!mail.from && !!mail.secret), true][step];
+  const canNext = [code.length >= 12, isAddress(publicUrl) && (db === "sqlite" ? sqlitePath.trim().startsWith("/") : !!dbStatus), !!clientId.trim() && !!clientSecret.trim()][step];
   /** What went wrong on one step says nothing about the next. */
   const go = (to: number) => {
     setError(null);
@@ -129,10 +122,9 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
     if (step === 1 && db === "postgres" && pgUrl && !dbStatus) void testDb();
     else if (!canNext) return;
     else if (step === 0) void unlock();
-    else if (step === LAST) void complete();
+    else if (step === LAST) void complete(true);
     else go(step + 1);
   }
-  const toggle = (m: "local" | "oidc" | "github") => setMethods(methods.includes(m) ? methods.filter((x) => x !== m) : [...methods, m]);
 
   return (
     <form className="wizard" onSubmit={submit} noValidate>
@@ -176,87 +168,40 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         </section>
       )}
 
-      {step === 2 && (
+      {step === LAST && !done && (
         <section className="stack">
           <h1>{t("Connect GitHub", "GitHub verbinden")}</h1>
-          <p className="muted" style={{ margin: 0 }}>{t("Optional: create an OAuth app and copy client ID and secret here. Skip this if you like: the GitHub page guides you through it later.", "Optional: Lege eine OAuth-App an und kopiere Client-ID und Secret hierher. Du kannst das überspringen: Die GitHub-Seite führt dich später hindurch.")}</p>
-          <div className="row" role="group" aria-label={t("Kind of app", "Art der App")}>
-            <button type="button" className={app ? "btn" : "btn pri"} aria-pressed={!app} onClick={() => setApp(false)}>OAuth App</button>
-            <button type="button" className={app ? "btn pri" : "btn"} aria-pressed={app} onClick={() => setApp(true)}>GitHub App</button>
-          </div>
-          {app && <div className="field"><label htmlFor="slug">{t("Name in the app’s address (optional)", "Name in der Adresse der App (optional)")}</label><input id="slug" className="mono" placeholder="my-quarterdeck" value={appSlug} onChange={(e) => setAppSlug(e.target.value)} /></div>}
-          <div className="small">{t("At", "Unter")} <a href={app ? "https://github.com/settings/apps/new" : "https://github.com/settings/applications/new"} target="_blank" rel="noreferrer">{app ? "github.com/settings/apps/new" : "github.com/settings/applications/new"}</a> {t("enter:", "eintragen:")}</div>
-          <div className="code">{`Homepage URL   ${base}\nCallback URL   ${base}/api/v1/auth/github/callback`}</div>
-          <div className="field"><label htmlFor="cid">Client-ID</label><input id="cid" className="mono" value={clientId} onChange={(e) => setClientId(e.target.value)} /></div>
-          <div className="field"><label htmlFor="cs">Client-Secret</label><input id="cs" className="mono" type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} /></div>
-        </section>
-      )}
-
-      {step === 3 && (
-        <section className="stack">
-          <h1>{t("How do people sign in?", "Wie meldet man sich an?")}</h1>
-          <p className="muted" style={{ margin: 0 }}>{t("Choose one or more methods. You can change this later in the settings.", "Wähle eine oder mehrere Methoden. Später änderbar in den Einstellungen.")}</p>
-          <button type="button" className="opt" aria-pressed={methods.includes("local")} onClick={() => toggle("local")}><span><b>{t("E-mail and password", "E-Mail und Passwort")}</b><br /><span className="small muted">{t("Built in, no external service.", "Eingebaut, ohne externen Dienst.")}</span></span></button>
-          <button type="button" className="opt" aria-pressed={methods.includes("oidc")} onClick={() => toggle("oidc")}><span><b>OpenID Connect (SSO)</b><br /><span className="small muted">{t("Keycloak, Authentik, Auth0, Microsoft Entra, Google, Supabase Auth and others.", "Keycloak, Authentik, Auth0, Microsoft Entra, Google, Supabase Auth und andere.")}</span></span></button>
-          {methods.includes("oidc") && (
-            <div className="card stack" style={{ padding: 16 }}>
-              <div className="small">{t("Enter this redirect URI at the provider:", "Redirect-URI beim Anbieter eintragen:")}</div>
-              <div className="code">{`${base}/api/v1/auth/oidc/callback`}</div>
-              <div className="field"><label htmlFor="oi">Issuer-URL</label><input id="oi" className="mono" placeholder="https://id.example.org/realms/main" value={oidc.issuer} onChange={(e) => setOidc({ ...oidc, issuer: e.target.value })} /></div>
-              <div className="field"><label htmlFor="oc">Client-ID</label><input id="oc" className="mono" value={oidc.clientId} onChange={(e) => setOidc({ ...oidc, clientId: e.target.value })} /></div>
-              <div className="field"><label htmlFor="os">Client-Secret</label><input id="os" className="mono" type="password" value={oidc.clientSecret} onChange={(e) => setOidc({ ...oidc, clientSecret: e.target.value })} /></div>
-              <div className="field"><label htmlFor="od">{t("Name on the button (optional)", "Name auf dem Button (optional)")}</label><input id="od" placeholder="Single Sign-On" value={oidc.displayName} onChange={(e) => setOidc({ ...oidc, displayName: e.target.value })} /></div>
+          <p className="muted" style={{ margin: 0 }}>{t("For pull requests, issues, reviews and releases, and to sign in with GitHub.", "Für Pull Requests, Issues, Reviews und Releases und zum Anmelden mit GitHub.")}</p>
+          <RegisterApp mode={app ? "app" : "oauth"} registerUrl={`https://github.com/settings/${app ? "apps" : "applications"}/new`} homepageUrl={base} callbackUrl={`${base}/api/v1/auth/github/callback`} />
+          <p className="muted" style={{ margin: 0 }}>{t("2. Enter what GitHub shows you.", "2. Trage ein, was GitHub dir anzeigt.")}</p>
+          <div className="field"><label htmlFor="cid">Client ID</label><input id="cid" className="mono" autoComplete="off" value={clientId} onChange={(e) => setClientId(e.target.value)} /></div>
+          <div className="field"><label htmlFor="cs">Client secret</label><input id="cs" className="mono" type="password" autoComplete="off" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} /></div>
+          <details>
+            <summary className="small muted" style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>{t("Use a GitHub App instead (finer permissions)", "Stattdessen eine GitHub App nutzen (feinere Rechte)")}</summary>
+            <div className="stack">
+              <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={app} onChange={(e) => setApp(e.target.checked)} /> {t("It is a GitHub App", "Es ist eine GitHub App")}</label>
+              {app && <div className="field"><label htmlFor="slug">{t("Name in the app’s address (optional)", "Name in der Adresse der App (optional)")}</label><input id="slug" className="mono" placeholder="my-quarterdeck" value={appSlug} onChange={(e) => setAppSlug(e.target.value)} /></div>}
             </div>
-          )}
-          <button type="button" className="opt" aria-pressed={methods.includes("github")} onClick={() => toggle("github")} disabled={!clientId}><span><b>{t("Sign in with GitHub", "Mit GitHub anmelden")}</b><br /><span className="small muted">{clientId ? t("Uses the GitHub app from the previous step.", "Nutzt die GitHub-App aus dem vorigen Schritt.") : t("First enter an app in the GitHub step.", "Erst im Schritt GitHub eine App eintragen.")}</span></span></button>
+          </details>
         </section>
       )}
 
-      {step === 4 && (
+      {done && (
         <section className="stack">
-          <h1>{t("E-mail and reviews", "E-Mail und Reviews")}</h1>
-          <p className="muted" style={{ margin: 0 }}>{t("Both are optional and can be set later in the settings.", "Beides ist optional und später in den Einstellungen änderbar.")}</p>
-          <div className="field">
-            <label htmlFor="md">{t("How are e-mails sent?", "Wie werden E-Mails versendet?")}</label>
-            <select id="md" value={mail.driver} onChange={(e) => setMail({ ...mail, driver: e.target.value as typeof mail.driver, secret: "" })}>
-              <option value="log">{t("Not at all for now", "Vorerst gar nicht")}</option>
-              <option value="smtp">SMTP</option>
-              <option value="postmark">Postmark</option>
-              <option value="resend">Resend</option>
-            </select>
-          </div>
-          {mail.driver !== "log" && (
-            <>
-              <div className="field"><label htmlFor="ms">{mail.driver === "smtp" ? t("SMTP address", "SMTP-Adresse") : t("API key", "API-Schlüssel")}</label><input id="ms" className="mono" type="password" placeholder={mail.driver === "smtp" ? "smtp://user:password@mail.example.org:587" : ""} value={mail.secret} onChange={(e) => setMail({ ...mail, secret: e.target.value })} /></div>
-              <div className="field"><label htmlFor="mf">{t("Sender", "Absender")}</label><input id="mf" placeholder="Quarterdeck <qd@example.org>" value={mail.from} onChange={(e) => setMail({ ...mail, from: e.target.value })} /></div>
-            </>
-          )}
-          <div className="field"><label htmlFor="ct">{t("Claude token for pull request reviews (optional)", "Claude-Token für Pull-Request-Reviews (optional)")}</label><input id="ct" className="mono" type="password" value={claudeToken} onChange={(e) => setClaudeToken(e.target.value)} /></div>
-          <div className="small muted">{t("Get it with “claude setup-token”. Reviews then run in Docker containers: the server needs access to Docker and the runner image, see “Claude reviews” in the documentation.", "Erzeugt mit „claude setup-token“. Reviews laufen dann in Docker-Containern: Der Server braucht Zugriff auf Docker und das Runner-Image, siehe „Claude-Reviews“ in der Dokumentation.")}</div>
-        </section>
-      )}
-
-      {step === LAST && (
-        <section className="stack">
-          <h1>{done ? t("Saved", "Gespeichert") : t("All set", "Alles bereit")}</h1>
-          <div className="card">
-            {[[t("Address", "Adresse"), publicUrl], [t("Database", "Datenbank"), db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? t(`OAuth app ${clientId}`, `OAuth-App ${clientId}`) : t("later", "später")], [t("Sign-in", "Anmeldung"), methods.map((m) => ({ local: t("E-mail", "E-Mail"), oidc: "SSO", github: "GitHub" })[m]).join(", ")], ["E-Mail", mail.driver === "log" ? t("later", "später") : mail.driver], ["Reviews", claudeToken ? "Claude" : t("off", "aus")], [t("Push in the browser", "Push im Browser"), push ? t("on, keys are generated", "an, Schlüssel werden erzeugt") : t("off", "aus")]].map(([k, v]) => (
-              <div key={k} className="row" style={{ padding: "12px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}><span>{k}</span><span className="small muted mono">{v}</span></div>
-            ))}
-          </div>
-          {!done && (
-            <button type="button" className="opt" aria-pressed={push} onClick={() => setPush(!push)}><span><b>{t("Push messages in the browser", "Push-Nachrichten im Browser")}</b><br /><span className="small muted">{t("Optional. Messages even with the app closed. Needs an https address (localhost works too). Quarterdeck generates the keys itself.", "Optional. Meldungen auch bei geschlossener App. Braucht eine https-Adresse (localhost geht auch). Die Schlüssel erzeugt Quarterdeck selbst.")}</span></span></button>
-          )}
-          <div className="small muted">{done ? (restarts ? t("Quarterdeck restarts and reloads this page in a moment.", "Quarterdeck startet neu und lädt diese Seite gleich neu.") : t("The server has stopped. Start it again the way you did before; this page then reloads by itself.", "Der Server ist beendet. Starte ihn wieder so wie zuvor; diese Seite lädt sich dann von selbst neu.")) : t("Written to quarterdeck.env (mode 600). Secrets never appear in the browser.", "Wird nach quarterdeck.env geschrieben (Rechte 600). Secrets erscheinen nie im Browser.")}</div>
+          <h1>{t("Saved", "Gespeichert")}</h1>
+          <p className="muted" role="status" style={{ margin: 0 }}>{restarts ? t("Quarterdeck restarts. In a moment you create your account here.", "Quarterdeck startet neu. Gleich legst du hier dein Konto an.") : t("The server has stopped. Start it again the way you did before; this page then reloads by itself.", "Der Server ist beendet. Starte ihn wieder so wie zuvor; diese Seite lädt sich dann von selbst neu.")}</p>
         </section>
       )}
 
       {error && <div className="error" role="alert">{error}</div>}
 
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <button type="button" className="btn" disabled={step <= 1 || busy || done} onClick={() => go(step - 1)}>{t("Back", "Zurück")}</button>
-        <button key={step === LAST ? "save" : "next"} type="submit" className="btn pri" disabled={!canNext || busy || done}>{step === LAST ? (restarts ? t("Save and restart", "Speichern und neu starten") : t("Save", "Speichern")) : t("Next", "Weiter")}</button>
-      </div>
+      {!done && (
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          {step === LAST ? <button type="button" className="btn" disabled={busy} onClick={() => go(step - 1)}>{t("Back", "Zurück")}</button> : <span />}
+          <button key={step === LAST ? "save" : "next"} type="submit" className="btn pri" disabled={!canNext || busy}>{step === LAST ? t("Finish", "Fertigstellen") : t("Next", "Weiter")}</button>
+        </div>
+      )}
+      {step === LAST && !done && <button type="button" className="btn" disabled={busy} onClick={() => void complete(false)}>{t("Finish without GitHub, connect it later", "Ohne GitHub fertigstellen, später verbinden")}</button>}
     </form>
   );
 }

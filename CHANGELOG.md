@@ -11,7 +11,8 @@ First version. Everything is configurable; nothing is tailored to one person or 
 - Database: a compose file for PostgreSQL on a server of its own, a note when a link is not encrypted, help with provider certificates.
 - The web app works under every address that reaches the server, not only the configured one (localhost and the address in the network, for example).
 - Connect GitHub on the GitHub page: copy the values, paste client id and secret, done.
-- First steps on *Today*, with example data that can be removed again.
+- The browser wizard has three steps: setup code, address and database, GitHub. Everything else is set up where it is used.
+- Widgets and pages with nothing behind them have a *Set up* button.
 - *New project …* right in the capture form.
 - GitHub data older than ten minutes is fetched when you look at it.
 
@@ -81,7 +82,8 @@ Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen A
 - Datenbank: eine Compose-Datei für PostgreSQL auf einem eigenen Server, ein Hinweis bei unverschlüsseltem Link, Hilfe bei Anbieter-Zertifikaten.
 - Die Web-App läuft unter jeder Adresse, die den Server erreicht, nicht nur unter der eingetragenen (zum Beispiel localhost und die Adresse im Netzwerk).
 - GitHub direkt auf der GitHub-Seite verbinden: Werte kopieren, Client-ID und Secret einfügen, fertig.
-- Erste Schritte auf *Heute*, mit Beispieldaten, die sich wieder entfernen lassen.
+- Der Assistent im Browser hat drei Schritte: Setup-Code, Adresse und Datenbank, GitHub. Alles andere richtest du dort ein, wo du es brauchst.
+- Widgets und Seiten, hinter denen noch nichts steckt, haben einen Knopf *Einrichten*.
 - *Neues Projekt …* direkt beim Erfassen.
 - GitHub-Daten, die älter als zehn Minuten sind, werden beim Ansehen geholt.
 

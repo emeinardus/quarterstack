@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type ReleaseView, type RepoReleaseStatus, type TrackedRepo } from "./api";
 import { newKey } from "./browser";
+import { Empty } from "./Empty";
 import { locale, t } from "./i18n";
 
 const BUMP: Record<string, string> = { major: "Major", minor: "Minor", patch: "Patch", initial: t("First release", "Erstes Release") };
@@ -76,7 +77,7 @@ export function Releases({ apiUrl }: { apiUrl: string }) {
     <div className="stack">
       <h1 style={{ margin: 0 }}>Releases</h1>
       {error && <div className="error" role="alert">{error}</div>}
-      {repos && repos.filter((r) => !r.archived).length === 0 && <p className="muted">{t("No repositories chosen yet. Connect GitHub and choose repositories under “GitHub”.", "Noch keine Repositories ausgewählt. Verbinde GitHub und wähle Repositories unter „GitHub“.")}</p>}
+      {repos && repos.filter((r) => !r.archived).length === 0 && <div className="card"><Empty text={t("Releases need a repository.", "Releases brauchen ein Repository.")} href="/github" /></div>}
       {repos && repos.length > 0 && (
         <div className="row">
           {orgs.length > 1 && (

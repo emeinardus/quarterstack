@@ -16,10 +16,11 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 
 1. **Setup code**
 2. **Address and database**: public address (detected), SQLite (a file next to `quarterdeck.env`, in Docker `/data`; the path can be changed) or PostgreSQL with a connection test. Keys that are in `quarterdeck.env` already are kept. Session secret, encryption key and webhook secret are generated and never shown.
-3. **GitHub** (optional): client id and secret of an OAuth app. Callback: `<address>/api/v1/auth/github/callback`. Can be added later.
-4. **Sign-in**: e-mail and password, OpenID Connect and/or GitHub. See [Sign-in](sign-in.md).
-5. **E-mail and reviews** (optional): how e-mails are sent, and a Claude token for reviews.
-6. **Review and save**: push messages can be switched on here (optional, the VAPID keys are created for you, see [Push notifications](push.md)). Then the wizard tries the database once more, then writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode; without a process manager the server ends here and you start it again yourself. The page that follows creates the first account; the code it needs is already filled in ([Sign-in](sign-in.md#the-first-account)).
+3. **GitHub**: register an app with the values shown, then enter its client id and secret. This also switches on *Sign in with GitHub*. You can finish without it and connect GitHub later on the *GitHub* page.
+
+Then the wizard tries the database once more, writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode; without a process manager the server ends here and you start it again yourself. The page that follows creates the first account, with GitHub or with e-mail and password ([Sign-in](sign-in.md#the-first-account)).
+
+Everything else is set up where it is used: mail, OpenID Connect and Claude reviews in the [settings](settings.md), push messages per device under *Notifications* (the keys are created by the wizard).
 
 ## In the terminal: `qd setup`
 
@@ -63,4 +64,4 @@ Implement `BackendTarget` or `DatabaseOption` (`apps/cli/src/setup/types.ts`) in
 
 Platforms that own the environment cannot run the browser wizard: nothing can be written there. Use `qd setup` on your computer; until the variables are set, `/api/v1/meta` lists the missing keys.
 
-`qd setup` also asks how e-mails are sent (none, SMTP, Postmark, Resend) and, on a server that keeps running, whether Claude should review pull requests (Docker or local, with your token). The browser wizard asks the same in its step *E-mail and reviews*.
+`qd setup` also asks how e-mails are sent (none, SMTP, Postmark, Resend) and, on a server that keeps running, whether Claude should review pull requests (Docker or local, with your token). With the browser wizard both belong in the settings afterwards.

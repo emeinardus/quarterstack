@@ -2566,6 +2566,9 @@
            },
            "type": "array"
           },
+          "cloudAccounts": {
+           "type": "number"
+          },
           "counts": {
            "properties": {
             "dueToday": {
@@ -2770,6 +2773,7 @@
          },
          "required": [
           "activity",
+          "cloudAccounts",
           "counts",
           "quotas",
           "reviews",

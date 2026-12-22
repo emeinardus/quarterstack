@@ -37,6 +37,8 @@ export interface Dashboard {
   reviews: ReviewRequest[];
   tasks: (Pick<Task, "id" | "title" | "priority" | "dueDate" | "projectId" | "status"> & { projectName: string | null })[];
   activity: ActivityItem[];
+  /** How many cloud accounts are set up, whether or not they report a quota. */
+  cloudAccounts: number;
   /** The cloud quotas closest to their limit. */
   quotas: { account: string; metric: string; percent: number }[];
   /** null until a repository is tracked. */
@@ -125,6 +127,7 @@ export class DashboardService {
       reviews: waiting.slice(0, SHOWN).map((p) => ({ repo: p.repoFullName, number: p.number, title: p.title, author: p.author, url: p.url, projectName: name(p.projectId), updatedAt: p.updatedAt })),
       tasks: due.map((t) => ({ id: t.id, title: t.title, priority: t.priority, dueDate: t.dueDate, projectId: t.projectId, status: t.status, projectName: name(t.projectId) })),
       activity: activity.slice(0, TIMELINE),
+      cloudAccounts: accounts.length,
       quotas,
       sync: repos.length ? { lastAt: Math.max(...synced) > 0 ? new Date(Math.max(...synced)) : null, failed: repos.filter((r) => r.syncError).length, repositories: repos.length } : null,
     };

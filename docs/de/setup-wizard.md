@@ -16,10 +16,11 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 
 1. **Setup-Code**
 2. **Adresse und Datenbank**: öffentliche Adresse (wird erkannt), SQLite (eine Datei neben `quarterdeck.env`, in Docker `/data`; der Pfad ist änderbar) oder PostgreSQL mit Verbindungstest. Schlüssel, die schon in `quarterdeck.env` stehen, bleiben. Session-Secret, Encryption-Key und Webhook-Secret werden erzeugt und nie angezeigt.
-3. **GitHub** (optional): Client-ID und Secret einer OAuth-App. Callback: `<Adresse>/api/v1/auth/github/callback`. Lässt sich später nachholen.
-4. **Anmeldung**: E-Mail und Passwort, OpenID Connect und/oder GitHub. Siehe [Anmeldung](sign-in.md).
-5. **E-Mail und Reviews** (optional): wie E-Mails versendet werden, und ein Claude-Token für Reviews.
-6. **Prüfen und speichern**: hier lassen sich Push-Nachrichten einschalten (optional, die VAPID-Schlüssel werden erzeugt, siehe [Push-Nachrichten](push.md)). Danach probiert der Assistent die Datenbank noch einmal aus und schreibt dann `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück; ohne Prozessmanager endet der Server hier, und du startest ihn selbst wieder. Die Seite danach legt das erste Konto an; der nötige Code ist schon eingetragen ([Anmeldung](sign-in.md#das-erste-konto)).
+3. **GitHub**: Registriere eine App mit den angezeigten Werten und trage Client-ID und Secret ein. Damit wird auch *Mit GitHub anmelden* aktiv. Du kannst ohne GitHub fertigstellen und es später auf der Seite *GitHub* verbinden.
+
+Danach probiert der Assistent die Datenbank noch einmal aus, schreibt `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück; ohne Prozessmanager endet der Server hier, und du startest ihn selbst wieder. Die Seite danach legt das erste Konto an, mit GitHub oder mit E-Mail und Passwort ([Anmeldung](sign-in.md#das-erste-konto)).
+
+Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und Claude-Reviews in den [Einstellungen](settings.md), Push-Nachrichten je Gerät unter *Benachrichtigungen* (die Schlüssel erzeugt der Assistent).
 
 ## Im Terminal: `qd setup`
 
@@ -63,4 +64,4 @@ Tokens für Vercel oder Neon werden nur während des Laufs genutzt und nicht ges
 
 Plattformen, die die Umgebung verwalten, können den Browser-Assistenten nicht ausführen: Dort lässt sich nichts schreiben. Nutze `qd setup` auf deinem Rechner; bis die Variablen gesetzt sind, nennt `/api/v1/meta` die fehlenden Schlüssel.
 
-`qd setup` fragt außerdem, wie E-Mails versendet werden (gar nicht, SMTP, Postmark, Resend), und auf einem dauerhaft laufenden Server, ob Claude Pull Requests prüfen soll (Docker oder lokal, mit deinem Token). Der Assistent im Browser fragt dasselbe im Schritt *E-Mail und Reviews*.
+`qd setup` fragt außerdem, wie E-Mails versendet werden (gar nicht, SMTP, Postmark, Resend), und auf einem dauerhaft laufenden Server, ob Claude Pull Requests prüfen soll (Docker oder lokal, mit deinem Token). Beim Assistenten im Browser gehört beides in die Einstellungen danach.

@@ -6,7 +6,7 @@ Quarterdeck can send **push messages** to your browsers and phones, so a notific
 
 Push needs a **VAPID key pair**: the server signs its messages with the private key, browsers get the public key.
 
-- **With the wizard:** `qd setup` asks "Send push notifications to browsers?"; the browser wizard has the same switch on its last step. Both create the keys and write `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into `quarterdeck.env`.
+- **With the wizard:** `qd setup` asks "Send push notifications to browsers?"; the browser wizard always switches it on. Nobody gets a message before allowing it on a device. Both create the keys and write `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into `quarterdeck.env`.
 - **By hand:** `qd vapid` prints the three lines. Put them into `quarterdeck.env` or into your platform's variables (the private key is a secret; use `VAPID_PRIVATE_KEY_FILE` if you keep secrets in files).
 
 Optional keys (see [Configuration](configuration.md)):

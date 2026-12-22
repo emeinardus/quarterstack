@@ -33,7 +33,7 @@ export function Cloud({ apiUrl }: { apiUrl: string }) {
   const [areas, setAreas] = useState<Area[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => new URLSearchParams(location.search).has("add"));
   const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {

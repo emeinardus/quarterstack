@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDemo, loadDemo, removeDemo, type DemoCall } from "../../../packages/core/src/demo";
+import { findDemo, loadDemo, removeDemo, type DemoCall } from "../src/demo";
 
 /** Just enough of the API to see what the demo makes and takes away. */
 function fake() {

@@ -84,7 +84,8 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
       <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
       <LanguageSwitch />
       <h1>{mode === "login" ? t("Sign in", "Anmelden") : t("Create account", "Konto anlegen")}</h1>
-      {firstAccount && (
+      {firstAccount && prefilled && <p className="muted" style={{ margin: 0 }}>{t("The last step: the first account becomes admin.", "Letzter Schritt: Das erste Konto wird Admin.")}</p>}
+      {firstAccount && (!prefilled || error) && (
         <div className="field">
           <label htmlFor="sc">Setup-Code</label>
           <input id="sc" className="mono" autoComplete="one-time-code" value={setupCode} onChange={(e) => setSetupCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" />
@@ -95,7 +96,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
         <a key={m.id} className="btn" href={`${apiUrl}/v1/auth/${m.id}/start?redirect=${encodeURIComponent(location.origin + location.pathname)}${firstAccount && setupCode ? `&code=${encodeURIComponent(setupCode)}` : ""}`}>{t("Continue with", "Weiter mit")} {m.label}</a>
       ))}
       {local && external.length > 0 && <div className="small muted" style={{ textAlign: "center" }}>{t("or", "oder")}</div>}
-      {local && signupOpen && (
+      {local && signupOpen && !firstAccount && (
         <div className="row" role="tablist" aria-label={t("Sign in or sign up", "Anmelden oder registrieren")}>
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "btn pri" : "btn"} onClick={() => setMode("login")}>{t("Sign in", "Anmelden")}</button>
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "btn pri" : "btn"} onClick={() => setMode("register")}>{t("Sign up", "Registrieren")}</button>

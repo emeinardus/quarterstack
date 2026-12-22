@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorText, formatTimestamp, type ReviewCandidate, type ReviewFinding, type ReviewRule, type ReviewRunView, type RunnerOverview, type SkillSummary } from "./api";
 import { copyText, newKey } from "./browser";
+import { Empty } from "./Empty";
 import { t } from "./i18n";
 
 const STEPS: Record<string, string> = {
@@ -59,18 +60,22 @@ export function Reviews({ apiUrl }: { apiUrl: string }) {
       <h1 style={{ margin: 0 }}>Reviews</h1>
       {error && <div className="error" role="alert">{error}</div>}
       {runner && <RunnerNote runner={runner} />}
-      <div className="row" role="tablist">
+      {!(runner?.kind === "off" && candidates?.length === 0) && <><div className="row" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "pulls"} className="chip" aria-pressed={tab === "pulls"} onClick={() => setTab("pulls")}>{t("Pull requests", "Pull Requests")}</button>
         <button type="button" role="tab" aria-selected={tab === "rules"} className="chip" aria-pressed={tab === "rules"} onClick={() => setTab("rules")}>{t("Rules", "Regeln")}</button>
       </div>
       {tab === "pulls" && <Pulls apiUrl={apiUrl} candidates={candidates} runner={runner} reload={load} />}
-      {tab === "rules" && <Rules apiUrl={apiUrl} />}
+      {tab === "rules" && <Rules apiUrl={apiUrl} />}</>}
     </div>
   );
 }
 
 function RunnerNote({ runner }: { runner: RunnerOverview }) {
-  if (runner.kind === "off") return <div className="card editor small">{t("Reviews are turned off. Set", "Reviews sind ausgeschaltet. Setze")} <code>REVIEW_RUNNER</code> {t("to", "auf")} <code>docker</code> {t("(recommended) or", "(empfohlen) oder")} <code>local</code> {t("and enter your", "und trage dein")} <code>CLAUDE_CODE_OAUTH_TOKEN</code>{t(", see the documentation “Claude reviews”.", " ein, siehe Dokumentation „Claude-Reviews“.")}</div>;
+  if (runner.kind === "off") return (
+    <div className="card">
+      <Empty text={runner.mayStart ? t("Claude checks pull requests with your own subscription. For that it needs a runner and your Claude token.", "Claude prüft Pull Requests mit deinem eigenen Abo. Dafür braucht es einen Runner und dein Claude-Token.") : t("Claude reviews are turned off here. An admin of this instance can set them up.", "Claude-Reviews sind hier ausgeschaltet. Ein Admin dieser Instanz kann sie einrichten.")} href={runner.mayStart ? "/settings?find=reviews" : undefined} />
+    </div>
+  );
   return (
     <div className="card editor small stack" style={{ gap: 4 }}>
       <div>
@@ -87,7 +92,7 @@ function RunnerNote({ runner }: { runner: RunnerOverview }) {
 function Pulls({ apiUrl, candidates, runner, reload }: { apiUrl: string; candidates: ReviewCandidate[] | null; runner: RunnerOverview | null; reload: () => Promise<void> }) {
   const [open, setOpen] = useState<string | null>(null);
   if (!candidates) return <p className="muted">{t("Loading …", "Lädt …")}</p>;
-  if (candidates.length === 0) return <p className="muted">{t("No open pull requests. Choose repositories under “GitHub” and reload them.", "Keine offenen Pull Requests. Wähle Repositories unter „GitHub“ und lade sie neu.")}</p>;
+  if (candidates.length === 0) return <div className="card"><Empty text={t("No open pull requests in your repositories.", "Keine offenen Pull Requests in deinen Repositories.")} href="/github" label={t("Choose repositories", "Repositories wählen")} /></div>;
   return (
     <div className="stack">
       {candidates.map((c) => (

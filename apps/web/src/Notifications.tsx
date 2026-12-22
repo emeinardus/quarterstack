@@ -5,7 +5,7 @@ import { api, CATEGORY_LABELS, errorText, formatTimestamp, safeHref, type AppNot
 import { t } from "./i18n";
 
 /** Inbox, switches per category and channel, and the e-mail log. */
-export function Notifications({ apiUrl }: { apiUrl: string }) {
+export function Notifications({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [unread, setUnread] = useState(0);
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
@@ -174,7 +174,7 @@ export function Notifications({ apiUrl }: { apiUrl: string }) {
       {prefs && (
         <section className="card" style={{ padding: 16 }} aria-label={t("Settings", "Einstellungen")}>
           <h2 style={{ marginTop: 0 }}>{t("Where to?", "Wohin?")}</h2>
-          {!prefs.mailSends && <p className="muted small">{t("E-mails are not sent yet:", "E-Mails werden noch nicht versendet:")} <code>MAIL_DRIVER</code> {t("is set to", "steht auf")} <code>log</code>. {t("Enter SMTP, Resend or Postmark in the instance’s configuration.", "Trage SMTP, Resend oder Postmark in der Konfiguration der Instanz ein.")}</p>}
+          {!prefs.mailSends && <p className="muted small">{t("E-mails are not sent yet, no mail service is set up.", "E-Mails werden noch nicht versendet, es ist kein Mailversand eingerichtet.")} {admin && <a href="/settings?find=mail_" style={{ textDecoration: "underline" }}>{t("Set up", "Einrichten")}</a>}</p>}
           <div className="stack">
             {prefs.categories.map((c) => {
               const label = CATEGORY_LABELS[c.category] ?? { title: c.category, text: "" };
