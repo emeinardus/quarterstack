@@ -33,7 +33,7 @@ Die Vorschau kennt Überschriften, Absätze, **fett**, *kursiv*, `Code`, Codebl�
 
 ## Erfassen
 
-Der „+“-Knopf öffnet ein schnelles Formular für eine Aufgabe (Titel, Projekt, optional Fälligkeit) oder eine Notiz.
+Der „+“-Knopf öffnet ein schnelles Formular für einen Gedanken (geht in die Inbox), eine Aufgabe (Titel, Projekt, optional Fälligkeit) oder eine Notiz. Die Projektliste endet mit *Neues Projekt …*: Das Projekt wird zusammen mit der Aufgabe oder Notiz angelegt (dafür braucht es eine Verbindung).
 
 ## Suche
 

@@ -19,6 +19,8 @@ export interface GitHubSettings {
   scopes: string;
   /** GitHub App with a known short name: where to install it on accounts and repositories. */
   installUrl: string | null;
+  /** What to enter when the app is registered on GitHub, so the web app can guide an admin through it. */
+  setup: { registerUrl: string; homepageUrl: string; callbackUrl: string };
   /** Where GitHub should send webhooks, and whether GITHUB_WEBHOOK_SECRET is set so they are accepted. */
   webhook: { enabled: boolean; url: string };
 }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Focus } from "./Focus";
+import { GettingStarted } from "./GettingStarted";
+import { refreshGitHub } from "./autoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { api, errorText, formatDate, formatTimestamp, safeHref, type Dashboard as Data, type Page, type Project } from "./api";
 import { locale, t } from "./i18n";
@@ -32,7 +34,10 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
   useEffect(() => {
     setError(null);
     load().catch((e) => setError(errorText(e)));
-  }, [load]);
+    void refreshGitHub(apiUrl).then((fetched) => {
+      if (fetched) load().catch(() => undefined);
+    });
+  }, [apiUrl, load]);
 
   useEffect(() => {
     api<Page<Project>>(apiUrl, "/v1/projects?status=active,planned,paused&limit=200").then((p) => setProjects(p.items), () => undefined);
@@ -64,6 +69,7 @@ export function Dashboard({ apiUrl }: { apiUrl: string }) {
         <h1>{t("Today", "Heute")}</h1>
       </div>
       <Focus apiUrl={apiUrl} />
+      <GettingStarted apiUrl={apiUrl} openTasks={data.counts.open} onChange={() => void load().catch(() => undefined)} />
       {error && <div className="error" role="alert">{error}</div>}
       {projects.length > 0 && (
         <select aria-label={t("Filter by project", "Nach Projekt filtern")} value={project} onChange={(e) => setProject(e.target.value)}>

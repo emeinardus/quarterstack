@@ -4,6 +4,8 @@ import { api, errorText, formatTimestamp, type GitHubConnection, type GitHubStat
 import { filterRepos, groupByOwner } from "./githubRepos";
 import { copyText, newKey } from "./browser";
 import { t } from "./i18n";
+import { ConnectGitHub } from "./ConnectGitHub";
+import { refreshGitHub } from "./autoRefresh";
 
 const MAX_AT_ONCE = 50;
 
@@ -34,7 +36,11 @@ export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
 
   useEffect(() => {
     if (location.search) history.replaceState(null, "", location.pathname);
-    load().catch((e) => setNotice({ ok: false, text: errorText(e) }));
+    load()
+      .then(async () => {
+        if (await refreshGitHub(apiUrl)) await load();
+      })
+      .catch((e) => setNotice({ ok: false, text: errorText(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -74,14 +80,7 @@ export function GitHub({ apiUrl, admin }: { apiUrl: string; admin: boolean }) {
       {progress && <div className="chip" role="status">{progress}</div>}
       {notice && <div className={notice.ok ? "chip ok" : "error"} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
 
-      {!status.configured && (
-        <div className="card" style={{ padding: 16 }}>
-          <p style={{ marginTop: 0 }}>{t("GitHub is not set up on this instance yet.", "GitHub ist auf dieser Instanz noch nicht eingerichtet.")}</p>
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            {t("Create an OAuth app on GitHub and enter", "Lege bei GitHub eine OAuth-App an und trage")} <code>GITHUB_CLIENT_ID</code> {t("and", "und")} <code>GITHUB_CLIENT_SECRET</code> {t("(docs: “Sign-in” and “GitHub”).", "ein (Doku: „Anmeldung“ und „GitHub“).")}
-          </p>
-        </div>
-      )}
+      {!status.configured && <ConnectGitHub apiUrl={apiUrl} admin={admin} setup={status.setup} mode={status.mode} />}
 
       {status.configured && (
         <section className="stack" aria-label={t("Connected accounts", "Verbundene Konten")}>

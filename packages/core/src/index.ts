@@ -64,3 +64,4 @@ export * from "./services/language-of";
 export * from "./domain/snippet";
 export * from "./services/snippet-service";
 export * from "./services/standup-service";
+export * from "./demo";

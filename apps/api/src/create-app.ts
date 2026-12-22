@@ -183,6 +183,11 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       mode: config.GITHUB_AUTH_MODE,
       installUrl: config.GITHUB_AUTH_MODE === "app" && config.GITHUB_APP_SLUG ? `${config.GITHUB_URL.replace(/\/+$/, "")}/apps/${encodeURIComponent(config.GITHUB_APP_SLUG)}/installations/new` : null,
       scopes: config.GITHUB_AUTH_MODE === "oauth" ? config.GITHUB_SCOPES : "",
+      setup: {
+        registerUrl: `${config.GITHUB_URL}/settings/${config.GITHUB_AUTH_MODE === "app" ? "apps" : "applications"}/new`,
+        homepageUrl: signin.webUrl,
+        callbackUrl: `${apiBase}/v1/auth/github/callback`,
+      },
       webhook: { enabled: !!webhookSecret, url: `${apiBase}/v1/webhooks/github` },
     };
     const cloud = new CloudUsageService(new SqlCloudAccountRepository(db), new SqlAreaRepository(db), buildUsageRegistry({ allowPrivateHosts: config.USAGE_ALLOW_PRIVATE_HOSTS, plugins: deps.usageProviders }), crypto, notifications, systemClock, { syncIntervalMinutes: config.USAGE_SYNC_INTERVAL, language: config.NOTIFICATION_LANGUAGE, languageFor, webUrl: signin.webUrl }, deps.logger);

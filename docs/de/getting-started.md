@@ -58,5 +58,5 @@ Nach dem Speichern im Assistenten endet der Server: Führe den letzten Befehl no
 - Backend woanders betreiben: [Betrieb und Hosting](deployment.md)
 - Einstellungen im Browser ändern: [Einstellungsseite](settings.md)
 - Datenbank sichern oder umziehen: [Sicherung und Umzug](backup-and-move.md)
-- Mit Beispieldaten umsehen: `qd login`, dann `qd demo load` ([Kommandozeile](cli.md))
+- Die Seite *Heute* zeigt die ersten Schritte. Mit Beispieldaten umsehen: über den Knopf dort oder mit `qd login` und `qd demo load` ([Kommandozeile](cli.md)). Entfernen geht auf demselben Weg.
 - Neustart hinter einem Prozessmanager: `QD_SUPERVISED=1` setzen (das Docker-Image tut es)

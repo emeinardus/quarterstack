@@ -261,6 +261,7 @@ export interface GitHubConnection {
 }
 
 export interface GitHubStatus {
+  setup: { registerUrl: string; homepageUrl: string; callbackUrl: string };
   installUrl?: string | null;
   configured: boolean;
   mode: "app" | "oauth";

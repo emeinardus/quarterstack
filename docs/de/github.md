@@ -11,7 +11,7 @@ Bei GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*.
 | Homepage URL | dein `QD_PUBLIC_URL` |
 | Authorization callback URL | `<API-Adresse>/v1/auth/github/callback` (dieselbe Adresse wie bei der GitHub-Anmeldung) |
 
-Danach `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` setzen (siehe [Konfiguration](configuration.md)). Ohne sie erklärt die GitHub-Seite nur, was fehlt. Eine OAuth-App dient der Anmeldung und der GitHub-Verbindung zugleich.
+Am schnellsten: Ein Admin öffnet die Seite **GitHub**. Sie zeigt die Werte, die bei GitHub einzutragen sind, nimmt Client-ID und Secret entgegen, speichert sie und startet den Server neu. Oder setze `GITHUB_CLIENT_ID` und `GITHUB_CLIENT_SECRET` selbst (siehe [Konfiguration](configuration.md)). Ohne sie lässt sich nichts verbinden. Eine OAuth-App dient der Anmeldung und der GitHub-Verbindung zugleich.
 
 ## 2. Rechte
 
@@ -53,11 +53,12 @@ Web-App: *Mehr → GitHub*.
 Web-App: *Mehr → Code* (`/github/activity`).
 
 - **Aktualisieren.** *Aktualisieren* holt Pull Requests und Issues der ausgewählten Repositories von GitHub, ein Repository nach dem anderen. Nach dem Auswählen neuer Repositories passiert das automatisch.
+- **Von selbst.** Beim Öffnen von *Heute*, der GitHub-Seite oder der Aktivitätsseite werden Repositories geholt, die älter als 10 Minuten sind (höchstens die 20 ältesten auf einmal). Solange niemand hinschaut, wird nichts geholt; für Live-Änderungen dienen Webhooks.
 - **Inkrementell.** Nach dem ersten Abruf wird nur geholt, was sich seit dem letzten Mal geändert hat (mit 5 Minuten Überlappung). Der erste Abruf kopiert pro Repository bis zu 500 zuletzt geänderte Pull Requests und 500 Issues; gibt es mehr, wird der Abruf als abgeschnitten markiert (`truncated`). Neuere Änderungen kommen immer zuerst.
 - **Filtern.** Reiter *Pull Requests* / *Issues*, nach Repository und *Nur offene*.
 - **Issue → Aufgabe.** *Als Aufgabe* legt aus einem Issue eine Aufgabe im Projekt seines Repositories an (das Repository zuerst einem Projekt zuordnen). Die Aufgabe verweist auf das Issue. Ein erneuter Klick legt keine zweite an.
 - **Letzter Abruf.** Jedes Repository zeigt, wann es zuletzt geholt wurde. Ist ein Abruf fehlgeschlagen, steht dort der Grund; der nächste erfolgreiche löscht ihn. Meldungen enthalten nie das Token.
-- **So aktuell wie der letzte Abruf.** Für Live-Updates richte einen Webhook ein (Abschnitt 5); automatisches Aktualisieren ohne Webhooks folgt in einer späteren Version.
+- **Live-Updates** brauchen einen Webhook (Abschnitt 5); das Aktualisieren im Hintergrund ohne Webhook folgt in einer späteren Version.
 
 Pull Requests sind *offen*, *geschlossen* oder *gemergt*; Entwürfe sind markiert. Issues enthalten keine Pull Requests.
 

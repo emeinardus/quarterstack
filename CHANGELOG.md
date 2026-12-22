@@ -6,6 +6,13 @@ All notable changes. English first, Deutsch darunter. Format: [Keep a Changelog]
 
 First version. Everything is configurable; nothing is tailored to one person or vendor.
 
+### Easier start
+
+- Connect GitHub on the GitHub page: copy the values, paste client id and secret, done.
+- First steps on *Today*, with example data that can be removed again.
+- *New project …* right in the capture form.
+- GitHub data older than ten minutes is fetched when you look at it.
+
 ### Security
 
 Changes you may notice after an update:
@@ -66,6 +73,13 @@ Also fixed: access tokens could reach session-only routes through another spelli
 ## [0.1.0] – unveröffentlicht
 
 Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen Anbieter zugeschnitten.
+
+### Einfacher Einstieg
+
+- GitHub direkt auf der GitHub-Seite verbinden: Werte kopieren, Client-ID und Secret einfügen, fertig.
+- Erste Schritte auf *Heute*, mit Beispieldaten, die sich wieder entfernen lassen.
+- *Neues Projekt …* direkt beim Erfassen.
+- GitHub-Daten, die älter als zehn Minuten sind, werden beim Ansehen geholt.
 
 ### Sicherheit
 

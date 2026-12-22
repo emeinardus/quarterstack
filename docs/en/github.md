@@ -11,7 +11,7 @@ At GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*.
 | Homepage URL | your `QD_PUBLIC_URL` |
 | Authorization callback URL | `<API address>/v1/auth/github/callback` (the same address as for GitHub sign-in) |
 
-Then set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (see [Configuration](configuration.md)). Without them the GitHub page only explains what is missing. One OAuth app serves sign-in and the GitHub connection.
+The quickest way: an admin opens the **GitHub** page, which shows the values to enter on GitHub, takes the client id and secret, saves them and restarts the server. Or set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` yourself (see [Configuration](configuration.md)). Without them nothing can be connected. One OAuth app serves sign-in and the GitHub connection.
 
 ## 2. Permissions
 
@@ -53,11 +53,12 @@ Web app: *More → GitHub*.
 Web app: *More → Code* (`/github/activity`).
 
 - **Refresh.** *Refresh* fetches pull requests and issues of the selected repositories from GitHub, one repository at a time. After you select new repositories this happens automatically.
+- **By itself.** Opening *Today*, the GitHub page or the activity page fetches repositories that are older than 10 minutes (the oldest 20 at a time). Nothing is fetched while nobody is looking; for live changes use webhooks.
 - **Incremental.** After the first sync only what changed since the last one is fetched (with 5 minutes of overlap). The first sync copies up to 500 most recently changed pull requests and 500 issues per repository; if there are more, the sync is marked as cut off (`truncated`). Newer changes are always fetched first.
 - **Filter.** *Pull Requests* / *Issues* tabs, by repository, and *Only open*.
 - **Issue → task.** *As task* creates a task from an issue in the project of its repository (assign the repository to a project first). The task links back to the issue. Pressing it again does not create a second task.
 - **Last sync.** Each repository shows when it was last fetched. If a fetch failed, the reason is shown there; the next successful one clears it. Messages never contain the token.
-- **Fresh as of the last refresh.** For live updates set up a webhook (section 5); automatic refreshing without webhooks follows in a later version.
+- **Live updates** need a webhook (section 5); refreshing in the background without one follows in a later version.
 
 Pull requests are *open*, *closed* or *merged*; drafts are marked. Issues do not include pull requests.
 

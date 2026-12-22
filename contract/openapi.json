@@ -3140,6 +3140,25 @@
           "scopes": {
            "type": "string"
           },
+          "setup": {
+           "properties": {
+            "callbackUrl": {
+             "type": "string"
+            },
+            "homepageUrl": {
+             "type": "string"
+            },
+            "registerUrl": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "callbackUrl",
+            "homepageUrl",
+            "registerUrl"
+           ],
+           "type": "object"
+          },
           "webhook": {
            "properties": {
             "enabled": {
@@ -3162,6 +3181,7 @@
           "installUrl",
           "mode",
           "scopes",
+          "setup",
           "webhook"
          ],
          "type": "object"

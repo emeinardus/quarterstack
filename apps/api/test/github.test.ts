@@ -91,6 +91,8 @@ describe("GitHub connection", () => {
     await a.register("ana@example.org");
     const status = (await a.get("/api/v1/github").expect(200)).body;
     expect(status).toMatchObject({ configured: false, connections: [] });
+    expect(status.setup.callbackUrl).toMatch(/\/api\/v1\/auth\/github\/callback$/);
+    expect(status.setup.registerUrl).toBe("https://github.com/settings/applications/new");
     const r = await a.get("/api/v1/github/connect");
     expect(r.status).toBe(409);
     expect(r.body.detail).toContain("GITHUB_CLIENT_ID");

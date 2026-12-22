@@ -33,7 +33,7 @@ The preview supports headings, paragraphs, **bold**, *italic*, `code`, code bloc
 
 ## Capture
 
-The “+” button opens a quick form for a thought (goes to the inbox, see [Knowledge](knowledge.md)), a task (title, project, optional due date) or a note.
+The “+” button opens a quick form for a thought (goes to the inbox, see [Knowledge](knowledge.md)), a task (title, project, optional due date) or a note. The project list ends with *New project …*: the project is created with the task or note (this needs a connection).
 
 ## Search
 

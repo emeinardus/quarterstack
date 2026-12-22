@@ -58,5 +58,5 @@ After the wizard has saved, the server ends: run the last command again.
 - Run the backend elsewhere: [Deployment](deployment.md)
 - Change settings in the browser: [Settings page](settings.md)
 - Back up or move the database: [Backup and moving](backup-and-move.md)
-- Look around with example data: `qd login`, then `qd demo load` ([command line](cli.md))
+- The *Today* page shows the first steps. Look around with example data: the button there, or `qd login` and `qd demo load` ([command line](cli.md)). Remove it the same way.
 - Restart behind a process manager: set `QD_SUPERVISED=1` (the Docker image does)

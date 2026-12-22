@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
 import { api, errorText, formatTimestamp, safeHref, type Issue, type PullRequest, type TrackedRepo } from "./api";
+import { refreshGitHub } from "./autoRefresh";
 import { t } from "./i18n";
 
 type Tab = "pulls" | "issues";
@@ -32,6 +33,14 @@ export function Activity({ apiUrl }: { apiUrl: string }) {
     load().catch((e) => setNotice({ ok: false, text: errorText(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo, onlyOpen]);
+
+  // Old data is fetched again on opening, and then shown.
+  useEffect(() => {
+    void refreshGitHub(apiUrl).then((fetched) => {
+      if (fetched) load().catch(() => undefined);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiUrl]);
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === "visible" && void load().catch(() => undefined);

@@ -13,6 +13,8 @@ export function sharedText(search: string): string {
 }
 
 type Kind = "thought" | "task" | "note";
+/** The choice in the project list that asks for a name instead. */
+const NEW_PROJECT = "new";
 
 /** The "+" button: capture a thought, a task or a note in a few seconds. */
 export function Capture({ apiUrl }: { apiUrl: string }) {
@@ -25,12 +27,13 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
   const [due, setDue] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [newProject, setNewProject] = useState("");
 
   useEffect(() => {
     api<Page<Project>>(apiUrl, "/v1/projects?status=active,planned,paused&limit=200")
       .then((p) => {
         setProjects(p.items);
-        setProjectId(p.items[0]?.id ?? "");
+        setProjectId(p.items[0]?.id ?? NEW_PROJECT);
       })
       .catch((e) => setError(errorText(e)));
   }, [apiUrl]);
@@ -39,10 +42,24 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
     e.preventDefault();
     setError(null);
     setSaved(null);
+    let target = projectId;
+    if (kind !== "thought" && projectId === NEW_PROJECT) {
+      // The project comes first and needs the server: a task cannot be kept for a project that does not exist yet.
+      try {
+        const made = await api<Project>(apiUrl, "/v1/projects", { method: "POST", json: { name: newProject.trim(), status: "active" } });
+        setProjects((list) => [made, ...list]);
+        setProjectId(made.id);
+        setNewProject("");
+        target = made.id;
+      } catch (err) {
+        setError(err instanceof TypeError ? t("A new project needs a connection. Choose an existing one, or save this as a thought.", "Ein neues Projekt braucht eine Verbindung. Wähle ein vorhandenes oder speichere das als Gedanke.") : errorText(err));
+        return;
+      }
+    }
     const request =
       kind === "thought" ? { path: "/v1/inbox", json: { text: thought } }
-      : kind === "task" ? { path: "/v1/tasks", json: { projectId, title, dueDate: due || null } }
-      : { path: "/v1/notes", json: { title, body, projectId: projectId || null } };
+      : kind === "task" ? { path: "/v1/tasks", json: { projectId: target, title, dueDate: due || null } }
+      : { path: "/v1/notes", json: { title, body, projectId: target || null } };
     try {
       let later = false;
       try {
@@ -64,7 +81,8 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
   }
 
   const needsProject = kind === "task";
-  const ready = kind === "thought" ? Boolean(thought.trim()) : Boolean(title.trim()) && (!needsProject || Boolean(projectId));
+  const naming = kind !== "thought" && projectId === NEW_PROJECT;
+  const ready = kind === "thought" ? Boolean(thought.trim()) : Boolean(title.trim()) && (!needsProject || Boolean(projectId)) && (!naming || Boolean(newProject.trim()));
   return (
     <form className="stack" onSubmit={submit}>
       <h1>{t("Capture", "Erfassen")}</h1>
@@ -83,10 +101,11 @@ export function Capture({ apiUrl }: { apiUrl: string }) {
         <select aria-label={t("Project", "Projekt")} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
           {!needsProject && <option value="">{t("No project", "Ohne Projekt")}</option>}
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value={NEW_PROJECT}>{t("New project …", "Neues Projekt …")}</option>
         </select>
       )}
       {kind === "task" && <input aria-label={t("Due on", "Fällig am")} type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
-      {needsProject && projects.length === 0 && <p className="muted">{t("Tasks belong to a project.", "Aufgaben gehören zu einem Projekt.")} <a href="/projects">{t("Create project", "Projekt anlegen")}</a></p>}
+      {naming && <input aria-label={t("Name of the new project", "Name des neuen Projekts")} placeholder={t("Name of the new project", "Name des neuen Projekts")} value={newProject} onChange={(e) => setNewProject(e.target.value)} />}
       {error && <div className="error" role="alert">{error}</div>}
       {saved && <div role="status" className="chip ok" style={{ alignSelf: "flex-start" }}>{saved}</div>}
       <button className="btn pri" type="submit" disabled={!ready}>{t("Save", "Speichern")}</button>
