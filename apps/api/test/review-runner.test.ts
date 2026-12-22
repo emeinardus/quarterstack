@@ -1,3 +1,4 @@
+import { mkdtempSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -135,6 +136,14 @@ describe("DockerRunner", () => {
     expect(await new DockerRunner({ ...opts, image: "x; rm -rf /" }, async () => result()).run(job())).toMatchObject({ kind: "failed" });
     const none = await new DockerRunner({ ...opts, oauthToken: null }, async () => result()).status();
     expect(none).toMatchObject({ ready: false, detail: expect.stringContaining("CLAUDE_CODE_OAUTH_TOKEN") });
+    const inside = new DockerRunner({ ...opts, inContainer: true }, async () => result({ stdout: "27.0\n" }));
+    expect(await inside.status()).toMatchObject({ ready: false, detail: expect.stringContaining("REVIEW_WORK_DIR") });
+    expect(await inside.run(job())).toMatchObject({ kind: "failed", reason: expect.stringContaining("REVIEW_WORK_DIR") });
+    const shared = mkdtempSync(join(tmpdir(), "qd-shared-"));
+    let mounts: string[] = [];
+    const mounted = new DockerRunner({ ...opts, inContainer: true, workDir: shared }, async (_f, args) => ((mounts = args.filter((_a, i) => args[i - 1] === "-v")), result({ stdout: okJson({}) })));
+    await mounted.run(job());
+    expect(mounts.find((m) => m.endsWith(":/qd:ro"))).toContain(shared);
     const noDocker = await new DockerRunner(opts, async () => result({ startError: "ENOENT", code: null })).status();
     expect(noDocker.detail).toContain("Docker is not available");
     const noImage = await new DockerRunner(opts, async (_f, args) => (args[0] === "version" ? result({ stdout: "27.0\n" }) : result({ code: 1 }))).status();

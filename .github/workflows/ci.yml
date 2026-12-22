@@ -69,6 +69,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf localhost:8080/healthz && break; sleep 1; done
           curl -sf localhost:8080/api/v1/meta | grep '"setupMode":true'
           docker logs qd 2>&1 | grep -q "Setup-Code"
+      - name: Has what Claude reviews need
+        run: docker exec qd sh -c 'git --version && docker --version'
 
   # Every green build of main is published as "edge": the container images and the standalone
   # setup wizard / command line (qd.cjs). Version tags are handled by release.yml.

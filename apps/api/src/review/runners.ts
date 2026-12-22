@@ -16,6 +16,7 @@ export class OffRunner implements ReviewRunner {
   }
 }
 
+const NEEDS_WORK_DIR = "Quarterdeck runs in a container: set REVIEW_WORK_DIR to a directory of the host that is mounted under the same path (see the documentation on reviews).";
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 const SAFE_IMAGE = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}$/;
 
@@ -28,6 +29,10 @@ export interface DockerOptions extends RunnerOptions {
   image: string;
   /** Docker network for the container. Leave empty for the default; use a restricted one to allow only Claude's API. */
   network: string | null;
+  /** REVIEW_WORK_DIR: where checkouts and prompts are written. */
+  workDir?: string | null;
+  /** Quarterdeck itself runs in a container: the Docker daemon then looks for mounted directories on its host, not in here. */
+  inContainer?: boolean;
   docker?: string;
   memory?: string;
   cpus?: string;
@@ -42,8 +47,8 @@ function outcomeOf(r: Awaited<ReturnType<Proc>>, timeoutMs: number, token: strin
 }
 
 /** Writes the system prompt where only this review can read it, outside of the checkout. */
-async function withPromptFile<T>(job: ReviewJob, fn: (dir: string, file: string) => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), "qd-prompt-"));
+async function withPromptFile<T>(job: ReviewJob, fn: (dir: string, file: string) => Promise<T>, base: string = tmpdir()): Promise<T> {
+  const dir = await mkdtemp(join(base, "qd-prompt-"));
   try {
     const file = join(dir, "system.md");
     await writeFile(file, job.systemPrompt, { mode: 0o644 });
@@ -76,6 +81,7 @@ export class DockerRunner implements ReviewRunner {
   async status(): Promise<RunnerStatus> {
     if (!SAFE_IMAGE.test(this.options.image)) return { kind: "docker", ready: false, detail: "REVIEW_RUNNER_IMAGE is not a valid image name.", version: null };
     if (!this.options.oauthToken) return { kind: "docker", ready: false, detail: "CLAUDE_CODE_OAUTH_TOKEN is not set. Create one with `claude setup-token`.", version: null };
+    if (this.options.inContainer && !this.options.workDir) return { kind: "docker", ready: false, detail: NEEDS_WORK_DIR, version: null };
     const v = await this.proc(this.docker, ["version", "--format", "{{.Server.Version}}"], { env: this.env(), timeoutMs: 10_000 });
     if (v.startError || v.code !== 0) return { kind: "docker", ready: false, detail: "Docker is not available to the server (is the docker command installed and the daemon running?).", version: null };
     const img = await this.proc(this.docker, ["image", "inspect", "--format", "{{.Id}}", this.options.image], { env: this.env(), timeoutMs: 10_000 });
@@ -133,6 +139,8 @@ export class DockerRunner implements ReviewRunner {
   async run(job: ReviewJob): Promise<ReviewOutcome> {
     if (!this.options.oauthToken) return { kind: "failed", reason: "CLAUDE_CODE_OAUTH_TOKEN is not set." };
     if (!SAFE_IMAGE.test(this.options.image)) return { kind: "failed", reason: "REVIEW_RUNNER_IMAGE is not a valid image name." };
+    // Docker would mount an empty directory and Claude would review nothing.
+    if (this.options.inContainer && !this.options.workDir) return { kind: "failed", reason: NEEDS_WORK_DIR };
     const name = `qd-review-${job.runId.toLowerCase()}`;
     if (!SAFE_NAME.test(name)) return { kind: "failed", reason: "The review could not be started." };
     return withPromptFile(job, async (dir, file) => {
@@ -142,7 +150,7 @@ export class DockerRunner implements ReviewRunner {
         onTimeout: () => void this.proc(this.docker, ["kill", name], { env: this.env(), timeoutMs: 15_000 }),
       });
       return outcomeOf(r, job.timeoutMs, this.options.oauthToken!);
-    });
+    }, this.options.workDir ?? undefined);
   }
 }
 

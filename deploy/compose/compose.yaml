@@ -13,6 +13,12 @@ services:
     ports: ["8080:8080"]
     volumes:
       - qd-data:/data         # quarterdeck.env, SQLite database and files live here
+      # Claude reviews (REVIEW_RUNNER=docker), see docs/en/reviews.md. The socket gives full control over Docker on this machine.
+      # - /var/run/docker.sock:/var/run/docker.sock
+      # - /srv/quarterdeck-reviews:/srv/quarterdeck-reviews   # same path on both sides, owned by uid 1000
+    # environment:
+    #   REVIEW_WORK_DIR: /srv/quarterdeck-reviews
+    # group_add: ["999"]      # the number from: stat -c %g /var/run/docker.sock
 
   postgres:
     image: postgres:17
