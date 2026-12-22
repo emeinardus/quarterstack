@@ -10,11 +10,11 @@ Alles rund um das eigene Konto liegt unter **Mehr → Konto**.
 
 ## Passwort
 
-Zum Ändern braucht es das aktuelle Passwort und mindestens 12 Zeichen. Alle anderen Geräte werden abgemeldet. Falsche aktuelle Passwörter zählen auf das Limit für fehlgeschlagene Anmeldungen (`LOGIN_MAX_FAILURES`).
+Zum Ändern braucht es das aktuelle Passwort und mindestens 12 Zeichen. Alle anderen Geräte werden abgemeldet und alle Zugriffstoken widerrufen. Falsche aktuelle Passwörter zählen auf das Limit für fehlgeschlagene Anmeldungen (`LOGIN_MAX_FAILURES`).
 
 ## Passwort vergessen
 
-**Anmelden → Passwort vergessen?** Der Link funktioniert einmal und 30 Minuten lang. Ein neues Passwort beendet alle Sitzungen. Die Antwort ist gleich, ob es zur Adresse ein Konto gibt oder nicht.
+**Anmelden → Passwort vergessen?** Der Link funktioniert einmal und 30 Minuten lang. Ein neues Passwort beendet alle Sitzungen und widerruft alle Zugriffstoken. Es bestätigt auch die Adresse: Hatte das vorher niemand getan, werden zusätzlich verknüpfte Anmelde-Anbieter und Push-Geräte entfernt, denn dann könnte jemand anderes das Konto angelegt haben. Die Antwort ist gleich, ob es zur Adresse ein Konto gibt oder nicht.
 
 Wie der Link zu dir kommt, hängt von der Instanz ab:
 
@@ -37,6 +37,7 @@ E-Mail-Adresse eingeben und, falls das Konto eines hat, das Passwort. Das Konto 
 | --- | --- |
 | `GET /api/v1/me` | Profil |
 | `PATCH /api/v1/me` | `name`, `email` (mit `currentPassword`), `timezone`, `language` (`en`, `de`, `null`) |
+| `POST /api/v1/me/confirm` | `password`; nötig für Einstellungen und neue Zugriffstoken, wenn die Anmeldung länger als zehn Minuten her ist |
 | `POST /api/v1/me/password` | `currentPassword`, `password` |
 | `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/:id` | Sitzungen |
 | `DELETE /api/v1/me` | `email`, `password` |

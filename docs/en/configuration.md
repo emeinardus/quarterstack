@@ -49,7 +49,7 @@ Status *planned*: the value is already validated, but the feature behind it is n
 | `DATABASE_MIGRATE_ON_START` | active | Run migrations on start (default: true). Set to false if you run qd db migrate yourself. |
 | `QD_API_URL` | active | API address when it does not run at QD_PUBLIC_URL/api (e.g. backend on a serverless platform). Sign-in callback URLs are derived from it. Example: `https://api.example.org/api` |
 | `CORS_ORIGINS` | active | Comma-separated addresses of a separately hosted frontend. Enables CORS and cookies with SameSite=None; Secure. Recommendation: keep frontend and API on the same domain (e.g. app. and api.) because some browsers block third-party cookies. Example: `https://app.example.org` |
-| `TRUST_PROXY` | active | true behind a reverse proxy (Traefik, Caddy, nginx) so client IPs are correct. |
+| `TRUST_PROXY` | active | Behind a reverse proxy (Traefik, Caddy, nginx) so client IPs are correct: true for exactly one proxy, otherwise how many there are (2) or their addresses (10.0.0.0/8, loopback). Leave it off when the server can be reached directly. |
 | `LOGIN_MAX_FAILURES` | active | How often a sign-in may fail per account within 15 minutes before further attempts are refused with 429 (five times as many per address). 0 turns it off. Counted in memory, per server process. Example: `10` |
 | `LOG_LEVEL` | active | fatal, error, warn, info (default), debug or trace. |
 | `LOG_FORMAT` | *planned* | json (default) or pretty. |

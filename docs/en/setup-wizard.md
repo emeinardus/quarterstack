@@ -19,7 +19,7 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 3. **GitHub** (optional): client id and secret of an OAuth app. Callback: `<address>/api/v1/github/callback`. Can be added later.
 4. **Sign-in**: e-mail and password, OpenID Connect and/or GitHub. See [Sign-in](sign-in.md).
 5. **Push** (optional, on the last page): browser push messages. The VAPID keys are created for you. See [Push notifications](push.md).
-6. **Review and save**: writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode.
+6. **Review and save**: writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode. The page that follows creates the first account; the code it needs is already filled in ([Sign-in](sign-in.md#the-first-account)).
 
 ## In the terminal: `qd setup`
 
@@ -30,12 +30,16 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
    | --- | --- |
    | Own server or Docker host | writes `quarterdeck.env` (mode 600), then checks it including the database connection |
    | Other platform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | writes `quarterdeck.platform.env` for you to import into the platform's variables or secret store; you run the Docker image there |
-   | Vercel | with your Vercel token: creates or updates the project (root directory `deploy/vercel`), sets the variables (secrets as *sensitive*), starts a production deployment from your Git repository |
+   | Vercel | with your Vercel token: creates or updates the project (root directory `deploy/vercel`), sets the variables for production (secrets as *sensitive*), starts a production deployment from your Git repository |
 2. **Where the data lives.** Also plugins (`apps/cli/src/setup/databases`): SQLite file (only for targets with a persistent disk), any PostgreSQL by connection string (self-hosted, Supabase, Amazon RDS, Azure Database, Neon, …), or a new Neon database created with your Neon API key (pooled connection for serverless targets).
 3. **Where the web app is**: served by the backend under one address, or hosted separately (then API address and `CORS_ORIGINS` are set too).
 4. **Sign-in**: e-mail and password, OpenID Connect, GitHub; the wizard prints the callback URLs to register.
 5. **Push**: browser push messages (optional); the VAPID keys are created for you. See [Push notifications](push.md).
 6. **Summary**: all values with secrets masked. Nothing is written or sent before you confirm.
+
+At the end the wizard prints the `Setup-Code` for the first account.
+
+Preview deployments of Vercel get no variables: they are built from branches nobody reviewed yet and must not reach the production database. If an earlier version of the wizard set them for previews as well, remove them in the project settings. For working previews, set variables with a separate database and keys.
 
 Tokens for Vercel or Neon are used only during the run and are not stored.
 

@@ -10,11 +10,11 @@ Everything about your own account is under **More → Account**.
 
 ## Password
 
-Changing it needs the current password and at least 12 characters. All other devices are signed out. Wrong current passwords count against the sign-in failure limit (`LOGIN_MAX_FAILURES`).
+Changing it needs the current password and at least 12 characters. All other devices are signed out and all access tokens are revoked. Wrong current passwords count against the sign-in failure limit (`LOGIN_MAX_FAILURES`).
 
 ## Forgotten password
 
-**Sign in → Forgot password?** The link works once and for 30 minutes. A new password ends all sessions. The answer is the same whether the address has an account or not.
+**Sign in → Forgot password?** The link works once and for 30 minutes. A new password ends all sessions and revokes all access tokens. It also confirms the address: if nobody had confirmed it before, linked sign-in providers and push devices are removed too, because somebody else may have created the account. The answer is the same whether the address has an account or not.
 
 How the link reaches you depends on the instance:
 
@@ -37,6 +37,7 @@ Type your e-mail address and, if the account has one, your password. The account
 | --- | --- |
 | `GET /api/v1/me` | Profile |
 | `PATCH /api/v1/me` | `name`, `email` (with `currentPassword`), `timezone`, `language` (`en`, `de`, `null`) |
+| `POST /api/v1/me/confirm` | `password`; needed for settings and new access tokens when the sign-in is more than ten minutes ago |
 | `POST /api/v1/me/password` | `currentPassword`, `password` |
 | `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/:id` | Sessions |
 | `DELETE /api/v1/me` | `email`, `password` |

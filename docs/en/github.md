@@ -79,7 +79,7 @@ Without a webhook the data is as fresh as the last refresh. With one, GitHub sen
 
 What happens:
 
-- Pull requests and issues of every tracked repository are updated, for everyone on this instance who tracks it. The repository then shows *live* with the time of the last webhook.
+- Pull requests and issues of every tracked repository are updated, for everyone on this instance who tracks it. For a private repository GitHub is asked at most every six hours whether the person can still see it; whoever lost access gets no more updates, and the repository says why. The repository then shows *live* with the time of the last webhook.
 - A delivery that arrives late and carries older data never overwrites newer data. (GitHub's timestamps have a resolution of one second; two changes within the same second can arrive in either order.)
 - When a repository is renamed, transferred, archived, made private or public, its entry follows. When it is deleted, a note appears on the repository; its data stays until you remove it. Tasks made from an issue keep the old repository name, so *As task* on the same issue after a rename makes a new task.
 - Other events are accepted and ignored.

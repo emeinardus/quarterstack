@@ -25,6 +25,7 @@ Der Knopf **Jetzt neu starten** erscheint nur, wenn etwas den Server wieder star
 | Fall | Grund |
 | --- | --- |
 | `DATABASE_URL`, `SESSION_SECRET`, `ENCRYPTION_KEY`, `ENCRYPTION_KEY_PREVIOUS` (als *gesperrt* markiert) | Ein falscher Wert sperrt alle aus oder macht gespeicherte Token unlesbar. Ändere sie in der Datei wie in der [Konfiguration](configuration.md) beschrieben; eine Datenbank ziehst du mit [Export und Import](backup-and-move.md) um. |
+| `QD_PLUGINS`, `REVIEW_CLAUDE_BIN` (als *gesperrt* markiert) | Sie nennen Programme, die der Server ausführt. Wer das darf, hat Zugriff auf den Server selbst: Ändere sie in der Datei oder der Umgebung. |
 | Schlüssel, die die Plattform setzt: Prozess-Umgebung oder `KEY_FILE`-Secrets (als *von der Plattform* markiert) | Sie haben Vorrang vor der Datei, eine Änderung hier hätte keine Wirkung. Ändere sie dort, wo sie gesetzt werden. |
 | Serverless-Plattformen wie Vercel | Die Plattform verwaltet die Umgebung; die Seite zeigt nur an. |
 | Schlüssel mit Status *geplant* | Sie haben noch keine Wirkung und werden nicht aufgelistet. |
@@ -33,6 +34,7 @@ Der Knopf **Jetzt neu starten** erscheint nur, wenn etwas den Server wieder star
 
 - Nur Admins, nur in einer Browser-Sitzung; Zugriffstoken bekommen 403.
 - Werte von Secrets werden nie zurückgegeben, geloggt oder im Verlauf gespeichert.
+- Speichern, Neustart und Verbindungstests fragen noch einmal nach deinem Passwort, wenn deine Anmeldung länger als zehn Minuten her ist; die Antwort gilt zehn Minuten. Ein Konto ohne Passwort meldet sich stattdessen ab und wieder an.
 - Änderungen brauchen wie alle anderen das CSRF-Token.
 
 ## Verbindungen testen

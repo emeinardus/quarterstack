@@ -9,7 +9,7 @@ docker compose up -d
 docker compose logs quarterdeck | grep "Setup-Code"
 ```
 
-Open http://localhost:8080, enter the setup code and follow the [setup wizard](setup-wizard.md). It writes `quarterdeck.env` into the data volume and restarts. The first account you create becomes admin.
+Open http://localhost:8080, enter the setup code and follow the [setup wizard](setup-wizard.md). It writes `quarterdeck.env` into the data volume and restarts. The first account you create becomes admin; the wizard hands its code over to the sign-up form. If you configure the instance without the wizard, take the `Setup-Code` from the log or run `qd user first-code`.
 
 PostgreSQL instead of SQLite: `docker compose --profile postgres up -d` and choose PostgreSQL in the wizard.
 

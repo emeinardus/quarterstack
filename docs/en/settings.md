@@ -25,6 +25,7 @@ The button **Restart now** appears only when something starts the server again: 
 | Case | Why |
 | --- | --- |
 | `DATABASE_URL`, `SESSION_SECRET`, `ENCRYPTION_KEY`, `ENCRYPTION_KEY_PREVIOUS` (shown as *locked*) | A wrong value locks everyone out or makes stored tokens unreadable. Change them in the file as described in the [configuration](configuration.md); move a database with [export and import](backup-and-move.md). |
+| `QD_PLUGINS`, `REVIEW_CLAUDE_BIN` (shown as *locked*) | They name programs the server runs. Whoever may do that has access to the server itself: change them in the file or the environment. |
 | Keys set by the platform: process environment or `KEY_FILE` secrets (shown as *from the platform*) | They win over the file, so a change here would have no effect. Change them where they are set. |
 | Serverless platforms such as Vercel | The platform owns the environment; the page only shows. |
 | Keys marked *planned* | They have no effect yet and are not listed. |
@@ -33,6 +34,7 @@ The button **Restart now** appears only when something starts the server again: 
 
 - Only admins, only in a browser session; access tokens get 403.
 - Values of secrets are never returned, logged or stored in the history.
+- Saving, restarting and testing connections ask for your password again when you signed in more than ten minutes ago; the answer counts for ten minutes. An account without a password signs out and in again instead.
 - Changes need the CSRF token like every other change.
 
 ## Testing connections

@@ -1,17 +1,18 @@
 # HTTP-API (v1)
 
-Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` (RFC 9457) mit `type`, `title`, `status`, `detail` und bei Validierung `errors[]` (`field`, `message`). Ändernde Anfragen brauchen den Header `X-CSRF-Token` (siehe [Sicherheit](security.md)).
+Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` (RFC 9457) mit `type`, `title`, `status`, `detail` und bei Validierung `errors[]` (`field`, `message`). Ändernde Anfragen brauchen den Header `X-CSRF-Token` (siehe [Sicherheit](security.md)). Bodys sind JSON; bei Pfaden zählt Groß- und Kleinschreibung.
 
 | Methode und Pfad | Zugriff | Zweck |
 | --- | --- | --- |
 | `GET /meta` | öffentlich | Version, Setup-Modus, Funktionen, Treiber |
-| `GET /auth/status` | öffentlich | angemeldet?, Registrierung offen?, aktive Anmeldemethoden, aktuelle Person, CSRF-Token |
-| `POST /auth/register` | öffentlich | `{email, name, password, timezone?}`; wenn Registrierung offen |
+| `GET /auth/status` | öffentlich | angemeldet?, Registrierung offen?, `firstAccount` (es gibt noch kein Konto), aktive Anmeldemethoden, aktuelle Person, CSRF-Token |
+| `POST /auth/register` | öffentlich | `{email, name, password, timezone?, setupCode?}`; wenn Registrierung offen. Das erste Konto braucht `setupCode` |
 | `POST /auth/login` | öffentlich | `{email, password}` |
 | `POST /auth/logout` | öffentlich | beendet die Sitzung |
-| `GET /auth/{oidc\|github}/start?redirect=` | öffentlich | startet die externe Anmeldung; `redirect` muss eine erlaubte Adresse der Web-App sein |
+| `GET /auth/{oidc\|github}/start?redirect=&code=` | öffentlich | startet die externe Anmeldung; `code` ist der Setup-Code, nur für das erste Konto; `redirect` muss eine erlaubte Adresse der Web-App sein |
 | `GET /auth/{oidc\|github}/callback` | öffentlich | Rücksprung vom Anbieter; zurück zur Web-App mit `?login=ok` oder `?login_error=` |
 | `GET /me` | angemeldet | aktuelle Person |
+| `POST /me/confirm` | **Browser-Sitzung** | `{password}`; bestätigt die Sitzung für zehn Minuten. Einstellungen ändern, Neustart, Verbindungstests und neue Zugriffstoken antworten sonst mit `403` und dem Titel `Confirmation required` |
 | `GET /me/sessions`, `DELETE /me/sessions/{id}` | angemeldet | Sitzungen auflisten und beenden |
 | `GET /projects?status=&area=&limit=&cursor=` | angemeldet | Projekte auflisten (geblättert) |
 | `POST /projects`, `GET/PATCH/DELETE /projects/{id}` | angemeldet | anlegen, lesen, ändern, löschen |
@@ -62,11 +63,11 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `POST /releases/repos/{id}/notes` | angemeldet | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` aus GitHubs generate-notes; ohne `previousTagName` dient das vorige Release als Grundlage |
 | `POST /releases/repos/{id}` | angemeldet | `{tagName, targetCommitish?, name?, body?, draft? (Standard true), prerelease?, makeLatest?}` legt ein Release an; `201` mit dem Release. Braucht `Idempotency-Key`, wenn `draft` `false` ist. `409` bei vergebenem Tag, `422` bei unbekanntem Branch oder ungültigen Namen, `403` ohne Schreibrechte auf GitHub |
 | `POST /releases/repos/{id}/releases/{releaseId}/publish` | angemeldet | `{makeLatest?}` veröffentlicht einen Entwurf; braucht `Idempotency-Key`; eine Wiederholung mit demselben Schlüssel antwortet `200` mit `Idempotent-Replayed: true` |
-| `GET /reviews/runner` | angemeldet | `{kind: off\|docker\|local, ready, detail, version, pausedUntil, queued, running}`; `pausedUntil` ist gesetzt, solange das Claude-Nutzungslimit erreicht ist |
+| `GET /reviews/runner` | angemeldet | `{kind: off\|docker\|local, ready, detail, version, pausedUntil, queued, running, mayStart}`; `mayStart` ist für Admins wahr; `pausedUntil` ist gesetzt, solange das Claude-Nutzungslimit erreicht ist |
 | `GET /reviews/rules`, `POST /reviews/rules` | angemeldet | Regeln `{id, name, repoPattern, basePattern, skillId, active, autoPost, requestChanges}`; Anlegen nimmt alle Felder außer `id` (`201`); `422` bei ungültigen Mustern oder unbekanntem Skill |
 | `PATCH /reviews/rules/{id}`, `DELETE /reviews/rules/{id}` | angemeldet | beliebige Felder ändern; löschen (`204`; fertige Reviews bleiben) |
 | `GET /reviews/candidates` | angemeldet | offene Pull Requests: `{items: [{repositoryId, repoFullName, number, title, headSha, baseRef, rule: {id, name, autoPost}\|null, lastRun, outdated}]}` |
-| `POST /reviews/runs` | angemeldet | `{repositoryId, number, ruleId?}` startet eine Review des Pull Requests auf seinem aktuellen Commit. Braucht `Idempotency-Key`. `202 {run, reused}` bei einer neuen; `200`, wenn es für den Commit schon eine Review gibt (`reused: true`) oder der Schlüssel schon benutzt wurde (`Idempotent-Replayed: true`). `409`, solange der Runner aus ist oder der Pull Request geschlossen ist |
+| `POST /reviews/runs` | Admin | `{repositoryId, number, ruleId?}` startet eine Review des Pull Requests auf seinem aktuellen Commit. Braucht `Idempotency-Key`. `202 {run, reused}` bei einer neuen; `200`, wenn es für den Commit schon eine Review gibt (`reused: true`) oder der Schlüssel schon benutzt wurde (`Idempotent-Replayed: true`). `409`, solange der Runner aus ist oder der Pull Request geschlossen ist |
 | `GET /reviews/runs?repository=&number=&limit=` | angemeldet | Reviews, neueste zuerst; `GET /reviews/runs/{id}` eine Review: `status` (`queued`, `running`, `done`, `failed`, `posting`, `posted`), `step`, `error`, `report: {summary, findings: [{path, line, severity, title, text}]}`, `postedUrl` |
 | `GET /reviews/runs/{id}/markdown` | angemeldet | der Bericht als Markdown |
 | `POST /reviews/runs/{id}/post` | angemeldet | postet eine fertige Review als eine GitHub-Review; eine gepostete wird nicht noch einmal gepostet; `409`, wenn sie nicht fertig ist, `403` ohne Schreibrecht bei GitHub |

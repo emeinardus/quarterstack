@@ -16,6 +16,10 @@
 - `open`: Jeder kann ein Konto anlegen.
 - `closed`: Niemand; bestehende Konten können sich weiter anmelden.
 
+### Das erste Konto
+
+Das erste Konto wird Admin und braucht deshalb den **Setup-Code**. Der Server schreibt ihn bei jedem Start ins Log, solange es kein Konto gibt; `qd user first-code` gibt ihn ebenfalls aus (praktisch auf Serverless-Plattformen, mit derselben Konfiguration). Nach dem Assistenten im Browser ist er schon eingetragen. Er gilt für jede Anmeldemethode, bei `open` genauso wie bei `first-user`. Der Code wird aus `SESSION_SECRET` abgeleitet: Alle Serverprozesse kennen denselben, und er ändert sich mit diesem Schlüssel.
+
 ## E-Mail und Passwort
 
 Passwörter brauchen mindestens 12 Zeichen und werden als Argon2id-Hash gespeichert (19 MiB Speicher, 2 Durchläufe). Unbekannte E-Mail und falsches Passwort ergeben dieselbe Antwort.
@@ -40,7 +44,8 @@ Nutzt dieselbe GitHub-App wie die GitHub-Anbindung. Callback-URL bei GitHub: `<A
 Bei der Anmeldung über einen Anbieter gilt:
 
 1. Eine bekannte Anbieter-Identität meldet sich in ihrem Konto an.
-2. Sonst wird ein Konto mit derselben **bestätigten** E-Mail verknüpft. Unbestätigte E-Mails übernehmen nie ein Konto.
+2. Sonst wird ein Konto mit derselben E-Mail verknüpft, wenn die Adresse **auf beiden Seiten bestätigt** ist: beim Anbieter und auf dieser Instanz. Sonst könnte jemand deine Adresse zuerst registrieren und auf deine Anmeldung warten.
+   Bestätigt ist eine Adresse hier nach einer bestätigten externen Anmeldung oder nach dem Zurücksetzen des Passworts über einen zugesandten Link (oder `qd user reset-link`) und beim ersten Konto. Eine Änderung der Adresse hebt das auf. Kommt die Meldung, dass niemand sie bestätigt hat, nutze einmal *Passwort vergessen* und melde dich dann wieder über den Anbieter an.
 3. Sonst entsteht ein neues Konto, wenn `SIGNUP_MODE` es erlaubt.
 
 ## Sitzungen

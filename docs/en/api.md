@@ -1,17 +1,18 @@
 # HTTP API (v1)
 
-All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457) with `type`, `title`, `status`, `detail` and, for validation, `errors[]` (`field`, `message`). Changing requests need the `X-CSRF-Token` header (see [Security](security.md)).
+All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457) with `type`, `title`, `status`, `detail` and, for validation, `errors[]` (`field`, `message`). Changing requests need the `X-CSRF-Token` header (see [Security](security.md)). Bodies are JSON; paths are case-sensitive.
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
 | `GET /meta` | public | version, setup mode, features, drivers |
-| `GET /auth/status` | public | signed in?, sign-up open?, enabled sign-in methods, current user, CSRF token |
-| `POST /auth/register` | public | `{email, name, password, timezone?}`; when sign-up is open |
+| `GET /auth/status` | public | signed in?, sign-up open?, `firstAccount` (nobody has an account yet), enabled sign-in methods, current user, CSRF token |
+| `POST /auth/register` | public | `{email, name, password, timezone?, setupCode?}`; when sign-up is open. The first account needs `setupCode` |
 | `POST /auth/login` | public | `{email, password}` |
 | `POST /auth/logout` | public | ends the session |
-| `GET /auth/{oidc\|github}/start?redirect=` | public | starts external sign-in; `redirect` must be an allowed web app origin |
+| `GET /auth/{oidc\|github}/start?redirect=&code=` | public | starts external sign-in; `code` is the setup code, for the first account only; `redirect` must be an allowed web app origin |
 | `GET /auth/{oidc\|github}/callback` | public | provider callback; returns to the web app with `?login=ok` or `?login_error=` |
 | `GET /me` | signed in | current user |
+| `POST /me/confirm` | **browser session** | `{password}`; marks the session as confirmed for ten minutes. Changing settings, restarting, connection tests and new access tokens answer `403` with the title `Confirmation required` when it is not |
 | `GET /me/sessions`, `DELETE /me/sessions/{id}` | signed in | list and end sessions |
 | `GET /projects?status=&area=&limit=&cursor=` | signed in | list projects (paged) |
 | `POST /projects`, `GET/PATCH/DELETE /projects/{id}` | signed in | create, read, change, delete |
@@ -62,11 +63,11 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST /releases/repos/{id}/notes` | signed in | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` from GitHub's generate-notes; the previous release is used when `previousTagName` is empty |
 | `POST /releases/repos/{id}` | signed in | `{tagName, targetCommitish?, name?, body?, draft? (default true), prerelease?, makeLatest?}` creates a release; `201` with it. Needs `Idempotency-Key` when `draft` is `false`. `409` if the tag is taken, `422` for an unknown branch or invalid names, `403` without write access on GitHub |
 | `POST /releases/repos/{id}/releases/{releaseId}/publish` | signed in | `{makeLatest?}` publishes a draft; needs `Idempotency-Key`; a repeat with the same key answers `200` with `Idempotent-Replayed: true` |
-| `GET /reviews/runner` | signed in | `{kind: off\|docker\|local, ready, detail, version, pausedUntil, queued, running}`; `pausedUntil` is set while Claude's usage limit is reached |
+| `GET /reviews/runner` | signed in | `{kind: off\|docker\|local, ready, detail, version, pausedUntil, queued, running, mayStart}`; `mayStart` is true for admins; `pausedUntil` is set while Claude's usage limit is reached |
 | `GET /reviews/rules`, `POST /reviews/rules` | signed in | rules `{id, name, repoPattern, basePattern, skillId, active, autoPost, requestChanges}`; create takes all fields except `id` (`201`); `422` for invalid patterns or an unknown skill |
 | `PATCH /reviews/rules/{id}`, `DELETE /reviews/rules/{id}` | signed in | change any of the fields; delete (`204`; finished reviews stay) |
 | `GET /reviews/candidates` | signed in | open pull requests: `{items: [{repositoryId, repoFullName, number, title, headSha, baseRef, rule: {id, name, autoPost}\|null, lastRun, outdated}]}` |
-| `POST /reviews/runs` | signed in | `{repositoryId, number, ruleId?}` starts a review of the pull request at its current commit. Needs `Idempotency-Key`. `202 {run, reused}` for a new one; `200` when a review of that commit exists (`reused: true`) or the key was used before (`Idempotent-Replayed: true`). `409` while the runner is off or the pull request is closed |
+| `POST /reviews/runs` | admin | `{repositoryId, number, ruleId?}` starts a review of the pull request at its current commit. Needs `Idempotency-Key`. `202 {run, reused}` for a new one; `200` when a review of that commit exists (`reused: true`) or the key was used before (`Idempotent-Replayed: true`). `409` while the runner is off or the pull request is closed |
 | `GET /reviews/runs?repository=&number=&limit=` | signed in | reviews, newest first; `GET /reviews/runs/{id}` one review: `status` (`queued`, `running`, `done`, `failed`, `posting`, `posted`), `step`, `error`, `report: {summary, findings: [{path, line, severity, title, text}]}`, `postedUrl` |
 | `GET /reviews/runs/{id}/markdown` | signed in | the report as Markdown |
 | `POST /reviews/runs/{id}/post` | signed in | posts a finished review as one GitHub review; a posted review is not posted again; `409` if it is not finished, `403` without write access on GitHub |

@@ -6,6 +6,21 @@ All notable changes. English first, Deutsch darunter. Format: [Keep a Changelog]
 
 First version. Everything is configurable; nothing is tailored to one person or vendor.
 
+### Security
+
+Changes you may notice after an update:
+
+- The first account needs the `Setup-Code` (log, wizard or `qd user first-code`).
+- An external sign-in joins an existing account only when its address is confirmed here as well; a password reset confirms it. Admin accounts that already exist count as confirmed.
+- Settings and new access tokens ask for the password again after ten minutes. `QD_PLUGINS` and `REVIEW_CLAUDE_BIN` can only be set in the file or environment.
+- A new or reset password revokes all access tokens.
+- Only admins can start Claude reviews.
+- `TRUST_PROXY=true` now means exactly one proxy; give the number or addresses when there are more.
+- `qd setup` gives Vercel's variables to production only. Remove the ones an earlier version set for previews.
+- API paths are case-sensitive, and form posts are not read.
+
+Also fixed: access tokens could reach session-only routes through another spelling of the path; reviews could read files outside of the checkout and post tokens; one person's offline data and push messages could be seen by the next on the same device; stored cloud credentials could be sent to a new address; webhooks went on for people who lost access to a private repository; sign-in and sign-out could be triggered by other websites; projects could refer to somebody else's area; slow regular expressions in review rules, skills and bookmarks; more IPv6 ranges are refused when reading pages; password guessing inside a session is limited; the answer time of a password reset says nothing about accounts. GitHub Actions and the Claude Code version of the runner image are pinned.
+
 ### Added
 
 - Snippets (also in ⌘K), focus block that holds e-mails back, standup summary, offline reading and capture, a drawn graph per note.
@@ -42,6 +57,21 @@ First version. Everything is configurable; nothing is tailored to one person or 
 ## [0.1.0] – unveröffentlicht
 
 Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen Anbieter zugeschnitten.
+
+### Sicherheit
+
+Was nach einem Update auffallen kann:
+
+- Das erste Konto braucht den `Setup-Code` (Log, Assistent oder `qd user first-code`).
+- Eine externe Anmeldung wird nur mit einem bestehenden Konto verknüpft, wenn dessen Adresse auch hier bestätigt ist; ein Passwort-Reset bestätigt sie. Bereits vorhandene Admin-Konten gelten als bestätigt.
+- Einstellungen und neue Zugriffstoken fragen nach zehn Minuten erneut nach dem Passwort. `QD_PLUGINS` und `REVIEW_CLAUDE_BIN` lassen sich nur in der Datei oder Umgebung setzen.
+- Ein neues oder zurückgesetztes Passwort widerruft alle Zugriffstoken.
+- Nur Admins können Claude-Reviews starten.
+- `TRUST_PROXY=true` bedeutet jetzt genau einen Proxy; bei mehreren gib die Anzahl oder die Adressen an.
+- `qd setup` setzt die Variablen bei Vercel nur noch für Production. Entferne die, die eine frühere Version für Previews gesetzt hat.
+- Bei API-Pfaden zählt Groß- und Kleinschreibung, und Formular-Posts werden nicht gelesen.
+
+Ebenfalls behoben: Zugriffstoken erreichten mit anderer Schreibweise des Pfads Routen, die nur für Sitzungen gedacht sind; Reviews konnten Dateien außerhalb des Checkouts lesen und Tokens posten; Offline-Daten und Push-Nachrichten einer Person waren für die nächste am selben Gerät sichtbar; gespeicherte Cloud-Zugangsdaten konnten an eine neue Adresse gehen; Webhooks liefen für Personen weiter, die den Zugriff auf ein privates Repository verloren hatten; fremde Websites konnten An- und Abmeldungen auslösen; Projekte konnten auf Bereiche anderer Personen verweisen; langsame reguläre Ausdrücke in Review-Regeln, Skills und Lesezeichen; beim Lesen von Seiten werden mehr IPv6-Bereiche abgelehnt; Passwortraten innerhalb einer Sitzung ist begrenzt; die Antwortzeit beim Passwort-Reset verrät nichts über Konten. GitHub Actions und die Claude-Code-Version des Runner-Images sind fest angegeben.
 
 ### Neu
 

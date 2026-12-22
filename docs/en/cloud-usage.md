@@ -10,7 +10,7 @@ You can set **your own limit** per number (it wins over the limit a provider rep
 
 ## Credentials
 
-Credentials are stored **encrypted** (AES-256-GCM with `ENCRYPTION_KEY`). They never leave the server: the API returns only whether a secret is set. Changing a field re-checks the connection. Error messages mask credential values.
+Credentials are stored **encrypted** (AES-256-GCM with `ENCRYPTION_KEY`). They never leave the server: the API returns only whether a secret is set. Changing a field re-checks the connection. When the server in an address changes, the secrets have to be entered again, so a stored key can never be sent somewhere else. Error messages mask credential values.
 
 ## Built-in provider plugins
 
@@ -42,7 +42,7 @@ A plugin implements `UsageProvider` (`packages/core/src/ports/usage.ts`):
 | Part | Meaning |
 | --- | --- |
 | `id`, `displayName` | e.g. `my-hoster`, "My hoster" (id: lowercase letters, digits, hyphens) |
-| `fields` | what a person enters (`secret: true` fields are stored encrypted; `multiline: true` shows a text box) |
+| `fields` | what a person enters (`secret: true` fields are stored encrypted; `multiline: true` shows a text box; `destination: true` marks a plain field that decides where the secrets are sent, such as a host name: changing it asks for them again, http(s) addresses always do) |
 | `test(credentials)` | checks access, returns `{ok: true, accountLabel?, plan?}` or `{ok: false, error}` |
 | `fetchUsage(credentials, period)` | returns `{approximate, plan?, metrics: [{key, label, unit, value, limit?, breakdown?}]}` for the billing period |
 

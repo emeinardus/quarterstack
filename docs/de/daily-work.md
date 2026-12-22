@@ -14,7 +14,7 @@ Auf der Startseite: 30, 60 oder 120 Minuten (die API nimmt 5 bis 480). Währendd
 
 ## Offline
 
-Nachdem du die App einmal mit Netz geöffnet hast, startet sie auch ohne und zeigt Projekte, Aufgaben, Notizen, Inbox und Lesezeichen so, wie sie auf diesem Gerät zuletzt geladen wurden. Offline Erfasstes bleibt auf dem Gerät und wird gesendet, sobald das Netz zurück ist. Was so nicht mehr angelegt werden kann (etwa weil das Projekt gelöscht wurde), landet in der Inbox. Bricht die Verbindung genau während des Sendens ab, kann ein Eintrag doppelt ankommen. Beim Abmelden werden die gespeicherten Daten vom Gerät entfernt; noch nicht Gesendetes bleibt, bis sich die Person wieder anmeldet. Einstellungen, Tokens und Zugangsdaten werden nie gespeichert. Braucht HTTPS (oder localhost).
+Nachdem du die App einmal mit Netz geöffnet hast, startet sie auch ohne und zeigt Projekte, Aufgaben, Notizen, Inbox und Lesezeichen so, wie sie auf diesem Gerät zuletzt geladen wurden. Offline Erfasstes bleibt auf dem Gerät und wird gesendet, sobald das Netz zurück ist. Was so nicht mehr angelegt werden kann (etwa weil das Projekt gelöscht wurde), landet in der Inbox. Bricht die Verbindung genau während des Sendens ab, kann ein Eintrag doppelt ankommen. Die gespeicherten Daten gehören einer Person: Sie werden entfernt, wenn sie sich abmeldet, wenn ihre Sitzung beendet ist und wenn sich jemand anderes anmeldet. Abmelden ohne Netz entfernt sie sofort und beendet die Sitzung auf dem Server beim nächsten Start mit Netz. Noch nicht Gesendetes bleibt unverschlüsselt auf dem Gerät, bis sich die Person wieder anmeldet. Einstellungen, Tokens und Zugangsdaten werden nie gespeichert. Braucht HTTPS (oder localhost).
 
 ## Graph
 

@@ -36,6 +36,7 @@ Titel, ein kurzer Text (200 Zeichen) und der Link der Benachrichtigung, zwischen
 - Adresse und Schlüssel eines Geräts werden **nie wieder angezeigt**, auch dir nicht; die Liste zeigt eine Bezeichnung (etwa „Firefox auf Linux“) und einen kurzen Fingerabdruck, damit dein Browser seinen Eintrag findet.
 - Nachrichten enthalten nur `http`- und `https`-Links; alles andere wird verworfen.
 - `VAPID_PRIVATE_KEY` ist ein Geheimnis: nie in der App, in der API oder im Log. Der öffentliche Schlüssel geht an die Browser, so ist es gedacht.
+- Abmelden beendet Push auf diesem Gerät, ebenso wenn sich dort jemand anderes anmeldet. Läuft eine Sitzung nur ab, geht Push bis dahin weiter.
 - Push in der App auszuschalten (oder `WEB_PUSH=off`) stoppt jedes Senden; gespeicherte Geräte bleiben, bis du sie entfernst.
 
 ## Nicht enthalten

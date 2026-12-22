@@ -9,10 +9,10 @@ Reviews are **off by default**. They need a server that keeps running (not a ser
 1. **Create a token** for your Claude subscription on a machine where Claude Code is signed in: `claude setup-token`. Put it into `CLAUDE_CODE_OAUTH_TOKEN` (a secret; see [Configuration](configuration.md)). The token belongs to your subscription: reviews count against its usage limit.
 2. **Choose a runner** with `REVIEW_RUNNER`:
    - `docker` (recommended): every review runs in a throwaway container. Build the image once with `docker build -t quarterdeck-runner:1 docker/runner` (the server needs the `docker` command and access to the Docker daemon). Use `REVIEW_RUNNER_IMAGE` for another image name and `REVIEW_DOCKER_NETWORK` for a restricted network.
-   - `local`: Quarterdeck starts the `claude` program of the server machine (`REVIEW_CLAUDE_BIN`, default `claude`). It gets a clean environment (only the Claude token and a temporary home) and may only read files, but it is **not isolated** from the server's file system. Use it for development or for code you trust.
+   - `local`: Quarterdeck starts the `claude` program of the server machine (`REVIEW_CLAUDE_BIN`, default `claude`). It gets a clean environment (only the Claude token and a temporary home) and may only read files of the checkout. That is a rule of Claude Code; the process itself is **not isolated** from the server's file system. Use it for development or for code you trust.
 3. Optional: `REVIEW_MODEL`, `REVIEW_MAX_TURNS` (30), `REVIEW_TIMEOUT_MIN` (15), `REVIEW_CONCURRENCY` (1).
 
-*More → Reviews* shows whether the runner is ready and says what is missing if it is not. The GitHub connection needs **write access** to post (see [GitHub](github.md)); starting and reading a review needs only read access.
+*More → Reviews* shows whether the runner is ready and says what is missing if it is not. Only **admins** can start reviews: a review runs on the server of whoever runs the instance, with their Claude token (which belongs to one person's subscription) and with instructions the person starting it can write. The GitHub connection needs **write access** to post (see [GitHub](github.md)); starting and reading a review needs only read access.
 
 ## In the web app
 
@@ -62,9 +62,9 @@ Posting is protected against double clicks: a review is posted once, and a secon
 A pull request is untrusted input: its code, its description and its files can try to steer Claude. Therefore:
 
 - **Cleaned checkout.** Before Claude sees it, Quarterdeck removes `.git`, every `.claude*` file or directory, `.mcp.json`, `CLAUDE.md` and `CLAUDE.local.md` at any depth (they would load settings, hooks, MCP servers or instructions), and **every symbolic link and special file** (so nothing can point outside). Links are never followed. A test checks this with a hostile repository.
-- **Read-only Claude.** Only `Read`, `Grep` and `Glob` are allowed; everything else is refused without asking. The fixed instructions tell Claude to treat repository text as data.
+- **Read-only Claude.** Only the tools `Read`, `Grep` and `Glob` exist, and only for files in the checkout; everything else is refused without asking. This was checked with the Claude Code version the runner image pins. With another version (`CLAUDE_CODE_VERSION`, or your own `claude` with the `local` runner), check it again. The fixed instructions tell Claude to treat repository text as data.
 - **Docker runner.** Throwaway container (`--rm`), checkout mounted read-only, read-only file system, all capabilities dropped, no new privileges, limited memory, processes and CPU, unprivileged user. No Docker socket, no Quarterdeck code and no secrets inside.
-- **Secrets stay apart.** The GitHub token is used by the server only (to read, to fetch the code via git's environment, and to post); it is never given to the review. The Claude token is given to the Claude program only, through its environment, never on a command line. Output and error messages shown in Quarterdeck are cleaned of token-like text.
+- **Secrets stay apart.** The GitHub token is used by the server only (to read, to fetch the code via git's environment, and to post); it is never given to the review. The Claude token is given to the Claude program only, through its environment, never on a command line. Error messages and reports are cleaned of token-like text. A report that contains the Claude token itself, also in a common encoding, is thrown away and the review fails with a warning. That is a last check, not a guarantee: text can be disguised in other ways.
 - **Output is data.** Findings are posted as plain review text and are limited in number and length.
 - With `REVIEW_DOCKER_NETWORK` you can run the container in a network that only reaches Claude's API.
 

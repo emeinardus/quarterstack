@@ -79,7 +79,7 @@ Ohne Webhook sind die Daten so aktuell wie der letzte Abruf. Mit Webhook schickt
 
 Was passiert:
 
-- Pull Requests und Issues jedes verfolgten Repositories werden aktualisiert, für alle auf dieser Instanz, die es verfolgen. Das Repository zeigt dann *live* mit der Zeit des letzten Webhooks.
+- Pull Requests und Issues jedes verfolgten Repositories werden aktualisiert, für alle auf dieser Instanz, die es verfolgen. Bei einem privaten Repository wird GitHub höchstens alle sechs Stunden gefragt, ob die Person es noch sehen darf; wer den Zugriff verloren hat, bekommt keine Updates mehr, und am Repository steht der Grund. Das Repository zeigt dann *live* mit der Zeit des letzten Webhooks.
 - Eine verspätet eintreffende Lieferung mit älteren Daten überschreibt nie neuere. (GitHubs Zeitstempel sind sekundengenau; zwei Änderungen in derselben Sekunde können in beliebiger Reihenfolge ankommen.)
 - Wird ein Repository umbenannt, übertragen, archiviert, privat oder öffentlich gemacht, zieht der Eintrag mit. Wird es gelöscht, erscheint ein Hinweis am Repository; die Daten bleiben, bis du es entfernst. Aufgaben, die aus einem Issue entstanden sind, behalten den alten Repository-Namen: *Als Aufgabe* zum selben Issue legt nach einer Umbenennung eine neue Aufgabe an.
 - Andere Ereignisse werden angenommen und ignoriert.

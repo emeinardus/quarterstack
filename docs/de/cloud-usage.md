@@ -10,7 +10,7 @@ Du kannst je Zahl ein **eigenes Limit** setzen (es gilt vor dem Limit, das ein A
 
 ## Zugangsdaten
 
-Zugangsdaten werden **verschlüsselt** gespeichert (AES-256-GCM mit `ENCRYPTION_KEY`). Sie verlassen den Server nie: Die API liefert nur, ob ein Geheimnis gesetzt ist. Ändert man ein Feld, wird die Verbindung neu geprüft. Fehlermeldungen maskieren Zugangswerte.
+Zugangsdaten werden **verschlüsselt** gespeichert (AES-256-GCM mit `ENCRYPTION_KEY`). Sie verlassen den Server nie: Die API liefert nur, ob ein Geheimnis gesetzt ist. Ändert man ein Feld, wird die Verbindung neu geprüft. Ändert sich der Server in einer Adresse, müssen die Geheimnisse neu eingegeben werden; ein gespeicherter Schlüssel geht so nie an eine andere Stelle. Fehlermeldungen maskieren Zugangswerte.
 
 ## Eingebaute Anbieter-Plugins
 
@@ -41,7 +41,7 @@ Ein Plugin setzt `UsageProvider` um (`packages/core/src/ports/usage.ts`):
 | Teil | Bedeutung |
 | --- | --- |
 | `id`, `displayName` | z. B. `mein-hoster`, „Mein Hoster“ (id: Kleinbuchstaben, Ziffern, Bindestriche) |
-| `fields` | was eine Person einträgt (`secret: true` wird verschlüsselt gespeichert; `multiline: true` zeigt ein Textfeld) |
+| `fields` | was eine Person einträgt (`secret: true` wird verschlüsselt gespeichert; `multiline: true` zeigt ein Textfeld; `destination: true` kennzeichnet ein einfaches Feld, das bestimmt, wohin die Geheimnisse gehen, etwa einen Hostnamen: Eine Änderung fragt sie neu ab, bei http(s)-Adressen immer) |
 | `test(credentials)` | prüft den Zugang, liefert `{ok: true, accountLabel?, plan?}` oder `{ok: false, error}` |
 | `fetchUsage(credentials, period)` | liefert `{approximate, plan?, metrics: [{key, label, unit, value, limit?, breakdown?}]}` für den Abrechnungszeitraum |
 

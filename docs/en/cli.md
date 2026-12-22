@@ -13,6 +13,7 @@
 | `qd db import <file>` | Loads such a file into an empty database, all or nothing. |
 | `qd demo load` / `qd demo remove` | Needs `qd login` with a `full` token. Adds three example projects with eight tasks and two linked notes, all named `Demo: …`, so you can look around; `remove` deletes them again (the two empty `Demo:` areas stay). Refuses to load twice. |
 | `qd user reset-link <e-mail>` | Creates a one-time link (30 minutes) to set a new password, for instances without e-mail. See [Your account](account.md). |
+| `qd user first-code` | Prints the `Setup-Code` that the first account needs. See [Sign-in](sign-in.md#the-first-account). |
 | `qd keys rotate` | Writes stored tokens again with the new `ENCRYPTION_KEY`. See [Security](security.md). |
 | `qd conformance <api address> --email <e>` | Checks a backend against the API contract (password in `QD_PASSWORD`). Creates data, use a test instance. See [HTTP API](api.md). |
 | `qd vapid` | Prints a new key pair for web push (`WEB_PUSH`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`), ready for `quarterdeck.env`. See [Push notifications](push.md). |

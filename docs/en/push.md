@@ -36,6 +36,7 @@ Title, a short text (200 characters) and the link of the notification, encrypted
 - The address of a device and its keys are **never shown again**, not even to you; the list shows a label (such as "Firefox on Linux") and a short fingerprint so your browser can find its own entry.
 - Messages contain only `http` and `https` links; anything else is dropped.
 - `VAPID_PRIVATE_KEY` is a secret: never in the app, in the API or in the log. The public key is handed to browsers, as intended.
+- Signing out ends push on this device, and so does somebody else signing in there. When a session merely expires, push goes on until then.
 - Switching off push in the app (or `WEB_PUSH=off`) stops all sending; stored devices stay until you remove them.
 
 ## Not included
