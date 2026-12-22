@@ -70,9 +70,10 @@ export async function applyVercel(s: VercelState, values: Record<string, string>
     prompt.out(`Updated Vercel project ${s.project}.`);
   }
 
+  // Production only: a preview is built from code nobody reviewed yet and must not get the real database and keys.
   const env = Object.entries(values)
     .filter(([, v]) => v !== "")
-    .map(([key, value]) => ({ key, value, type: SECRET_KEYS.has(key) ? "sensitive" : "encrypted", target: ["production", "preview"] }));
+    .map(([key, value]) => ({ key, value, type: SECRET_KEYS.has(key) ? "sensitive" : "encrypted", target: ["production"] }));
   await readJson(await call("POST", `/v10/projects/${project.id}/env${q(s.teamId, "upsert=true")}`, env), "Setting the environment variables");
   prompt.out(`Set ${env.length} environment variables (secrets as sensitive).`);
 
