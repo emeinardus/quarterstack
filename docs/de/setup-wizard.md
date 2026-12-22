@@ -18,8 +18,8 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 2. **Adresse und Datenbank**: öffentliche Adresse (wird erkannt), SQLite (eine Datei neben `quarterdeck.env`, in Docker `/data`; der Pfad ist änderbar) oder PostgreSQL mit Verbindungstest. Schlüssel, die schon in `quarterdeck.env` stehen, bleiben. Session-Secret, Encryption-Key und Webhook-Secret werden erzeugt und nie angezeigt.
 3. **GitHub** (optional): Client-ID und Secret einer OAuth-App. Callback: `<Adresse>/api/v1/auth/github/callback`. Lässt sich später nachholen.
 4. **Anmeldung**: E-Mail und Passwort, OpenID Connect und/oder GitHub. Siehe [Anmeldung](sign-in.md).
-5. **Push** (optional, auf der letzten Seite): Push-Nachrichten im Browser. Die VAPID-Schlüssel werden für dich erzeugt. Siehe [Push-Nachrichten](push.md).
-6. **Prüfen und speichern**: probiert die Datenbank noch einmal aus und schreibt dann `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück; ohne Prozessmanager endet der Server hier, und du startest ihn selbst wieder. Die Seite danach legt das erste Konto an; der nötige Code ist schon eingetragen ([Anmeldung](sign-in.md#das-erste-konto)).
+5. **E-Mail und Reviews** (optional): wie E-Mails versendet werden, und ein Claude-Token für Reviews.
+6. **Prüfen und speichern**: hier lassen sich Push-Nachrichten einschalten (optional, die VAPID-Schlüssel werden erzeugt, siehe [Push-Nachrichten](push.md)). Danach probiert der Assistent die Datenbank noch einmal aus und schreibt dann `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück; ohne Prozessmanager endet der Server hier, und du startest ihn selbst wieder. Die Seite danach legt das erste Konto an; der nötige Code ist schon eingetragen ([Anmeldung](sign-in.md#das-erste-konto)).
 
 ## Im Terminal: `qd setup`
 

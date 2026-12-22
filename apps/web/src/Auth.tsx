@@ -15,6 +15,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [prefilled] = useState(() => !!sessionStorage.getItem(FIRST_CODE));
   const [setupCode, setSetupCode] = useState(() => sessionStorage.getItem(FIRST_CODE) ?? "");
   const [busy, setBusy] = useState(false);
   // An external provider sends people back with ?login_error=… on failure.
@@ -87,7 +88,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
         <div className="field">
           <label htmlFor="sc">Setup-Code</label>
           <input id="sc" className="mono" autoComplete="one-time-code" value={setupCode} onChange={(e) => setSetupCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" />
-          <span className="small muted">{t("The first account becomes admin. The code is in the server’s log, or run: qd user first-code", "Das erste Konto wird Admin. Der Code steht im Log des Servers, oder: qd user first-code")}</span>
+          <span className="small muted">{t("The first account becomes admin.", "Das erste Konto wird Admin.")}{!prefilled && <> {t("The code is in the server’s log. With Docker:", "Der Code steht im Log des Servers. Mit Docker:")} <code>docker compose exec quarterdeck qd user first-code</code></>}</span>
         </div>
       )}
       {external.map((m) => (

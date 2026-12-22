@@ -17,6 +17,11 @@ export function isAddress(value: string): boolean {
   }
 }
 
+/** An address that only this computer understands. */
+export function isLocal(value: string): boolean {
+  return isAddress(value) && /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i.test(new URL(value.trim()).hostname);
+}
+
 /** First-run wizard. Talks only to /api/v1/setup/*, which exists only while the instance is unconfigured. */
 export function Setup({ apiUrl }: { apiUrl: string }) {
   const [step, setStep] = useState(0);
@@ -151,7 +156,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       {step === 1 && (
         <section className="stack">
           <h1>{t("Where does Quarterdeck run?", "Wo läuft Quarterdeck?")}</h1>
-          <div className="field"><label htmlFor="url">{t("Public address", "Öffentliche Adresse")}</label><input id="url" className="mono" value={publicUrl} aria-invalid={!isAddress(publicUrl)} aria-describedby="url-help" onChange={(e) => setPublicUrl(e.target.value)} />{!isAddress(publicUrl) && <span id="url-help" className="small error" role="alert">{t("An address starts with http:// or https://, for example https://quarterdeck.example.org", "Eine Adresse beginnt mit http:// oder https://, zum Beispiel https://quarterdeck.example.org")}</span>}</div>
+          <div className="field"><label htmlFor="url">{t("Public address", "Öffentliche Adresse")}</label><input id="url" className="mono" value={publicUrl} aria-invalid={!isAddress(publicUrl)} aria-describedby="url-help" onChange={(e) => setPublicUrl(e.target.value)} />{isLocal(publicUrl) && <span className="small muted">{t("Links in e-mails and the GitHub sign-in use this address. If you also want to use Quarterdeck from your phone, enter this computer’s address in the network or your domain.", "Links in E-Mails und die GitHub-Anmeldung nutzen diese Adresse. Willst du Quarterdeck auch am Handy nutzen, trage die Adresse dieses Rechners im Netzwerk oder deine Domain ein.")}</span>}{!isAddress(publicUrl) && <span id="url-help" className="small error" role="alert">{t("An address starts with http:// or https://, for example https://quarterdeck.example.org", "Eine Adresse beginnt mit http:// oder https://, zum Beispiel https://quarterdeck.example.org")}</span>}</div>
           <div className="field">
             <label>{t("Database", "Datenbank")}</label>
             <button type="button" className="opt" aria-pressed={db === "sqlite"} onClick={() => setDb("sqlite")}><span><b>SQLite</b> <span className="chip">{t("recommended to start", "empfohlen zum Start")}</span><br /><span className="small muted">{t("One file in the volume. Can be moved to PostgreSQL later by export and import.", "Eine Datei im Volume. Später per Export und Import auf PostgreSQL umziehbar.")}</span></span></button>
@@ -162,7 +167,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           )}
           {db === "postgres" && (
             <>
-              <div className="field"><label htmlFor="pg">{t("Connection URL", "Verbindungs-URL")}</label><input id="pg" className="mono" type="password" value={pgUrl} onChange={(e) => { setPgUrl(e.target.value); setDbStatus(null); }} placeholder="postgres://user:pass@host:5432/quarterdeck" /></div>
+              <div className="field"><label htmlFor="pg">{t("Connection URL", "Verbindungs-URL")}</label><input id="pg" className="mono" type="password" value={pgUrl} onChange={(e) => { setPgUrl(e.target.value); setDbStatus(null); }} placeholder="postgres://user:pass@host:5432/quarterdeck" /><span className="small muted">{t("The PostgreSQL container from compose.yaml:", "Der PostgreSQL-Container aus compose.yaml:")} <code>{"postgres://quarterdeck:<password>@postgres:5432/quarterdeck"}</code></span></div>
               <div className="row"><button type="button" className="btn" disabled={busy || !pgUrl} onClick={testDb}>{t("Test connection", "Verbindung testen")}</button>{dbStatus && <span className="chip ok">{dbStatus}</span>}</div>
               {dbStatus && unencrypted && <p className="warn-text small" role="alert">{t("This connection is not encrypted. Add ?sslmode=require to the link, unless both machines share a private network.", "Diese Verbindung ist nicht verschlüsselt. Hänge ?sslmode=require an den Link an, außer beide Rechner liegen im selben privaten Netz.")}</p>}
             </>
@@ -174,7 +179,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       {step === 2 && (
         <section className="stack">
           <h1>{t("Connect GitHub", "GitHub verbinden")}</h1>
-          <p className="muted" style={{ margin: 0 }}>{t("Optional: create an OAuth app and copy client ID and secret here. You can also connect GitHub later in the settings.", "Optional: Lege eine OAuth-App an und kopiere Client-ID und Secret hierher. Du kannst GitHub auch später in den Einstellungen verbinden.")}</p>
+          <p className="muted" style={{ margin: 0 }}>{t("Optional: create an OAuth app and copy client ID and secret here. Skip this if you like: the GitHub page guides you through it later.", "Optional: Lege eine OAuth-App an und kopiere Client-ID und Secret hierher. Du kannst das überspringen: Die GitHub-Seite führt dich später hindurch.")}</p>
           <div className="row" role="group" aria-label={t("Kind of app", "Art der App")}>
             <button type="button" className={app ? "btn" : "btn pri"} aria-pressed={!app} onClick={() => setApp(false)}>OAuth App</button>
             <button type="button" className={app ? "btn pri" : "btn"} aria-pressed={app} onClick={() => setApp(true)}>GitHub App</button>
@@ -235,7 +240,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
         <section className="stack">
           <h1>{done ? t("Saved", "Gespeichert") : t("All set", "Alles bereit")}</h1>
           <div className="card">
-            {[[t("Address", "Adresse"), publicUrl], [t("Database", "Datenbank"), db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? t(`OAuth app ${clientId}`, `OAuth-App ${clientId}`) : t("later in the settings", "später in den Einstellungen")], [t("Sign-in", "Anmeldung"), methods.map((m) => ({ local: t("E-mail", "E-Mail"), oidc: "SSO", github: "GitHub" })[m]).join(", ")], ["E-Mail", mail.driver === "log" ? t("later", "später") : mail.driver], ["Reviews", claudeToken ? "Claude" : t("off", "aus")], [t("Push in the browser", "Push im Browser"), push ? t("on, keys are generated", "an, Schlüssel werden erzeugt") : t("off", "aus")]].map(([k, v]) => (
+            {[[t("Address", "Adresse"), publicUrl], [t("Database", "Datenbank"), db === "sqlite" ? "SQLite" : "PostgreSQL"], ["GitHub", clientId ? t(`OAuth app ${clientId}`, `OAuth-App ${clientId}`) : t("later", "später")], [t("Sign-in", "Anmeldung"), methods.map((m) => ({ local: t("E-mail", "E-Mail"), oidc: "SSO", github: "GitHub" })[m]).join(", ")], ["E-Mail", mail.driver === "log" ? t("later", "später") : mail.driver], ["Reviews", claudeToken ? "Claude" : t("off", "aus")], [t("Push in the browser", "Push im Browser"), push ? t("on, keys are generated", "an, Schlüssel werden erzeugt") : t("off", "aus")]].map(([k, v]) => (
               <div key={k} className="row" style={{ padding: "12px 16px", borderTop: "1px solid var(--line)", justifyContent: "space-between" }}><span>{k}</span><span className="small muted mono">{v}</span></div>
             ))}
           </div>

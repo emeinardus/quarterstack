@@ -18,8 +18,8 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 2. **Address and database**: public address (detected), SQLite (a file next to `quarterdeck.env`, in Docker `/data`; the path can be changed) or PostgreSQL with a connection test. Keys that are in `quarterdeck.env` already are kept. Session secret, encryption key and webhook secret are generated and never shown.
 3. **GitHub** (optional): client id and secret of an OAuth app. Callback: `<address>/api/v1/auth/github/callback`. Can be added later.
 4. **Sign-in**: e-mail and password, OpenID Connect and/or GitHub. See [Sign-in](sign-in.md).
-5. **Push** (optional, on the last page): browser push messages. The VAPID keys are created for you. See [Push notifications](push.md).
-6. **Review and save**: tries the database once more, then writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode; without a process manager the server ends here and you start it again yourself. The page that follows creates the first account; the code it needs is already filled in ([Sign-in](sign-in.md#the-first-account)).
+5. **E-mail and reviews** (optional): how e-mails are sent, and a Claude token for reviews.
+6. **Review and save**: push messages can be switched on here (optional, the VAPID keys are created for you, see [Push notifications](push.md)). Then the wizard tries the database once more, then writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode; without a process manager the server ends here and you start it again yourself. The page that follows creates the first account; the code it needs is already filled in ([Sign-in](sign-in.md#the-first-account)).
 
 ## In the terminal: `qd setup`
 

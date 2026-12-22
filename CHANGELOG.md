@@ -9,6 +9,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 ### Easier start
 
 - Database: a compose file for PostgreSQL on a server of its own, a note when a link is not encrypted, help with provider certificates.
+- The web app works under every address that reaches the server, not only the configured one (localhost and the address in the network, for example).
 - Connect GitHub on the GitHub page: copy the values, paste client id and secret, done.
 - First steps on *Today*, with example data that can be removed again.
 - *New project …* right in the capture form.
@@ -78,6 +79,7 @@ Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen A
 ### Einfacher Einstieg
 
 - Datenbank: eine Compose-Datei für PostgreSQL auf einem eigenen Server, ein Hinweis bei unverschlüsseltem Link, Hilfe bei Anbieter-Zertifikaten.
+- Die Web-App läuft unter jeder Adresse, die den Server erreicht, nicht nur unter der eingetragenen (zum Beispiel localhost und die Adresse im Netzwerk).
 - GitHub direkt auf der GitHub-Seite verbinden: Werte kopieren, Client-ID und Secret einfügen, fertig.
 - Erste Schritte auf *Heute*, mit Beispieldaten, die sich wieder entfernen lassen.
 - *Neues Projekt …* direkt beim Erfassen.

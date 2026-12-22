@@ -75,8 +75,8 @@ export function Tasks({ apiUrl }: { apiUrl: string }) {
 
       {loaded && projects.length === 0 ? (
         <div className="card" style={{ padding: 16 }}>
-          <p style={{ marginTop: 0 }}>{t("Tasks belong to a project. Create a project first.", "Aufgaben gehören zu einem Projekt. Lege zuerst ein Projekt an.")}</p>
-          <a className="btn pri" href="/projects">{t("Go to projects", "Zu den Projekten")}</a>
+          <p style={{ marginTop: 0 }}>{t("No tasks yet. You can create the project along with the first one.", "Noch keine Aufgaben. Das Projekt kannst du mit der ersten gleich anlegen.")}</p>
+          <a className="btn pri" href="/capture?kind=task">{t("Capture the first task", "Erste Aufgabe erfassen")}</a>
         </div>
       ) : (
         <form className="stack" onSubmit={create} style={{ gap: 10 }}>

@@ -60,7 +60,7 @@ export function GettingStarted({ apiUrl, openTasks, onChange }: { apiUrl: string
   if (!state) return null;
   const steps = [
     { done: state.own, label: t("Create a project of your own", "Lege ein eigenes Projekt an"), href: "/projects" },
-    { done: state.own && openTasks > 0, label: t("Capture your first task", "Erfasse deine erste Aufgabe"), href: "/capture" },
+    { done: state.own && openTasks > 0, label: t("Capture your first task", "Erfasse deine erste Aufgabe"), href: "/capture?kind=task" },
     { done: state.github, label: t("Connect GitHub", "Verbinde GitHub"), href: "/github" },
   ];
   const show = !closed && steps.some((s) => !s.done);

@@ -18,7 +18,7 @@ const NEW_PROJECT = "new";
 
 /** The "+" button: capture a thought, a task or a note in a few seconds. */
 export function Capture({ apiUrl }: { apiUrl: string }) {
-  const [kind, setKind] = useState<Kind>("thought");
+  const [kind, setKind] = useState<Kind>(() => (new URLSearchParams(location.search).get("kind") === "task" ? "task" : "thought"));
   const [projects, setProjects] = useState<Project[]>([]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");

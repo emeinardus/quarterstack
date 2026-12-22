@@ -9,7 +9,8 @@ import { appContentSecurityPolicy } from "./security-headers";
 /** Serves the built web app and its runtime config.json. The web bundle has no build-time environment. */
 export function mountFrontend(app: Express, runtime: Runtime) {
   app.get("/config.json", (_req, res) => {
-    const base = runtime.mode === "ready" ? (runtime.config.QD_API_URL ?? runtime.config.QD_PUBLIC_URL + "/api") : "/api";
+    // Relative unless the API lives elsewhere: the same server is often opened as localhost and as an address in the network.
+    const base = runtime.mode === "ready" ? (runtime.config.QD_API_URL ?? "/api") : "/api";
     res.json({ apiUrl: base, ...publicMeta(runtime) });
   });
 
