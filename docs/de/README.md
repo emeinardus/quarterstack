@@ -20,6 +20,7 @@
 | [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
 | [Sprache](language.md) | Englisch und Deutsch, wie die Sprache gewählt wird |
 | [Einstellungsseite](settings.md) | Schlüssel und Secrets im Browser ändern, Neustart |
+| [Datenbank](database.md) | SQLite, eigener PostgreSQL-Container, Neon, Supabase, Amazon RDS, Verschlüsselung |
 | [Sicherung und Umzug](backup-and-move.md) | Export und Import, SQLite zu PostgreSQL, Sicherungen |
 | [Push-Nachrichten](push.md) | Push an Browser und Handy: Schlüssel, Geräte, Sicherheit |
 | [Betrieb und Hosting](deployment.md) | Docker, Container- und Serverless-Plattformen, getrenntes Frontend, Datenbanken |

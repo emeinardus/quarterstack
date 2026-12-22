@@ -20,6 +20,7 @@
 | [Notifications](notifications.md) | Inbox, e-mail rules, mail drivers, delivery log, daily digest |
 | [Language](language.md) | English and German, how the language is chosen |
 | [Settings page](settings.md) | Change keys and secrets in the browser, restart |
+| [Database](database.md) | SQLite, your own PostgreSQL container, Neon, Supabase, Amazon RDS, encryption |
 | [Backup and moving](backup-and-move.md) | Export and import, SQLite to PostgreSQL, backups |
 | [Push notifications](push.md) | Browser and phone push: keys, devices, safety |
 | [Deployment](deployment.md) | Docker, container and serverless platforms, separate frontend, databases |

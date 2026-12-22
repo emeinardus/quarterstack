@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { HttpException } from "@nestjs/common";
 import { firstAccountCode } from "@quarterdeck/core";
 import { generateInstanceSecrets, generateSetupCode, generateVapidKeys, keepInstanceKeys, loadConfig, updateEnvFile } from "@quarterdeck/config";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
+import { createDb, explainDatabaseError, isUnencryptedRemote, migrateToLatest } from "@quarterdeck/db";
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60_000;
@@ -68,17 +68,17 @@ export class SetupService {
     if (!token || !this.tokens.has(token)) throw new HttpException({ error: "Unauthorized", message: "unlock setup first" }, 401);
   }
 
-  async testDatabase(url: string): Promise<{ ok: boolean; dialect?: string; error?: string }> {
+  async testDatabase(url: string): Promise<{ ok: boolean; dialect?: string; error?: string; unencrypted?: boolean }> {
     try {
       const db = createDb(url);
       try {
         await migrateToLatest(db);
-        return { ok: true, dialect: db.dialect };
+        return { ok: true, dialect: db.dialect, ...(isUnencryptedRemote(url) && { unencrypted: true }) };
       } finally {
         await db.close();
       }
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      return { ok: false, error: explainDatabaseError(err instanceof Error ? err.message : String(err)) };
     }
   }
 

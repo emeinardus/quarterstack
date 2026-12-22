@@ -28,3 +28,4 @@ export * from "./transfer";
 export * from "./rotate-keys";
 export * from "./repositories/snippet-repository";
 export * from "./repositories/focus-repository";
+export * from "./tls";

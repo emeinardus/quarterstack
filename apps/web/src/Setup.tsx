@@ -29,6 +29,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [restarts, setRestarts] = useState(true);
   const [pgUrl, setPgUrl] = useState("");
   const [dbStatus, setDbStatus] = useState<string | null>(null);
+  const [unencrypted, setUnencrypted] = useState(false);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [methods, setMethods] = useState<("local" | "oidc" | "github")[]>(["local"]);
@@ -69,7 +70,8 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
 
   const testDb = () =>
     run(async () => {
-      const r = await api<{ ok: boolean; dialect?: string; error?: string }>(apiUrl, "/v1/setup/test/db", { method: "POST", json: { databaseUrl }, headers });
+      const r = await api<{ ok: boolean; dialect?: string; error?: string; unencrypted?: boolean }>(apiUrl, "/v1/setup/test/db", { method: "POST", json: { databaseUrl }, headers });
+      setUnencrypted(Boolean(r.unencrypted));
       setDbStatus(r.ok ? t(`${r.dialect} reachable`, `${r.dialect} erreichbar`) : null);
       if (!r.ok) throw new Error(r.error ?? t("Connection failed", "Verbindung fehlgeschlagen"));
     });
@@ -162,6 +164,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
             <>
               <div className="field"><label htmlFor="pg">{t("Connection URL", "Verbindungs-URL")}</label><input id="pg" className="mono" type="password" value={pgUrl} onChange={(e) => { setPgUrl(e.target.value); setDbStatus(null); }} placeholder="postgres://user:pass@host:5432/quarterdeck" /></div>
               <div className="row"><button type="button" className="btn" disabled={busy || !pgUrl} onClick={testDb}>{t("Test connection", "Verbindung testen")}</button>{dbStatus && <span className="chip ok">{dbStatus}</span>}</div>
+              {dbStatus && unencrypted && <p className="warn-text small" role="alert">{t("This connection is not encrypted. Add ?sslmode=require to the link, unless both machines share a private network.", "Diese Verbindung ist nicht verschlüsselt. Hänge ?sslmode=require an den Link an, außer beide Rechner liegen im selben privaten Netz.")}</p>}
             </>
           )}
           <div className="small muted">{t("Session secret, encryption key and webhook secret are generated automatically.", "Session-Secret, Encryption-Key und Webhook-Secret werden automatisch erzeugt.")}</div>
