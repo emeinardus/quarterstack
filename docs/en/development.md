@@ -29,3 +29,10 @@ pnpm docs:generate    # regenerate docs/{de,en}/configuration.md
 - Every configuration key is documented in German and English in `packages/config/src/docs.ts`; a test fails otherwise.
 - Every new feature gets a page or section in `docs/de` and `docs/en`.
 - Code, comments and file names in English; SPDX header `AGPL-3.0-only` in every source file.
+
+## Publishing a version
+
+1. Set the version in `packages/config/src/version.ts` and give `CHANGELOG.md` a section `## [x.y.z]`.
+2. Push the tag `vx.y.z`. The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qd.cjs`, `quarterdeck-web.zip`, `quarterdeck-serverless.zip` and `SHA256SUMS`.
+
+Instances with a [deployment repository](own-repository.md) get a pull request within a day. A tag with a suffix such as `v1.5.0-rc.1` becomes a pre-release that is proposed to nobody. Every push to `main` replaces the files of the `edge` pre-release. `pnpm bundle:release` builds the same files in `dist/release`.

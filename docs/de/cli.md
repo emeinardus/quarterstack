@@ -6,6 +6,9 @@
 | --- | --- |
 | `qd setup` | Richtet eine Instanz ein: Ziel fürs Backend (eigener Server, andere Plattform, Vercel, …), Datenbank (SQLite, PostgreSQL, neue Neon-Datenbank, …), Adresse der Web-App, Anmeldung. Erzeugt Secrets und wendet die Konfiguration nach deiner Bestätigung auf das gewählte Ziel an. Siehe [Einrichtungsassistent](setup-wizard.md). |
 | `qd setup --non-interactive` | Dasselbe ohne Fragen, mit Werten aus Umgebungsvariablen. Siehe [Einrichtungsassistent](setup-wizard.md#ohne-fragen). |
+| `qd deploy [--web-only\|--backend-only]` | Bringt Web-App und Backend auf den Stand von `quarterdeck.yaml`. Siehe [Eigenes Betriebs-Repository](own-repository.md). |
+| `qd update [--pull-request]` | Setzt `quarterdeck.yaml` auf die neueste Version, in der Datei oder als Pull Request. |
+| `qd jobs` | Ruft Tagesüberblick und Verbrauch einmal ab, für Backends, die nicht dauerhaft laufen. |
 | `qd config init` | Legt `quarterdeck.env` mit erzeugten Secrets an (Rechte 600). Überschreibt nie eine vorhandene Datei. |
 | `qd config check` | Prüft die gesamte Konfiguration und nennt jedes Problem. Gibt nie Secrets aus. |
 | `qd config check --connect` | Verbindet sich zusätzlich mit der Datenbank und meldet offene Migrationen. |

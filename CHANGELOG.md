@@ -8,6 +8,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 ### Easier start
 
+- Your own deployment repository: `qd setup` creates a small GitHub repository that puts the web app on your web space (SFTP, FTPS) or GitHub Pages and the backend on Vercel, and proposes new versions as pull requests. New commands `qd deploy`, `qd update` and `qd jobs`.
 - Database: a compose file for PostgreSQL on a server of its own, a note when a link is not encrypted, help with provider certificates.
 - The web app works under every address that reaches the server, not only the configured one (localhost and the address in the network, for example).
 - Connect GitHub on the GitHub page: copy the values, paste client id and secret, done.
@@ -80,6 +81,7 @@ Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen A
 
 ### Einfacher Einstieg
 
+- Eigenes Betriebs-Repository: `qd setup` legt ein kleines GitHub-Repository an, das die Web-App auf deinen Webspace (SFTP, FTPS) oder zu GitHub Pages und das Backend zu Vercel bringt und neue Versionen als Pull Request vorschlägt. Neue Befehle `qd deploy`, `qd update` und `qd jobs`.
 - Datenbank: eine Compose-Datei für PostgreSQL auf einem eigenen Server, ein Hinweis bei unverschlüsseltem Link, Hilfe bei Anbieter-Zertifikaten.
 - Die Web-App läuft unter jeder Adresse, die den Server erreicht, nicht nur unter der eingetragenen (zum Beispiel localhost und die Adresse im Netzwerk).
 - GitHub direkt auf der GitHub-Seite verbinden: Werte kopieren, Client-ID und Secret einfügen, fertig.

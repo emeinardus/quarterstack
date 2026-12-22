@@ -31,6 +31,7 @@ Everything else is set up where it is used: mail, OpenID Connect and Claude revi
    | --- | --- |
    | Own server or Docker host | writes `quarterdeck.env` (mode 600), then checks it including the database connection |
    | Other platform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | writes `quarterdeck.platform.env` for you to import into the platform's variables or secret store; you run the Docker image there |
+   | GitHub repository of your own | creates a small repository that puts the web app on your web space and the backend on Vercel, and proposes updates; see [Your own deployment repository](own-repository.md) |
    | Vercel | with your Vercel token: creates or updates the project (root directory `deploy/vercel`), sets the variables for production (secrets as *sensitive*), starts a production deployment from your Git repository |
 2. **Where the data lives.** Also plugins (`apps/cli/src/setup/databases`): SQLite file (only for targets with a persistent disk), any PostgreSQL by connection string (self-hosted, Supabase, Amazon RDS, Azure Database, Neon, …), or a new Neon database created with your Neon API key (pooled connection for serverless targets).
 3. **Where the web app is**: served by the backend under one address, or hosted separately (then API address and `CORS_ORIGINS` are set too).

@@ -14,11 +14,12 @@
     "dev:web": "pnpm --filter @quarterdeck/web dev",
     "qd": "node apps/cli/dist/main.js",
     "docs:generate": "tsc -b packages/config && node scripts/generate-docs.mjs",
-    "bundle:cli": "tsc -b apps/cli && esbuild apps/cli/dist/main.js --bundle --platform=node --target=node22 --format=cjs --external:better-sqlite3 --external:pg-native --log-level=warning --outfile=dist/qd.cjs"
+    "bundle:release": "tsc -b && node scripts/release-bundle.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "esbuild": "^0.25.12",
+    "fflate": "^0.8.4",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   },

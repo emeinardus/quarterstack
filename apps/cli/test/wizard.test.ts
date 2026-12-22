@@ -51,7 +51,7 @@ const dir = () => mkdtempSync(join(tmpdir(), "qd-wiz-"));
 
 describe("qd setup wizard", () => {
   it("offers every target and database without preselecting a provider", () => {
-    expect(TARGETS.map((t) => t.id)).toEqual(["server", "platform", "vercel"]);
+    expect(TARGETS.map((t) => t.id)).toEqual(["server", "platform", "repository", "vercel"]);
     expect(DATABASES.map((d) => d.id)).toEqual(["sqlite", "postgres", "neon"]);
   });
 

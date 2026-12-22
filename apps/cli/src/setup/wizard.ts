@@ -9,9 +9,13 @@ const trimUrl = (u: string) => u.trim().replace(/\/+$/, "");
 const origin = (u: string) => new URL(u).origin;
 
 /** Asks until the answer is an http(s) address, so one typo does not throw away everything entered before. */
-async function askUrl(prompt: Prompt, question: string, def?: string): Promise<string> {
+async function askUrl(prompt: Prompt, question: string, def?: string, site = false): Promise<string> {
   for (;;) {
     const value = await prompt.ask(question, def);
+    if (site && URL.canParse(value) && !(value.startsWith("https://") && new URL(value).pathname === "/")) {
+      prompt.out("The web app needs an https address of its own, without a path, e.g. https://deck.example.org");
+      continue;
+    }
     if (/^https?:\/\//i.test(value) && URL.canParse(value)) return trimUrl(value);
     prompt.out(`"${value}" is not an address. It has to start with http:// or https://, e.g. https://quarterdeck.example.org`);
   }
@@ -52,9 +56,9 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
   if (sameHost) {
     values.QD_PUBLIC_URL = await askUrl(prompt, "Address of this instance", target.serverless ? prepared.apiUrl?.replace(/\/api$/, "") : "http://localhost:8080");
   } else {
-    prompt.out("The web app is hosted separately (deploy/docker/web.Dockerfile or any static host).");
-    values.QD_PUBLIC_URL = await askUrl(prompt, "Address of the web app (e.g. https://app.example.org)");
-    values.QD_API_URL = withApiPath(await askUrl(prompt, "Address of the API (e.g. https://api.example.org/api)", prepared.apiUrl));
+    if (!prepared.hostsWebApp) prompt.out("The web app is hosted separately (deploy/docker/web.Dockerfile or any static host).");
+    values.QD_PUBLIC_URL = await askUrl(prompt, "Address of the web app (e.g. https://app.example.org)", undefined, prepared.hostsWebApp);
+    values.QD_API_URL = withApiPath(await askUrl(prompt, "Address of the API (e.g. https://api.example.org/api)", prepared.suggestApiUrl?.(values.QD_PUBLIC_URL) ?? prepared.apiUrl));
     values.CORS_ORIGINS = origin(values.QD_PUBLIC_URL);
     if (new URL(values.QD_API_URL).hostname !== new URL(values.QD_PUBLIC_URL).hostname) {
       prompt.out("Note: put both under one domain of your own, such as app.<your domain> and api.<your domain>. Two names a platform hands out (under vercel.app, for example) count as different websites, and some browsers then block the sign-in cookies.");
@@ -148,7 +152,7 @@ export async function runWizard(ctx: SetupContext, plugins = { targets: TARGETS,
   if (!(await prompt.confirm("\nApply this configuration?", true))) throw new SetupAbort("Nothing was changed.");
   const lines = await prepared.apply(kept, ctx);
   for (const l of lines) prompt.out(l);
-  if (kept.CRON_SECRET) {
+  if (kept.CRON_SECRET && !prepared.callsJobs) {
     prompt.out("\nThis platform runs nothing in the background. Let a cron service call these addresses every minute, with the header Authorization: Bearer <CRON_SECRET>:");
     for (const job of ["digest", "usage"]) prompt.out(`  ${apiBase}/v1/internal/${job}/run`);
     prompt.out(`  CRON_SECRET: ${kept.CRON_SECRET}`);

@@ -9,6 +9,8 @@ Quarterdeck ist an keinen Hoster, keine Datenbank und keinen Log-Dienst gebunden
 | Datenbank | SQLite oder jedes PostgreSQL (selbst betrieben, Neon, Supabase, RDS, Azure …) | `DATABASE_URL` |
 | Logs | stdout oder Datei | `LOG_DESTINATION` |
 
+Web-App, Backend und Datenbank an verschiedenen Orten, mit Updates: [Eigenes Betriebs-Repository](own-repository.md).
+
 ## All-in-one (Docker)
 
 `deploy/docker/Dockerfile` baut ein Image mit API, CLI und Web-App. Daten liegen in `/data` (`quarterdeck.env`, SQLite-Datei). Siehe [Schnellstart](getting-started.md).

@@ -29,3 +29,10 @@ pnpm docs:generate    # docs/{de,en}/configuration.md neu erzeugen
 - Jeder Konfigurationsschlüssel ist in `packages/config/src/docs.ts` auf Deutsch und Englisch dokumentiert; sonst schlägt ein Test fehl.
 - Jede neue Funktion bekommt eine Seite oder einen Abschnitt in `docs/de` und `docs/en`.
 - Code, Kommentare und Dateinamen auf Englisch; SPDX-Kopf `AGPL-3.0-only` in jeder Quelldatei.
+
+## Eine Version veröffentlichen
+
+1. Die Version in `packages/config/src/version.ts` setzen und in `CHANGELOG.md` einen Abschnitt `## [x.y.z]` anlegen.
+2. Den Tag `vx.y.z` pushen. Der Workflow *release* lehnt einen Tag ab, der nicht dazu passt, und veröffentlicht die Container-Images sowie ein GitHub-Release mit `qd.cjs`, `quarterdeck-web.zip`, `quarterdeck-serverless.zip` und `SHA256SUMS`.
+
+Instanzen mit einem [Betriebs-Repository](own-repository.md) bekommen innerhalb eines Tages einen Pull Request. Ein Tag mit Zusatz wie `v1.5.0-rc.1` wird eine Vorabversion, die niemandem vorgeschlagen wird. Jeder Push auf `main` ersetzt die Dateien der Vorabversion `edge`. `pnpm bundle:release` baut dieselben Dateien in `dist/release`.

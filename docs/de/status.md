@@ -8,6 +8,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal, auch ohne Fragen (`--non-interactive`) | funktioniert |
 | Server (Docker, Node), Container-Plattformen, Serverless-Einstieg mit Vercel-Vorlage | funktioniert |
 | `qd setup`-Ziele: eigener Server, andere Plattform, Vercel; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert (weitere Plattform-Plugins willkommen) |
+| Eigenes Betriebs-Repository: Web-App per SFTP, FTPS oder GitHub Pages, Backend bei Vercel, Updates als Pull Request | funktioniert; getestet mit nachgebauten Diensten, echtem Apache und PostgreSQL, noch nicht mit echtem Vercel-Konto oder Webspace |
 | SQLite und PostgreSQL | funktioniert |
 | Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
 | Konto: Profil, Sprache, Passwort ändern und zurücksetzen, angemeldete Geräte, Konto löschen | funktioniert |

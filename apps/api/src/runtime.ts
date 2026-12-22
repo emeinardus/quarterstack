@@ -2,7 +2,7 @@
 import type { QuarterdeckConfig } from "@quarterdeck/config";
 import type { Db } from "@quarterdeck/db";
 
-export const VERSION = "0.1.0";
+export { VERSION } from "@quarterdeck/config";
 
 /** What the running process knows about itself. In setup mode there is no config and no database yet. */
 export type Runtime =

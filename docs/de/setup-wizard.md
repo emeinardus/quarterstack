@@ -31,6 +31,7 @@ Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und
    | --- | --- |
    | Eigener Server oder Docker-Host | schreibt `quarterdeck.env` (Rechte 600) und prüft sie inklusive Datenbankverbindung |
    | Andere Plattform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | schreibt `quarterdeck.platform.env` zum Import in die Variablen oder den Secret-Speicher der Plattform; dort läuft das Docker-Image |
+   | Eigenes GitHub-Repository | legt ein kleines Repository an, das die Web-App auf deinen Webspace und das Backend zu Vercel bringt und Updates vorschlägt; siehe [Eigenes Betriebs-Repository](own-repository.md) |
    | Vercel | mit deinem Vercel-Token: legt das Projekt an oder aktualisiert es (Root Directory `deploy/vercel`), setzt die Variablen für Production (Secrets als *sensitive*) und startet ein Production-Deployment aus deinem Git-Repository |
 2. **Wo die Daten liegen.** Ebenfalls Plugins (`apps/cli/src/setup/databases`): SQLite-Datei (nur für Ziele mit dauerhafter Festplatte), jedes PostgreSQL per Verbindungsadresse (selbst betrieben, Supabase, Amazon RDS, Azure Database, Neon, …) oder eine neue Neon-Datenbank, angelegt mit deinem Neon-API-Key (bei Serverless-Zielen über den Connection Pooler).
 3. **Wo die Web-App liegt**: vom Backend unter einer Adresse mit ausgeliefert oder getrennt gehostet (dann werden auch API-Adresse und `CORS_ORIGINS` gesetzt).

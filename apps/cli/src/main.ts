@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
+import { VERSION } from "@quarterdeck/config";
 import { conformanceCommand } from "./conformance/command";
 import { demoCommand } from "./demo";
 import { defaultCredentialsFile, login, logout, skillsCommand, type SkillsDeps } from "./skills";
+import { deployCommand, jobsCommand, type DeployDeps } from "./deploy/command";
+import { updateCommand } from "./deploy/update";
 import type { Fetch } from "./setup/types";
 import { configCheck, configInit, dbExport, dbImport, dbMigrate, keysRotate, setupFromEnvironment, setupInteractive, userFirstCode, userResetLink, vapid, type Io } from "./commands";
 
@@ -11,6 +14,9 @@ const HELP = `qd – Quarterdeck command line
 Usage:
   qd setup                    Set up an instance: backend target, database, web app, sign-in
   qd setup --non-interactive  The same without questions, with values from environment variables
+  qd deploy [--web-only|--backend-only]  Bring web app and backend to what quarterdeck.yaml says
+  qd update [--pull-request]  Move quarterdeck.yaml to the newest version
+  qd jobs                     Call digest and usage once, for backends that do not keep running
   qd config init              Create quarterdeck.env with generated secrets
   qd config check [--connect] Validate the configuration, optionally test connections
   qd db migrate               Apply database migrations
@@ -34,7 +40,7 @@ const io: Io = { out: (l) => console.log(l), err: (l) => console.error(l) };
 async function run(argv: string[]): Promise<number> {
   const [cmd, sub, ...rest] = argv;
   const envFile = process.env.QD_ENV_FILE ?? "quarterdeck.env";
-  if (cmd === "--version" || cmd === "-v") return io.out("0.1.0"), 0;
+  if (cmd === "--version" || cmd === "-v") return io.out(VERSION), 0;
   if (cmd === "setup") {
     const options = argv.slice(1);
     if (options.length === 0) return setupInteractive(envFile, io);
@@ -47,7 +53,7 @@ async function run(argv: string[]): Promise<number> {
   if (cmd === "db" && sub === "export") {
     const i = rest.indexOf("--out");
     const stamp = new Date().toISOString().slice(0, 10);
-    return dbExport(io, i >= 0 && rest[i + 1] ? rest[i + 1]! : `quarterdeck-export-${stamp}.ndjson`, "0.1.0");
+    return dbExport(io, i >= 0 && rest[i + 1] ? rest[i + 1]! : `quarterdeck-export-${stamp}.ndjson`, VERSION);
   }
   if (cmd === "db" && sub === "import") return rest[0] ? dbImport(io, rest[0]) : (io.err("Usage: qd db import <file>"), 1);
   if (cmd === "conformance") return conformanceCommand(io, [sub, ...rest].filter((x): x is string => x !== undefined), process.env);
@@ -55,6 +61,10 @@ async function run(argv: string[]): Promise<number> {
   if (cmd === "keys" && sub === "rotate") return keysRotate(io);
   if (cmd === "user" && sub === "reset-link") return rest[0] ? userResetLink(io, rest[0]) : (io.err("Usage: qd user reset-link <email>"), 1);
   if (cmd === "user" && sub === "first-code") return userFirstCode(io);
+  if (cmd === "deploy" || cmd === "update" || cmd === "jobs") {
+    const deps: DeployDeps = { http: globalThis.fetch, env: process.env };
+    return { deploy: () => deployCommand(io, argv.slice(1), deps), update: () => updateCommand(io, argv.slice(1), deps), jobs: () => jobsCommand(io, deps) }[cmd]();
+  }
   const deps: SkillsDeps = { fetch: globalThis.fetch as unknown as Fetch, env: process.env, credentialsFile: defaultCredentialsFile(process.env) };
   if (cmd === "login") return login(io, [sub, ...rest].filter((x): x is string => x !== undefined), deps);
   if (cmd === "logout") return logout(io, deps);

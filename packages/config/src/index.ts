@@ -5,3 +5,4 @@ export * from "./env-file";
 export * from "./secrets";
 export * from "./vapid";
 export * from "./docs";
+export * from "./version";

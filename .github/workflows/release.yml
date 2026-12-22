@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 name: release
 
-# Publishes the container images when a version tag such as v0.1.0 is pushed.
+# When a version tag such as v0.1.0 is pushed: publishes the container images and a GitHub release with the bundles
+# for qd deploy. The tag has to match packages/config/src/version.ts, and CHANGELOG.md needs a section for it.
 on:
   push:
     tags: ["v*"]
@@ -47,3 +48,25 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  bundles:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm bundle:release
+        env:
+          QD_RELEASE_VERSION: ${{ github.ref_name }}
+      - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
+      - run: gh release create "$GITHUB_REF_NAME" dist/release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $PRERELEASE
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}

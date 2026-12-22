@@ -47,6 +47,12 @@ export interface PreparedTarget {
   apiUrl?: string;
   /** What is configured there already. The instance's own keys in it are kept: stored tokens are encrypted with them. */
   existing?: Record<string, string>;
+  /** The target also puts the web app online, so it needs an https address without a path. */
+  hostsWebApp?: boolean;
+  /** The target calls the digest and usage jobs itself; no cron service is needed. */
+  callsJobs?: boolean;
+  /** An address for the API next to the web app, offered as the default. */
+  suggestApiUrl?(webUrl: string): string;
   /** Keys that are set there in a way the wizard must not repeat, for example through X_FILE. */
   setElsewhere?: string[];
   /**

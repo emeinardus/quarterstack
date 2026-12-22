@@ -24,6 +24,7 @@
 | [Sicherung und Umzug](backup-and-move.md) | Export und Import, SQLite zu PostgreSQL, Sicherungen |
 | [Push-Nachrichten](push.md) | Push an Browser und Handy: Schlüssel, Geräte, Sicherheit |
 | [Betrieb und Hosting](deployment.md) | Docker, Container- und Serverless-Plattformen, getrenntes Frontend, Datenbanken |
+| [Eigenes Betriebs-Repository](own-repository.md) | Web-App, Backend und Datenbank an verschiedenen Orten; veröffentlicht aus einem kleinen Repository, Updates als Pull Request |
 | [Logging und Datenschutz](logging-and-privacy.md) | Was geloggt wird, wohin, keine Telemetrie |
 | [Releases](releases.md) | Versionsvorschlag, Notes, Entwurf oder Veröffentlichung auf GitHub |
 | [Claude-Reviews](reviews.md) | Pull Requests mit dem eigenen Claude-Abo prüfen, Regeln, Runner, Sicherheit |

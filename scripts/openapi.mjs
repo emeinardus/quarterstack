@@ -128,7 +128,7 @@ export function buildContract() {
       }
     }
   }
-  const version = /VERSION = "([^"]+)"/.exec(readFileSync(join(api, "src/runtime.ts"), "utf8"))[1];
+  const version = /SOURCE_VERSION = "([^"]+)"/.exec(readFileSync(join(api, "../../packages/config/src/version.ts"), "utf8"))[1];
   const text = { type: "string" };
   return {
     openapi: "3.1.0",
