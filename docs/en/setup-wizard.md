@@ -15,11 +15,11 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 ## Steps
 
 1. **Setup code**
-2. **Address and database**: public address (detected), SQLite with one click or PostgreSQL with a connection test. Session secret, encryption key and webhook secret are generated and never shown.
-3. **GitHub** (optional): client id and secret of an OAuth app. Callback: `<address>/api/v1/github/callback`. Can be added later.
+2. **Address and database**: public address (detected), SQLite (a file next to `quarterdeck.env`, in Docker `/data`; the path can be changed) or PostgreSQL with a connection test. Keys that are in `quarterdeck.env` already are kept. Session secret, encryption key and webhook secret are generated and never shown.
+3. **GitHub** (optional): client id and secret of an OAuth app. Callback: `<address>/api/v1/auth/github/callback`. Can be added later.
 4. **Sign-in**: e-mail and password, OpenID Connect and/or GitHub. See [Sign-in](sign-in.md).
 5. **Push** (optional, on the last page): browser push messages. The VAPID keys are created for you. See [Push notifications](push.md).
-6. **Review and save**: writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode. The page that follows creates the first account; the code it needs is already filled in ([Sign-in](sign-in.md#the-first-account)).
+6. **Review and save**: tries the database once more, then writes `quarterdeck.env` (mode 600, backup `quarterdeck.env.bak`) and restarts. Docker's restart policy brings the instance back in normal mode; without a process manager the server ends here and you start it again yourself. The page that follows creates the first account; the code it needs is already filled in ([Sign-in](sign-in.md#the-first-account)).
 
 ## In the terminal: `qd setup`
 
@@ -40,6 +40,18 @@ Without the code nobody can use the wizard. After five wrong codes the wizard is
 At the end the wizard prints the `Setup-Code` for the first account.
 
 Preview deployments of Vercel get no variables: they are built from branches nobody reviewed yet and must not reach the production database. If an earlier version of the wizard set them for previews as well, remove them in the project settings. For working previews, set variables with a separate database and keys.
+
+**Running it again** for the same instance is safe: `SESSION_SECRET`, `ENCRYPTION_KEY`, the webhook, cron and VAPID keys stay as they are, because stored tokens are encrypted with them. For your own server they are read from `quarterdeck.env` (the file before is kept as `quarterdeck.env.bak`), on Vercel the variables that exist are left alone. For another platform the wizard cannot see them: keep the values the platform has.
+
+On your own server, restart the instance afterwards (`docker compose restart quarterdeck`); it reads the file only when it starts.
+
+### Without questions
+
+```bash
+QD_PUBLIC_URL=https://quarterdeck.example.org DATABASE_URL=sqlite:///data/quarterdeck.db qd setup --non-interactive
+```
+
+This writes `quarterdeck.env` from the environment variables of the command: every key of the [configuration](configuration.md), also as `KEY_FILE`. Missing secrets of the instance are generated, existing ones stay. It writes nothing and names every problem if an instance would not start with the result.
 
 Tokens for Vercel or Neon are used only during the run and are not stored.
 

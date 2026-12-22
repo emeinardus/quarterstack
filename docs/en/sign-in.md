@@ -33,6 +33,8 @@ Works with any standards-compliant provider, for example Keycloak, Authentik, Au
 3. Set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, optionally `OIDC_DISPLAY_NAME` and `OIDC_SCOPES`.
 4. Add `oidc` to `AUTH_METHODS`.
 
+An `http://` issuer works too, for example a provider in the same private network; the client secret then travels unencrypted.
+
 Quarterdeck uses discovery, PKCE (S256) and validates the ID token (openid-client).
 
 ## GitHub

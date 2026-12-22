@@ -23,7 +23,7 @@ Der Kern läuft hinter einem allgemeinen Node-Handler (`apps/api/src/serverless.
 
 Auf Serverless-Plattformen kommt die Konfiguration nur aus der Umgebung der Plattform. Migrationen laufen beim ersten Aufruf einer neuen Instanz (mit Sperre). SQLite wird dort abgelehnt.
 
-**Geplante Aufgaben.** Der Tagesüberblick braucht etwas, das den Server jede Minute weckt. Auf einem dauerhaft laufenden Server ist das eingebaut (`SCHEDULER=internal`). Auf Serverless-Plattformen `SCHEDULER=off` setzen und einen Cron-Dienst den Endpunkt aufrufen lassen, siehe [Benachrichtigungen](notifications.md#tagesüberblick).
+**Geplante Aufgaben.** Der Tagesüberblick braucht etwas, das den Server jede Minute weckt. Auf einem dauerhaft laufenden Server ist das eingebaut (`SCHEDULER=internal`). Auf Funktions-Plattformen läuft nichts im Hintergrund: `qd setup` setzt für Vercel `SCHEDULER=off` und ein `CRON_SECRET` und nennt die zwei Adressen, die ein Cron-Dienst aufrufen muss (Tagesüberblick mit wartenden Mails, und Cloud-Verbrauch), siehe [Benachrichtigungen](notifications.md#tagesüberblick) und [Cloud-Verbrauch](cloud-usage.md). Ohne diesen Aufruf passiert beides nicht.
 
 ## Getrenntes Frontend
 
@@ -34,7 +34,7 @@ docker run -d -p 8081:80 -e QD_API_URL=https://api.example.org/api quarterdeck-w
 
 Der Container schreibt beim Start `config.json` (`apiUrl`); die Web-App liest sie und fragt das Backend nach `/v1/meta`.
 
-**Cookies über Domains hinweg:** Frontend und API auf dieselbe Website legen, z. B. `app.example.org` und `api.example.org`. Manche Browser blockieren Cookies einer anderen Website (z. B. eine Subdomain der Plattform neben deiner eigenen Domain).
+**Cookies über Domains hinweg:** Frontend und API auf dieselbe Website legen, z. B. `app.example.org` und `api.example.org`. Manche Browser blockieren Cookies einer anderen Website: eine Subdomain der Plattform neben deiner eigenen Domain, aber auch zwei Namen, die eine Plattform vergibt (`my-web.vercel.app` und `my-api.vercel.app` sind zwei Websites).
 
 ## Datenbank wechseln
 
@@ -43,7 +43,7 @@ qd config check --connect
 qd db migrate
 ```
 
-Daten von SQLite nach PostgreSQL umziehen (`qd export` / `qd import`) ist geplant.
+Die Daten ziehen mit `qd db export` und `qd db import` um, siehe [Sicherung und Umzug](backup-and-move.md).
 
 ## Anfragegröße und Skills
 

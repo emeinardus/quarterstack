@@ -1,6 +1,6 @@
 # Knowledge: inbox, daily notes, links, tags, bookmarks
 
-This is the "second brain" part of Quarterdeck, in the web app under **Wissen**. Everything here belongs to the signed-in person; other users never see it. Plain notes, tasks and search are described in [Tasks, notes and search](tasks-notes-search.md).
+This is the "second brain" part of Quarterdeck, in the web app under **Knowledge**. Everything here belongs to the signed-in person; other users never see it. Plain notes, tasks and search are described in [Tasks, notes and search](tasks-notes-search.md).
 
 ## Inbox
 
@@ -23,7 +23,7 @@ A sorted entry stays in the list *Bereits sortierte Einträge anzeigen* and says
 
 ## Daily notes
 
-*Heute* opens the note of today, and creates it on first use. The title is the date (`2026-12-21`), there is one per person and day, and it is a normal note. The day is taken from the browser's time zone. Daily notes are not mixed into the main list; the last seven are shown under *Tagesnotizen*.
+*Today* opens the note of today, and creates it on first use. The title is the date (`2026-12-21`), there is one per person and day, and it is a normal note. The day is taken from the browser's time zone. Daily notes are not mixed into the main list; the last seven are shown under *Daily notes*.
 
 ## `[[Links]]` and backlinks
 
@@ -44,7 +44,7 @@ The chips above the note list show all tags with counts; a tap filters the list,
 
 ## Bookmarks
 
-Save a web address with *Speichern*. The server then reads the page's title and description (Open Graph first, then `<title>` and the description meta tag). A title or description you give yourself always wins.
+Save a web address with *Save*. The server then reads the page's title and description (Open Graph first, then `<title>` and the description meta tag). A title or description you give yourself always wins.
 
 | Rule | Value |
 | --- | --- |
@@ -74,7 +74,7 @@ When the web app is installed (PWA), Quarterdeck shows up in the phone's share s
 
 ## Search
 
-The search at the top of *Wissen* now covers projects, tasks, notes, **bookmarks** and **open inbox entries**. With the API, `kind` takes `project`, `task`, `note`, `bookmark`, `inbox`.
+The search at the top of *Knowledge* now covers projects, tasks, notes, **bookmarks** and **open inbox entries**. With the API, `kind` takes `project`, `task`, `note`, `bookmark`, `inbox`.
 
 ## API
 

@@ -11,12 +11,13 @@ docker compose logs quarterdeck | grep "Setup-Code"
 
 Open http://localhost:8080, enter the setup code and follow the [setup wizard](setup-wizard.md). It writes `quarterdeck.env` into the data volume and restarts. The first account you create becomes admin; the wizard hands its code over to the sign-up form. If you configure the instance without the wizard, take the `Setup-Code` from the log or run `qd user first-code`.
 
-PostgreSQL instead of SQLite: `docker compose --profile postgres up -d` and choose PostgreSQL in the wizard.
+PostgreSQL instead of SQLite: `docker compose --profile postgres up -d` and choose PostgreSQL in the wizard. Its address there is `postgres://quarterdeck:change-me@postgres:5432/quarterdeck`; change the password in `compose.yaml` before the first start.
 
 ## Without a browser
 
 ```bash
 docker compose run --rm quarterdeck qd setup
+docker compose restart quarterdeck   # reads the new file
 ```
 
 ## Setup wizard without cloning
@@ -32,7 +33,10 @@ It asks where the backend runs, which database to use and how people sign in. Fo
 
 ```bash
 docker run --rm -it -v quarterdeck-data:/data ghcr.io/emeinardus/quarterdeck:edge qd setup
+docker run -d --name quarterdeck --restart unless-stopped -p 8080:8080 -v quarterdeck-data:/data ghcr.io/emeinardus/quarterdeck:edge
 ```
+
+Both commands have to name the same volume. The Compose file uses one of its own; with it, use `docker compose run` as above.
 
 While the repository is private, downloading needs a GitHub sign-in (`gh release download edge -p qd.cjs`, `docker login ghcr.io`).
 
@@ -44,6 +48,8 @@ Requires Node.js 22 and pnpm.
 pnpm install && pnpm build
 QD_ENV_FILE=./quarterdeck.env node apps/api/dist/main.js
 ```
+
+After the wizard has saved, the server ends: run the last command again.
 
 ## Next steps
 

@@ -10,6 +10,12 @@ Reviews sind **standardmäßig aus**. Sie brauchen einen Server, der dauerhaft l
 2. **Runner wählen** mit `REVIEW_RUNNER`:
    - `docker` (empfohlen): Jede Review läuft in einem Wegwerf-Container. Baue das Image einmal mit `docker build -t quarterdeck-runner:1 docker/runner` (der Server braucht den Befehl `docker` und Zugriff auf den Docker-Daemon). Mit `REVIEW_RUNNER_IMAGE` nutzt du einen anderen Image-Namen, mit `REVIEW_DOCKER_NETWORK` ein eingeschränktes Netzwerk.
    - `local`: Quarterdeck startet das Programm `claude` des Server-Rechners (`REVIEW_CLAUDE_BIN`, Standard `claude`). Es bekommt eine saubere Umgebung (nur den Claude-Token und ein temporäres Home) und darf nur Dateien des Checkouts lesen. Das ist eine Regel von Claude Code; der Prozess selbst ist **nicht vom Dateisystem des Servers abgeschirmt**. Nimm es für die Entwicklung oder für Code, dem du vertraust.
+   Läuft Quarterdeck selbst in einem Container (das veröffentlichte Image), startet der Docker-Daemon die Review-Container daneben und sucht ihre Dateien auf dem Host. Dafür braucht es drei Dinge, als Kommentare vorbereitet in `deploy/compose/compose.yaml`:
+   - den Docker-Socket und die Gruppe, die ihn nutzen darf: `group_add` mit der Zahl aus `stat -c %g /var/run/docker.sock`. **Wer den Socket beherrscht, beherrscht den Host**; nimm einen Socket-Proxy oder lass Reviews aus, wenn dir das zu viel ist;
+   - ein Verzeichnis des Hosts unter demselben Pfad im Container, das uid 1000 gehört: `sudo install -d -o 1000 -g 1000 /srv/quarterdeck-reviews`;
+   - `REVIEW_WORK_DIR` mit diesem Pfad.
+
+   Baue das Runner-Image auf dem Host. `local` geht im veröffentlichten Image nicht, weil Claude Code nicht darin steckt.
 3. Optional: `REVIEW_MODEL`, `REVIEW_MAX_TURNS` (30), `REVIEW_TIMEOUT_MIN` (15), `REVIEW_CONCURRENCY` (1).
 
 *Mehr → Reviews* zeigt, ob der Runner bereit ist, und sagt, was fehlt, wenn nicht. Nur **Admins** können Reviews starten: Eine Review läuft auf dem Server der Person, die die Instanz betreibt, mit deren Claude-Token (es gehört zum Abo einer Person) und mit Anweisungen, die die startende Person schreiben kann. Zum Posten braucht die GitHub-Verbindung **Schreibrechte** (siehe [GitHub](github.md)); Starten und Lesen einer Review braucht nur Leserechte.

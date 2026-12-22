@@ -31,7 +31,7 @@ Der Import lehnt ab: eine Datenbank, die schon Daten hat, eine Datei anderen For
 
 ### Der Verschlüsselungsschlüssel
 
-Token in der Datei (GitHub, Cloud-Konten, das Claude-Token für Reviews) sind mit `ENCRYPTION_KEY` verschlüsselt. Die Kopfzeile enthält einen kurzen Fingerabdruck davon. Ist der Schlüssel im Ziel ein anderer, klappt der Import trotzdem und warnt dich: Diese Token sind dann nicht lesbar, und du verbindest GitHub und deine Cloud-Konten neu. Alles andere bleibt unberührt. Ein anderes `SESSION_SECRET` schadet nicht; Sitzungen werden ohnehin nicht übertragen.
+Token in der Datei (GitHub, Cloud-Konten, das Claude-Token für Reviews) sind mit `ENCRYPTION_KEY` verschlüsselt. Die Kopfzeile enthält einen kurzen Fingerabdruck davon. Ist der Schlüssel im Ziel ein anderer, klappt der Import trotzdem und warnt dich: Diese Token sind dann nicht lesbar, und du verbindest GitHub neu und gibst die Zugangsdaten deiner Cloud-Konten noch einmal ein (die Konten bleiben mit einem Hinweis gelistet). Alles andere bleibt unberührt. Ein anderes `SESSION_SECRET` schadet nicht; Sitzungen werden ohnehin nicht übertragen.
 
 ## Umzug von SQLite auf PostgreSQL
 

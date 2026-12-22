@@ -15,7 +15,7 @@ A task belongs to exactly one project (create a project first). Tasks are privat
 
 Lists can be filtered by project, status (comma-separated), priority and “due on or before” a date, and are paged with a cursor. Tasks without a due date never match a due-date filter. Deleting a project deletes its tasks.
 
-**Web app, “Heute”:** open tasks grouped into *Überfällig* (overdue), *Heute*, *Demnächst* and *Ohne Datum*. The checkbox completes a task; a tap on the title opens all fields for editing. “Erledigte anzeigen” lists the last 30 completed tasks. The day is taken from the browser's time zone.
+**Web app, “Tasks”:** open tasks grouped into *Overdue*, *Today*, *Upcoming* and *No date*. The checkbox completes a task; a tap on the title opens all fields for editing. “Show done” lists the last 30 completed tasks. The day is taken from the browser's time zone.
 
 ## Notes
 
@@ -27,7 +27,7 @@ Markdown notes, optionally attached to a project.
 | body | Markdown, up to 200,000 characters |
 | projectId | optional; deleting the project keeps the note and detaches it |
 
-**Web app, “Wissen”:** list of notes, editor with *Schreiben* and *Vorschau*, project assignment, delete. Unsaved changes are shown and the browser warns before leaving.
+**Web app, “Knowledge”:** list of notes, editor with *Write* and *Preview*, project assignment, delete. Unsaved changes are shown and the browser warns before leaving.
 
 The preview supports headings, paragraphs, **bold**, *italic*, `code`, code blocks, links (only `http`, `https`, `mailto`), bullet and numbered lists, block quotes and rules. HTML in a note is shown as plain text and never executed.
 
@@ -37,7 +37,7 @@ The “+” button opens a quick form for a thought (goes to the inbox, see [Kno
 
 ## Search
 
-One search over **projects, tasks, notes, bookmarks and open inbox entries** of the signed-in person (`GET /api/v1/search`, search field at the top of “Wissen”).
+One search over **projects, tasks, notes, bookmarks and open inbox entries** of the signed-in person (`GET /api/v1/search`, search field at the top of “Knowledge”).
 
 - Every word of the query must appear in the title or text; case does not matter and umlauts work (“büro” finds “Büro”). Words match inside other words.
 - Hits with all words in the title come first, then the most recently changed.

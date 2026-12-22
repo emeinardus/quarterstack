@@ -14,7 +14,9 @@ docker compose up -d
 docker compose logs quarterdeck | grep "Setup-Code"
 ```
 
-Open http://localhost:8080, enter the setup code and follow the wizard. Afterwards change settings under More → Settings, back up with `qd db export`, and look around with `qd demo load`. It writes `quarterdeck.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterdeck qd setup`.
+Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterdeck.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterdeck qd setup`, then `docker compose restart quarterdeck`.
+
+Afterwards: change settings under *More → Settings*, back up with `qd db export`, and fill the instance with example data to look around (`qd login`, then `qd demo load`; see [command line](docs/en/cli.md)).
 
 ## Configuration
 

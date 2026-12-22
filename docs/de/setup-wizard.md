@@ -15,11 +15,11 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 ## Schritte
 
 1. **Setup-Code**
-2. **Adresse und Datenbank**: öffentliche Adresse (wird erkannt), SQLite mit einem Klick oder PostgreSQL mit Verbindungstest. Session-Secret, Encryption-Key und Webhook-Secret werden erzeugt und nie angezeigt.
-3. **GitHub** (optional): Client-ID und Secret einer OAuth-App. Callback: `<Adresse>/api/v1/github/callback`. Lässt sich später nachholen.
+2. **Adresse und Datenbank**: öffentliche Adresse (wird erkannt), SQLite (eine Datei neben `quarterdeck.env`, in Docker `/data`; der Pfad ist änderbar) oder PostgreSQL mit Verbindungstest. Schlüssel, die schon in `quarterdeck.env` stehen, bleiben. Session-Secret, Encryption-Key und Webhook-Secret werden erzeugt und nie angezeigt.
+3. **GitHub** (optional): Client-ID und Secret einer OAuth-App. Callback: `<Adresse>/api/v1/auth/github/callback`. Lässt sich später nachholen.
 4. **Anmeldung**: E-Mail und Passwort, OpenID Connect und/oder GitHub. Siehe [Anmeldung](sign-in.md).
 5. **Push** (optional, auf der letzten Seite): Push-Nachrichten im Browser. Die VAPID-Schlüssel werden für dich erzeugt. Siehe [Push-Nachrichten](push.md).
-6. **Prüfen und speichern**: schreibt `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück. Die Seite danach legt das erste Konto an; der nötige Code ist schon eingetragen ([Anmeldung](sign-in.md#das-erste-konto)).
+6. **Prüfen und speichern**: probiert die Datenbank noch einmal aus und schreibt dann `quarterdeck.env` (Rechte 600, Backup `quarterdeck.env.bak`) und startet neu. Die Restart-Policy von Docker bringt die Instanz im normalen Modus zurück; ohne Prozessmanager endet der Server hier, und du startest ihn selbst wieder. Die Seite danach legt das erste Konto an; der nötige Code ist schon eingetragen ([Anmeldung](sign-in.md#das-erste-konto)).
 
 ## Im Terminal: `qd setup`
 
@@ -40,6 +40,18 @@ Ohne den Code kann niemand den Assistenten benutzen. Nach fünf falschen Eingabe
 Am Ende gibt der Assistent den `Setup-Code` für das erste Konto aus.
 
 Preview-Deployments von Vercel bekommen keine Variablen: Sie entstehen aus Branches, die noch niemand geprüft hat, und dürfen nicht an die Produktionsdatenbank. Hat eine frühere Version des Assistenten sie auch für Previews gesetzt, entferne sie in den Projekteinstellungen. Für funktionierende Previews setzt du Variablen mit eigener Datenbank und eigenen Schlüsseln.
+
+**Noch einmal ausführen** ist für dieselbe Instanz ungefährlich: `SESSION_SECRET`, `ENCRYPTION_KEY`, Webhook-, Cron- und VAPID-Schlüssel bleiben, wie sie sind, denn gespeicherte Tokens sind damit verschlüsselt. Beim eigenen Server liest der Assistent sie aus `quarterdeck.env` (die vorige Datei bleibt als `quarterdeck.env.bak`), auf Vercel rührt er vorhandene Variablen nicht an. Bei einer anderen Plattform kann er sie nicht sehen: Behalte dort die Werte, die die Plattform hat.
+
+Starte die Instanz auf dem eigenen Server danach neu (`docker compose restart quarterdeck`); sie liest die Datei nur beim Start.
+
+### Ohne Fragen
+
+```bash
+QD_PUBLIC_URL=https://quarterdeck.example.org DATABASE_URL=sqlite:///data/quarterdeck.db qd setup --non-interactive
+```
+
+Das schreibt `quarterdeck.env` aus den Umgebungsvariablen des Befehls: jeder Schlüssel der [Konfiguration](configuration.md), auch als `KEY_FILE`. Fehlende Secrets der Instanz werden erzeugt, vorhandene bleiben. Würde eine Instanz mit dem Ergebnis nicht starten, wird nichts geschrieben und jedes Problem genannt.
 
 Tokens für Vercel oder Neon werden nur während des Laufs genutzt und nicht gespeichert.
 

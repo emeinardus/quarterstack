@@ -21,6 +21,15 @@ Changes you may notice after an update:
 
 Also fixed: access tokens could reach session-only routes through another spelling of the path; reviews could read files outside of the checkout and post tokens; one person's offline data and push messages could be seen by the next on the same device; stored cloud credentials could be sent to a new address; webhooks went on for people who lost access to a private repository; sign-in and sign-out could be triggered by other websites; projects could refer to somebody else's area; slow regular expressions in review rules, skills and bookmarks; more IPv6 ranges are refused when reading pages; password guessing inside a session is limited; the answer time of a password reset says nothing about accounts. GitHub Actions and the Claude Code version of the runner image are pinned.
 
+### Fixed
+
+- **Setup:** the GitHub callback address was wrong; running the wizard again no longer replaces the encryption and session keys; the browser wizard tries the database before it saves, lets you choose the SQLite file, checks the address on its own step, works with Enter and says when you have to start the server again; `qd setup` asks again instead of ending after a mistyped address, and `--non-interactive` works. The example file no longer reads its comments as values, and a backslash before an "n" survives in stored values.
+- **Server:** a lost PostgreSQL connection no longer ends the process; cloud accounts whose credentials cannot be read no longer break the start page; a sync no longer undoes a project assignment or brings back a removed repository; an export is one moment of a running instance; an http OpenID Connect provider works and an unreachable one leads back to the sign-in page; an API address of its own is allowed by the content security policy.
+- **Vercel:** the wizard switches the built-in scheduler off, creates a `CRON_SECRET` and names the addresses a cron has to call; the app says so when nothing triggers the digest.
+- **Claude reviews:** the image brings `git` and the `docker` command, and `REVIEW_WORK_DIR` makes them possible when Quarterdeck runs in a container; *Try again* starts a new review.
+- **Releases:** the suggestion reads the newest commits of long comparisons; publishing with the key of a saved draft is refused.
+- **Web app:** reviews, releases and copying work on plain http addresses; offline start after a single visit, also for projects; captures are sent once with several tabs open and no longer hold each other up; sign-out on phones and in the folded sidebar; archived projects can be seen and restored; removing a repository and archiving a project ask first; errors of the settings page show next to *Save*; search results open the task, project, bookmark or inbox entry; an admin can make a new webhook secret; larger touch targets and an icon of its own for every entry.
+
 ### Added
 
 - Snippets (also in ⌘K), focus block that holds e-mails back, standup summary, offline reading and capture, a drawn graph per note.

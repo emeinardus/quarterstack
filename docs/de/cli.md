@@ -5,6 +5,7 @@
 | Befehl | Was er tut |
 | --- | --- |
 | `qd setup` | Richtet eine Instanz ein: Ziel fürs Backend (eigener Server, andere Plattform, Vercel, …), Datenbank (SQLite, PostgreSQL, neue Neon-Datenbank, …), Adresse der Web-App, Anmeldung. Erzeugt Secrets und wendet die Konfiguration nach deiner Bestätigung auf das gewählte Ziel an. Siehe [Einrichtungsassistent](setup-wizard.md). |
+| `qd setup --non-interactive` | Dasselbe ohne Fragen, mit Werten aus Umgebungsvariablen. Siehe [Einrichtungsassistent](setup-wizard.md#ohne-fragen). |
 | `qd config init` | Legt `quarterdeck.env` mit erzeugten Secrets an (Rechte 600). Überschreibt nie eine vorhandene Datei. |
 | `qd config check` | Prüft die gesamte Konfiguration und nennt jedes Problem. Gibt nie Secrets aus. |
 | `qd config check --connect` | Verbindet sich zusätzlich mit der Datenbank und meldet offene Migrationen. |

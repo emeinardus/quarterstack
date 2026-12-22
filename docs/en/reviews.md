@@ -10,6 +10,12 @@ Reviews are **off by default**. They need a server that keeps running (not a ser
 2. **Choose a runner** with `REVIEW_RUNNER`:
    - `docker` (recommended): every review runs in a throwaway container. Build the image once with `docker build -t quarterdeck-runner:1 docker/runner` (the server needs the `docker` command and access to the Docker daemon). Use `REVIEW_RUNNER_IMAGE` for another image name and `REVIEW_DOCKER_NETWORK` for a restricted network.
    - `local`: Quarterdeck starts the `claude` program of the server machine (`REVIEW_CLAUDE_BIN`, default `claude`). It gets a clean environment (only the Claude token and a temporary home) and may only read files of the checkout. That is a rule of Claude Code; the process itself is **not isolated** from the server's file system. Use it for development or for code you trust.
+   When Quarterdeck itself runs in a container (the published image), the Docker daemon starts the review containers next to it and looks for their files on the host. So it needs three things, prepared as comments in `deploy/compose/compose.yaml`:
+   - the Docker socket, and the group that may use it: `group_add` with the number from `stat -c %g /var/run/docker.sock`. **Whoever controls the socket controls the host**; use a socket proxy or leave reviews off if that is too much;
+   - a directory of the host under the same path in the container, owned by uid 1000: `sudo install -d -o 1000 -g 1000 /srv/quarterdeck-reviews`;
+   - `REVIEW_WORK_DIR` with that path.
+
+   Build the runner image on the host. `local` does not work in the published image, because Claude Code is not part of it.
 3. Optional: `REVIEW_MODEL`, `REVIEW_MAX_TURNS` (30), `REVIEW_TIMEOUT_MIN` (15), `REVIEW_CONCURRENCY` (1).
 
 *More → Reviews* shows whether the runner is ready and says what is missing if it is not. Only **admins** can start reviews: a review runs on the server of whoever runs the instance, with their Claude token (which belongs to one person's subscription) and with instructions the person starting it can write. The GitHub connection needs **write access** to post (see [GitHub](github.md)); starting and reading a review needs only read access.

@@ -72,7 +72,7 @@ Ohne Webhook sind die Daten so aktuell wie der letzte Abruf. Mit Webhook schickt
 | --- | --- |
 | Payload URL | `<API-Adresse>/v1/webhooks/github` (steht auch in der Web-App unter *Mehr → GitHub → Live-Updates*) |
 | Content type | `application/json` |
-| Secret | der Wert von `GITHUB_WEBHOOK_SECRET` |
+| Secret | der Wert von `GITHUB_WEBHOOK_SECRET`: Er steht in `quarterdeck.env` oder in den Variablen deiner Plattform. Die Web-App zeigt ein gespeichertes Secret nie; dort kann ein Admin *Neues Secret erzeugen* drücken: Das fragt nach dem Passwort, zeigt den neuen Wert einmal und gilt nach einem Neustart. Bereits eingerichtete Webhooks brauchen dann auch den neuen. |
 | Events | *Let me select individual events*: **Issues**, **Pull requests**, **Repositories** |
 
 3. GitHub schickt ein *ping*; unter *Recent deliveries* bei GitHub sollte ein grüner Haken stehen.

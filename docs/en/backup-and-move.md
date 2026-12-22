@@ -31,7 +31,7 @@ The import refuses a database that already holds data, a file of another format 
 
 ### The encryption key
 
-Tokens in the file (GitHub, cloud accounts, the Claude token for reviews) are encrypted with `ENCRYPTION_KEY`. The header holds a short fingerprint of it. If the key on the target differs, the import still works and warns you: those tokens cannot be read then, and you connect GitHub and your cloud accounts again. Everything else is unaffected. With a different `SESSION_SECRET` nothing breaks; sessions are not moved anyway.
+Tokens in the file (GitHub, cloud accounts, the Claude token for reviews) are encrypted with `ENCRYPTION_KEY`. The header holds a short fingerprint of it. If the key on the target differs, the import still works and warns you: those tokens cannot be read then, and you connect GitHub and enter the credentials of your cloud accounts again (the accounts stay listed, with a note). Everything else is unaffected. With a different `SESSION_SECRET` nothing breaks; sessions are not moved anyway.
 
 ## Moving from SQLite to PostgreSQL
 

@@ -5,7 +5,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Feature | Status |
 | --- | --- |
 | Central configuration with validation, `_FILE` secrets, secret masking | works |
-| Setup mode with setup code and browser wizard; `qd setup` in the terminal | works |
+| Setup mode with setup code and browser wizard; `qd setup` in the terminal, also without questions (`--non-interactive`) | works |
 | Server (Docker, Node), container platforms, serverless entry with Vercel template | works |
 | `qd setup` targets: own server, other platform, Vercel; databases: SQLite, PostgreSQL, Neon | works (more platform plugins welcome) |
 | SQLite and PostgreSQL | works |
@@ -25,7 +25,7 @@ Quarterdeck is in early development. This page lists what works today.
 | Snippets, focus block, standup, offline reading and capture, graph of a note ([daily work](daily-work.md)) | works |
 | Skills manager: Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
 | Releases: overview of tracked repositories, version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks | works |
-| Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server |
+| Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server. In the published image it needs extra setup ([reviews](reviews.md)), tried with stand-ins only |
 | Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; optional Vercel, Neon and Cloudflare plugins (not yet verified with real accounts) |
 | Export and import of all data (`qd db export/import`): backups, SQLite to PostgreSQL and back | works |
 | Demo data: `qd demo load` and `qd demo remove` | works |

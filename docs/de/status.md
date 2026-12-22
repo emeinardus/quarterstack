@@ -5,7 +5,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Funktion | Stand |
 | --- | --- |
 | Zentrale Konfiguration mit Prüfung, `_FILE`-Secrets, maskierten Secrets | funktioniert |
-| Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal | funktioniert |
+| Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal, auch ohne Fragen (`--non-interactive`) | funktioniert |
 | Server (Docker, Node), Container-Plattformen, Serverless-Einstieg mit Vercel-Vorlage | funktioniert |
 | `qd setup`-Ziele: eigener Server, andere Plattform, Vercel; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert (weitere Plattform-Plugins willkommen) |
 | SQLite und PostgreSQL | funktioniert |
@@ -14,7 +14,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Übersichtsseite, Seitenleiste, Befehlspalette (⌘K) | funktioniert |
 | Projekte und Bereiche (API und Web-App) | funktioniert |
 | Aufgaben, Markdown-Notizen, Suche über Projekte, Aufgaben und Notizen | funktioniert |
-| Inbox, Tagesnotizen, `[[Links]]` mit Rückverweisen, Tags, Lesezeichen, Teilen vom Handy (Second Brain); die Graph-Ansicht ist eine Liste von Links, keine Zeichnung | funktioniert |
+| Inbox, Tagesnotizen, `[[Links]]` mit Rückverweisen, Tags, Lesezeichen, Teilen vom Handy (Second Brain); mit einem kleinen Graphen je Notiz | funktioniert |
 | GitHub: Konten verbinden (auch mehrere und Organisationen), Repositories wählen, Projekten zuordnen | funktioniert |
 | GitHub-Daten: Pull Requests und Issues der gewählten Repositories, Abruf auf Knopfdruck, Issue → Aufgabe | funktioniert |
 | GitHub-Webhooks: Live-Updates für Pull Requests und Issues, Repository-Umbenennungen | funktioniert |
@@ -25,7 +25,7 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Snippets, Fokus-Block, Standup, offline lesen und erfassen, Graph einer Notiz ([Alltag](daily-work.md)) | funktioniert |
 | Skills-Manager: Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
 | Releases: Übersicht der beobachteten Repositories, Versionsvorschlag aus Conventional Commits, Notes von GitHub, Entwurf oder Veröffentlichung mit Sicherheitsprüfungen | funktioniert |
-| Claude-Reviews: Regeln je Repository und Branch, eigene Skills als Review-Anweisung, Lauf im Wegwerf-Container oder lokal, Claude nur lesend, auf Wunsch als eine Review gepostet (genehmigt und mergt nie) | funktioniert; braucht einen dauerhaft laufenden Server |
+| Claude-Reviews: Regeln je Repository und Branch, eigene Skills als Review-Anweisung, Lauf im Wegwerf-Container oder lokal, Claude nur lesend, auf Wunsch als eine Review gepostet (genehmigt und mergt nie) | funktioniert; braucht einen dauerhaft laufenden Server. Im veröffentlichten Image braucht es zusätzliche Einrichtung ([Reviews](reviews.md)), bisher nur mit Attrappen erprobt |
 | Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; optionale Plugins für Vercel, Neon und Cloudflare (noch nicht mit echten Konten geprüft) |
 | Export und Import aller Daten (`qd db export/import`): Sicherungen, SQLite zu PostgreSQL und zurück | funktioniert |
 | Beispieldaten: `qd demo load` und `qd demo remove` | funktioniert |

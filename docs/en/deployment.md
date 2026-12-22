@@ -23,7 +23,7 @@ The core runs behind a generic Node handler (`apps/api/src/serverless.ts`); plat
 
 On serverless platforms the configuration comes only from the platform's environment. Migrations run on the first request of a new instance (with a lock). SQLite is refused there.
 
-**Scheduled jobs.** The daily digest needs something that wakes the server every minute. On a long-running server this is built in (`SCHEDULER=internal`). On serverless platforms set `SCHEDULER=off` and let a cron service call the digest endpoint, see [Notifications](notifications.md#daily-digest).
+**Scheduled jobs.** The daily digest needs something that wakes the server every minute. On a long-running server this is built in (`SCHEDULER=internal`). On function platforms nothing runs in the background: `qd setup` sets `SCHEDULER=off` and a `CRON_SECRET` for Vercel and prints the two addresses a cron service has to call (digest with waiting e-mails, and cloud usage), see [Notifications](notifications.md#daily-digest) and [Cloud usage](cloud-usage.md). Without that call neither happens.
 
 ## Separate frontend
 
@@ -34,7 +34,7 @@ docker run -d -p 8081:80 -e QD_API_URL=https://api.example.org/api quarterdeck-w
 
 The container writes `config.json` (`apiUrl`) at start; the web app reads it and asks the backend for `/v1/meta`.
 
-**Cookies across domains:** put frontend and API on the same site, e.g. `app.example.org` and `api.example.org`. Some browsers block cookies of a different site (e.g. a platform subdomain next to your own domain).
+**Cookies across domains:** put frontend and API on the same site, e.g. `app.example.org` and `api.example.org`. Some browsers block cookies of a different site: a platform subdomain next to your own domain, and also two names a platform hands out (`my-web.vercel.app` and `my-api.vercel.app` are two sites).
 
 ## Changing the database
 
@@ -43,7 +43,7 @@ qd config check --connect
 qd db migrate
 ```
 
-Moving data from SQLite to PostgreSQL (`qd export` / `qd import`) is planned.
+Data moves with `qd db export` and `qd db import`, see [Backup and moving](backup-and-move.md).
 
 ## Request size and skills
 

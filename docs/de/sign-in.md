@@ -33,6 +33,8 @@ Funktioniert mit jedem standardkonformen Anbieter, zum Beispiel Keycloak, Authen
 3. `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` setzen, optional `OIDC_DISPLAY_NAME` und `OIDC_SCOPES`.
 4. `oidc` zu `AUTH_METHODS` hinzufügen.
 
+Ein Aussteller mit `http://` geht auch, zum Beispiel ein Anbieter im selben privaten Netz; das Client-Secret wird dann unverschlüsselt übertragen.
+
 Quarterdeck nutzt Discovery, PKCE (S256) und prüft das ID-Token (openid-client).
 
 ## GitHub

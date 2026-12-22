@@ -39,7 +39,7 @@ Publishing a draft checks again that its tag is still free.
 
 ## Double clicks and retries
 
-Publishing needs an **`Idempotency-Key`** header (the web app sends one per form). A repeated request with the same key returns the **first answer** (status `200` and the header `Idempotent-Replayed: true`) and creates nothing new. The same key for a different request is refused (`409`); a request that is still running is answered with `409`. Different keys for the same tag at the same time cannot create two releases either. Keys are kept for 7 days. A failed request frees its key, so you can repeat it.
+Publishing needs an **`Idempotency-Key`** header (the web app sends one per submission). A repeated request with the same key returns the **first answer** (status `200` and the header `Idempotent-Replayed: true`) and creates nothing new. The same key for a different request (another tag, text or draft instead of published) is refused (`409`); a request that is still running is answered with `409`. Different keys for the same tag at the same time cannot create two releases either. Keys are kept for 7 days. A failed request frees its key, so you can repeat it.
 
 ## GitHub permissions
 

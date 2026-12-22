@@ -39,7 +39,7 @@ Beim Veröffentlichen eines Entwurfs wird noch einmal geprüft, ob sein Tag weit
 
 ## Doppelklick und Wiederholung
 
-Das Veröffentlichen braucht einen **`Idempotency-Key`**-Header (die Web-App sendet pro Formular einen). Eine wiederholte Anfrage mit demselben Schlüssel liefert die **erste Antwort** (Status `200` und Header `Idempotent-Replayed: true`) und legt nichts Neues an. Derselbe Schlüssel für eine andere Anfrage wird abgelehnt (`409`); eine noch laufende Anfrage wird mit `409` beantwortet. Auch verschiedene Schlüssel für denselben Tag zur gleichen Zeit können nicht zwei Releases erzeugen. Schlüssel werden 7 Tage aufbewahrt. Eine fehlgeschlagene Anfrage gibt ihren Schlüssel wieder frei, du kannst sie also wiederholen.
+Das Veröffentlichen braucht einen **`Idempotency-Key`**-Header (die Web-App sendet pro Absenden einen). Eine wiederholte Anfrage mit demselben Schlüssel liefert die **erste Antwort** (Status `200` und Header `Idempotent-Replayed: true`) und legt nichts Neues an. Derselbe Schlüssel für eine andere Anfrage (anderer Tag, Text oder Entwurf statt Veröffentlichung) wird abgelehnt (`409`); eine noch laufende Anfrage wird mit `409` beantwortet. Auch verschiedene Schlüssel für denselben Tag zur gleichen Zeit können nicht zwei Releases erzeugen. Schlüssel werden 7 Tage aufbewahrt. Eine fehlgeschlagene Anfrage gibt ihren Schlüssel wieder frei, du kannst sie also wiederholen.
 
 ## GitHub-Rechte
 

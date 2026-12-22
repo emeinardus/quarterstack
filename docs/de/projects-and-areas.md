@@ -16,4 +16,4 @@ Bereiche gruppieren Projekte (später auch Cloud-Konten und Review-Regeln), zum 
 
 Projekte gehören der Person, die sie angelegt hat; andere sehen sie nicht. Listen werden mit Cursor geblättert (`limit`, `cursor`, `nextCursor`) und lassen sich nach `status` (kommagetrennt) und `area` filtern.
 
-In der Web-App: **Projekte** zeigt aktive, geplante und pausierte Projekte, einen Bereichsfilter, ein Feld zum Anlegen von Projekten und eins für Bereiche. Archivieren nimmt ein Projekt aus der Liste.
+In der Web-App: **Projekte** zeigt aktive, geplante und pausierte Projekte, einen Bereichsfilter, ein Feld zum Anlegen von Projekten und eins für Bereiche. *Archivieren* (mit Rückfrage) nimmt ein Projekt aus den Listen; *Archivierte Projekte* unter der Liste zeigt sie, und *Wiederherstellen* holt eins zurück.
