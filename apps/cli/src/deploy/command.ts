@@ -82,13 +82,16 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
     }
 
     const front = frontendOf(spec);
-    if (only !== "backend" && front.deploy) {
-      await front.deploy(buildSite(await release.bundle(WEB_BUNDLE), api, front.kind), { ...shared, spec: spec.frontend });
-      if (front.live) todo.push(...(await checkSite(deps.http, spec.frontend.url, api, front.kind)));
+    try {
+      if (only !== "backend" && front.deploy) {
+        await front.deploy(buildSite(await release.bundle(WEB_BUNDLE), api, front.kind), { ...shared, spec: spec.frontend });
+        if (front.live) todo.push(...(await checkSite(deps.http, spec.frontend.url, api, front.kind)));
+      }
+    } finally {
+      // Also when the web app failed: what the backend still needs is true anyway.
+      if (todo.length) io.out(["", "Still to do:", ...todo.map((t) => `  - ${t}`)].join("\n"));
+      if (deps.env.GITHUB_ACTIONS) for (const t of todo) io.out(`::warning::${t.replace(/\r?\n/g, "%0A")}`);
     }
-
-    if (todo.length) io.out(["", "Still to do:", ...todo.map((t) => `  - ${t}`)].join("\n"));
-    if (deps.env.GITHUB_ACTIONS) for (const t of todo) io.out(`::warning::${t}`);
     summary(deps.env, [`### Quarterdeck ${version}`, "", `- Web app: ${spec.frontend.url}`, `- Backend: ${api}`, ...(todo.length ? ["", "**Still to do**", "", ...todo.map((t) => `- ${t}`)] : [])].join("\n"));
     return 0;
   });

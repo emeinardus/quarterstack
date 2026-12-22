@@ -8,6 +8,8 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 ### Easier start
 
+- New terminal wizard: in English or German, in plain words, one question at a time. `<` goes back, every answer can be changed from the summary and after a failure, everything is tried out at once, and at the end it waits for the deployment and names what is left to do.
+- Fixed: Vercel refused to create the project, and creating a deployment repository failed late when the GitHub account lacked the right `workflow`.
 - Your own deployment repository: `qd setup` creates a small GitHub repository that deploys Quarterdeck and proposes new versions as pull requests. Places are chosen separately and none is preselected. Backend: own server over SSH, Vercel, any other system by script. Web app: together with the backend, SFTP, FTPS, GitHub Pages, script. New commands `qd deploy`, `qd update` and `qd jobs`. It replaces the wizard's former Vercel target.
 - Database: a compose file for PostgreSQL on a server of its own, a note when a link is not encrypted, help with provider certificates.
 - The web app works under every address that reaches the server, not only the configured one (localhost and the address in the network, for example).
@@ -81,6 +83,8 @@ Erste Version. Alles ist konfigurierbar; nichts ist auf eine Person oder einen A
 
 ### Einfacher Einstieg
 
+- Neuer Assistent im Terminal: auf Deutsch oder Englisch, in verständlichen Worten, eine Frage nach der anderen. `<` geht zurück, jede Antwort lässt sich in der Zusammenfassung und nach einem Fehler ändern, alles wird sofort ausprobiert, und am Ende wartet er auf die Veröffentlichung und nennt, was noch zu tun ist.
+- Behoben: Vercel lehnte das Anlegen des Projekts ab, und das Anlegen eines Betriebs-Repositorys scheiterte erst spät, wenn dem GitHub-Account das Recht `workflow` fehlte.
 - Eigenes Betriebs-Repository: `qd setup` legt ein kleines GitHub-Repository an, das Quarterdeck veröffentlicht und neue Versionen als Pull Request vorschlägt. Die Orte wählst du einzeln, keiner ist vorausgewählt. Backend: eigener Server über SSH, Vercel, jedes andere System per Skript. Web-App: zusammen mit dem Backend, SFTP, FTPS, GitHub Pages, Skript. Neue Befehle `qd deploy`, `qd update` und `qd jobs`. Es ersetzt das frühere Vercel-Ziel des Assistenten.
 - Datenbank: eine Compose-Datei für PostgreSQL auf einem eigenen Server, ein Hinweis bei unverschlüsseltem Link, Hilfe bei Anbieter-Zertifikaten.
 - Die Web-App läuft unter jeder Adresse, die den Server erreicht, nicht nur unter der eingetragenen (zum Beispiel localhost und die Adresse im Netzwerk).

@@ -3,6 +3,7 @@ import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { updateEnvFile } from "@quarterdeck/config";
 import { z } from "zod";
+import { t } from "../../setup/i18n";
 import { backend } from "../adapter";
 import { runScript, workFolder, writeFiles } from "../script";
 
@@ -41,7 +42,8 @@ exit 1
 /** The way to every system that has no file of its own here: a script in the person's repository. */
 export const script = backend({
   type: "script",
-  label: "Any other system (AWS, Azure, Google Cloud, Kubernetes, Fly, ...): a script in your repository that you fill in",
+  label: () => t("Something else", "Etwas anderes"),
+  hint: () => t("AWS, Azure, Google Cloud, Kubernetes, Fly and so on. You write the command for it into a prepared script.", "AWS, Azure, Google Cloud, Kubernetes, Fly und so weiter. Den Befehl dafür trägst du in ein vorbereitetes Skript ein."),
   fields: {
     run: z.string().min(1).default("sh deploy-backend.sh"),
     /** false for function platforms: digest and usage are then called from outside. */
@@ -64,9 +66,16 @@ export const script = backend({
     return {};
   },
 
-  async ask({ prompt }) {
-    const keepsRunning = await prompt.confirm("Does it run containers that stay up (not functions that sleep between requests)?", true);
-    prompt.out("The repository gets deploy-backend.sh with examples. The first deployment stops there until you have filled it in.");
-    return { fields: keepsRunning ? {} : { keepsRunning }, secrets: {}, files: { "deploy-backend.sh": BACKEND_SCRIPT } };
+  async ask({ iv }) {
+    const kind = await iv.choose({
+      id: "script.kind",
+      q: t("What do you start there?", "Was startest du dort?"),
+      options: [
+        { value: "container", label: t("A container that keeps running", "Einen Container, der dauerhaft läuft") },
+        { value: "function", label: t("A function that sleeps between requests", "Eine Funktion, die zwischen den Anfragen schläft"), hint: t("For example AWS Lambda or Azure Functions.", "Zum Beispiel AWS Lambda oder Azure Functions.") },
+      ],
+    });
+    iv.info(t("Your repository gets deploy-backend.sh with examples. The first deployment stops there until you have filled it in.", "Dein Repository bekommt deploy-backend.sh mit Beispielen. Die erste Veröffentlichung hält dort an, bis du es ausgefüllt hast."));
+    return { fields: kind === "function" ? { keepsRunning: false } : {}, secrets: {}, files: { "deploy-backend.sh": BACKEND_SCRIPT }, summary: t("your script deploy-backend.sh", "dein Skript deploy-backend.sh") };
   },
 });

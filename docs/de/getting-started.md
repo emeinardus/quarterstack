@@ -29,7 +29,7 @@ Jeder grüne Build von `main` veröffentlicht Container-Images (Tag `edge`, kein
 node qd.cjs setup
 ```
 
-Er fragt, wo das Backend läuft, welche Datenbank genutzt wird und wie man sich anmeldet. Er kann auch ein [Betriebs-Repository](own-repository.md) anlegen, das jeden Teil an einen Ort deiner Wahl bringt. Für den eigenen Server schreibt er `quarterdeck.env`; derselbe Assistent steckt im Image:
+Er fragt, wie Quarterdeck laufen soll: online an Orten deiner Wahl ([Betriebs-Repository](own-repository.md)) oder mit Docker auf diesem Rechner oder Server. Für den eigenen Server schreibt er `quarterdeck.env`; derselbe Assistent steckt im Image:
 
 ```bash
 docker run --rm -it -v quarterdeck-data:/data ghcr.io/emeinardus/quarterdeck:edge qd setup

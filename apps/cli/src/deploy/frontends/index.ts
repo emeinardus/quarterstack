@@ -1,20 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from "zod";
+import { t } from "../../setup/i18n";
 import { frontend, type Frontend } from "../adapter";
 import { runScript, workFolder, writeFiles } from "../script";
 import { ftps, sftp } from "./webspace";
 
-const nothingToAsk = async () => ({ fields: {}, secrets: {} });
-
 /** Served by the backend itself: one address, nothing else to host. Only for backends with `servesWebApp`. */
 export const WITH_BACKEND = "backend";
-const withBackend = frontend({ type: WITH_BACKEND, label: "Together with the backend, under one address", fields: {}, kind: "folder", live: true, ask: nothingToAsk });
+const withBackend = frontend({
+  type: WITH_BACKEND,
+  label: () => t("Together with the backend", "Zusammen mit dem Backend"),
+  hint: () => t("One place and one address for everything. The simplest way.", "Ein Ort und eine Adresse für alles. Am einfachsten."),
+  fields: {},
+  kind: "folder",
+  live: true,
+  ask: async () => ({ fields: {}, secrets: {}, summary: t("together with the backend", "zusammen mit dem Backend") }),
+});
 
 /** The workflow has extra steps for it, see repository-files.ts. */
 const pages = frontend({
   type: "github-pages",
-  label: "GitHub Pages, under a domain of your own",
-  limits: "In a private repository only with a paid GitHub plan. Sends no security headers.",
+  label: () => "GitHub Pages",
+  hint: () => t("Free, but only if your new repository is public or you have a paid GitHub plan.", "Kostenlos, aber nur, wenn dein neues Repository öffentlich ist oder du einen bezahlten GitHub-Plan hast."),
   fields: { path: z.string().min(1).default("site") },
   kind: "github-pages",
   live: false,
@@ -22,7 +29,7 @@ const pages = frontend({
     writeFiles(spec.path, site);
     out(`Web app: written to ${spec.path}/.`);
   },
-  ask: nothingToAsk,
+  ask: async () => ({ fields: {}, secrets: {}, summary: "GitHub Pages" }),
 });
 
 export const FRONTEND_SCRIPT = `#!/bin/sh
@@ -52,7 +59,8 @@ exit 1
 
 const script = frontend({
   type: "script",
-  label: "Any other place (Cloudflare, Netlify, a bucket, ...): a script in your repository that you fill in",
+  label: () => t("Somewhere else", "Woanders"),
+  hint: () => t("Cloudflare, Netlify, a bucket and so on. You write the command for it into a prepared script.", "Cloudflare, Netlify, ein Bucket und so weiter. Den Befehl dafür trägst du in ein vorbereitetes Skript ein."),
   fields: { run: z.string().min(1).default("sh deploy-frontend.sh") },
   kind: "folder",
   live: true,
@@ -61,13 +69,13 @@ const script = frontend({
     writeFiles(dir, site);
     await runScript(spec.run, secrets, { QD_VERSION: release.version, QD_SITE: dir });
   },
-  async ask({ prompt }) {
-    prompt.out("The repository gets deploy-frontend.sh with examples. The first deployment stops there until you have filled it in.");
-    return { fields: {}, secrets: {}, files: { "deploy-frontend.sh": FRONTEND_SCRIPT } };
+  async ask({ iv }) {
+    iv.info(t("Your repository gets deploy-frontend.sh with examples. The first deployment stops there until you have filled it in.", "Dein Repository bekommt deploy-frontend.sh mit Beispielen. Die erste Veröffentlichung hält dort an, bis du es ausgefüllt hast."));
+    return { fields: {}, secrets: {}, files: { "deploy-frontend.sh": FRONTEND_SCRIPT }, summary: t("your script deploy-frontend.sh", "dein Skript deploy-frontend.sh") };
   },
 });
 
-const external = frontend({ type: "external", label: "It is updated elsewhere", fields: {}, kind: "folder", live: false });
+const external = frontend({ type: "external", label: () => "external", hint: () => "", fields: {}, kind: "folder", live: false });
 
 /** Every place the web app can go. A new one is a file here and an entry in this list. */
 export const FRONTENDS: Frontend[] = [withBackend, sftp, ftps, pages, script, external] as Frontend[];

@@ -10,7 +10,7 @@ Quarterdeck is open source and must not be tailored to one person's infrastructu
 
 - The repository ships no platform configuration inside the application. Platform templates live under `deploy/` (`deploy/docker`, `deploy/vercel`).
 - `qd setup`, run on the operator's computer, is the wizard for every installation. It asks for the backend target, the database, the web app address and sign-in, then applies the configuration to the chosen target.
-- Targets (`BackendTarget`) and database providers (`DatabaseOption`) are plugins listed in `apps/cli/src/setup/registry.ts`. Provider tokens are used only during the run and never stored. Nothing is written or sent before the operator confirms the summary.
+- Targets (since [0005](0005-deployment-repository-without-code.md) the places in `apps/cli/src/deploy`) and database providers (`DatabaseOption`) are plugins listed in `apps/cli/src/setup/registry.ts`. Provider tokens are used only during the run and never stored. Nothing is written or sent before the operator confirms the summary.
 
 ## Consequences
 

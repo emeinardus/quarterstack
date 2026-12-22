@@ -4,7 +4,7 @@
 
 | Befehl | Was er tut |
 | --- | --- |
-| `qd setup` | Richtet eine Instanz ein: Ziel fürs Backend (eigener Server, andere Plattform, Betriebs-Repository), Datenbank (SQLite, PostgreSQL, neue Neon-Datenbank, …), Adresse der Web-App, Anmeldung. Erzeugt Secrets und wendet die Konfiguration nach deiner Bestätigung auf das gewählte Ziel an. Siehe [Einrichtungsassistent](setup-wizard.md). |
+| `qd setup [--lang en\|de]` | Richtet eine Instanz ein: wie und wo sie läuft, Adresse, Datenbank, Anmeldung. Probiert alles aus, fragt nach deiner Zustimmung und setzt es um. `--source besitzer/name` nimmt Quarterdeck aus einem Fork. Siehe [Einrichtungsassistent](setup-wizard.md). |
 | `qd setup --non-interactive` | Dasselbe ohne Fragen, mit Werten aus Umgebungsvariablen. Siehe [Einrichtungsassistent](setup-wizard.md#ohne-fragen). |
 | `qd deploy [--web-only\|--backend-only]` | Bringt Web-App und Backend auf den Stand von `quarterdeck.yaml`. Siehe [Eigenes Betriebs-Repository](own-repository.md). |
 | `qd update [--pull-request]` | Setzt `quarterdeck.yaml` auf die neueste Version, in der Datei oder als Pull Request. |

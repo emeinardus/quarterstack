@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { stringify } from "yaml";
 import { z } from "zod";
-import { backend, need, type AskContext, type SshLogin } from "../adapter";
+import { utils } from "ssh2";
+import { t } from "../../setup/i18n";
+import { backend, need, type Answers, type AskContext, type SshLogin } from "../adapter";
 import { DeployError } from "../release";
 import { connectSsh, exec } from "../ssh";
-import { askSshServer, hostKeyField } from "../ask";
+import { askHost, hostKeyField } from "../ask";
 
 const fields = {
   host: z.string().min(1),
@@ -56,7 +58,8 @@ const ASK_META = `fetch("http://127.0.0.1:8080/api/v1/meta").then(r=>r.text()).t
 
 export const server = backend({
   type: "server",
-  label: "A server of your own with Docker, over SSH (rented, at home, or a virtual machine at any cloud)",
+  label: () => t("A server of your own", "Eigener Server"),
+  hint: () => t("Rented, at home, or a virtual machine at any provider. It needs Docker and an SSH login. Everything works there.", "Gemietet, zu Hause oder eine virtuelle Maschine bei irgendeinem Anbieter. Er braucht Docker und einen SSH-Zugang. Dort funktioniert alles."),
   fields,
   hasDisk: true,
   servesWebApp: true,
@@ -133,23 +136,58 @@ export const server = backend({
     }
   },
 
-  async ask(ctx) {
-    const { fields: f, secrets } = await askSshServer(ctx, "BACKEND", checkDocker);
-    const { prompt } = ctx;
-    const https = await prompt.choose("Who answers on the web address of the backend and has the certificate?", [
-      { value: "caddy", label: "Quarterdeck brings a small web server along (Caddy) that gets the certificate itself; ports 80 and 443 are free" },
-      { value: "own", label: "A web server that runs there already (nginx, Traefik, Apache, ...) passes requests on" },
-    ]);
-    const listen = https === "own" ? await prompt.ask("Local address it passes requests on to", "127.0.0.1:8080") : undefined;
-    return { fields: { ...f, https, ...(listen && listen !== "127.0.0.1:8080" && { listen }) }, secrets };
-  },
+  ask: askServer,
 });
 
-async function checkDocker({ prompt, ssh }: AskContext, login: SshLogin) {
-  try {
-    prompt.out(`Docker compose there: ${await ssh.run(login, "docker compose version --short && docker info --format '{{.ServerVersion}}' >/dev/null")}`);
-  } catch (err) {
-    throw new DeployError(`Signing in works, Docker does not: ${(err as Error).message}\nInstall Docker with the compose plugin and allow the user to use it (group docker).`);
+async function askServer(ctx: AskContext): Promise<Answers> {
+  const { iv, ssh } = ctx;
+  for (;;) {
+    const { host, port } = await askHost(iv, "server.host", t("Address of the server", "Adresse des Servers"), t("Name or IP address, for example 203.0.113.7", "Name oder IP-Adresse, zum Beispiel 203.0.113.7"), 22);
+    const user = await iv.ask({ id: "server.user", q: t("User name for SSH", "Benutzername für SSH"), def: "root" });
+    const how = await iv.choose({
+      id: "server.how",
+      q: t("How should your repository sign in to the server later?", "Wie soll sich dein Repository später am Server anmelden?"),
+      options: [
+        { value: "key", label: t("With a new SSH key", "Mit einem neuen SSH-Schlüssel"), hint: t("Recommended. You add one line on the server.", "Empfohlen. Du fügst auf dem Server eine Zeile hinzu.") },
+        { value: "password", label: t("With the user's password", "Mit dem Passwort des Benutzers") },
+      ],
+      def: "key",
+    });
+    const secrets: Record<string, string> = {};
+    if (how === "key") {
+      const pair = await iv.once("server.pair", "one", () => utils.generateKeyPairSync("ed25519", { comment: "quarterdeck-deployment" }));
+      secrets.BACKEND_SSH_KEY = pair.private;
+      await iv.pause({
+        id: "server.keyadded",
+        help: t(`Run this on the server, signed in as ${user}:`, `Führe das auf dem Server aus, angemeldet als ${user}:`) + `\n\n  mkdir -p ~/.ssh && echo '${pair.public.trim()}' >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys\n`,
+        q: t("Done?", "Erledigt?"),
+      });
+    } else secrets.BACKEND_PASSWORD = await iv.secret({ id: "server.password", q: t("Password", "Passwort") });
+    try {
+      const { hostKey, docker } = await iv.once("server.try", [host, port, user, how, secrets.BACKEND_PASSWORD], async () => {
+        const hostKey = await ssh.readHostKey(host, port);
+        const login: SshLogin = { host, port, user, hostKey, privateKey: secrets.BACKEND_SSH_KEY, password: secrets.BACKEND_PASSWORD };
+        return { hostKey, docker: await ssh.run(login, "docker compose version --short && docker info --format '{{.ServerVersion}}' >/dev/null").catch((err: Error) => {
+          // A login that fails is reported as it is; anything else means Docker.
+          if (!(err instanceof DeployError) || err.message.startsWith(host) || err.message.includes(`${host}:${port}`)) throw err;
+          throw new DeployError(t(`Signing in works, but Docker is missing there or ${user} may not use it (group docker): ${err.message}`, `Die Anmeldung klappt, aber Docker fehlt dort oder ${user} darf es nicht benutzen (Gruppe docker): ${err.message}`));
+        }) };
+      });
+      iv.info(t(`✓ Signed in, Docker Compose ${docker} is there.`, `✓ Anmeldung klappt, Docker Compose ${docker} ist da.`));
+      const https = await iv.choose({
+        id: "server.https",
+        help: t("The web address needs a certificate (https).", "Die Webadresse braucht ein Zertifikat (https)."),
+        q: t("Does a web server such as nginx or Traefik run on this server already?", "Läuft auf diesem Server schon ein Webserver wie nginx oder Traefik?"),
+        options: [
+          { value: "caddy", label: t("No", "Nein"), hint: t("Then Quarterdeck brings one along that also gets the certificate.", "Dann bringt Quarterdeck einen mit, der auch das Zertifikat holt.") },
+          { value: "own", label: t("Yes", "Ja"), hint: t("Then you point it to 127.0.0.1:8080 yourself.", "Dann leitest du ihn selbst auf 127.0.0.1:8080 weiter.") },
+        ],
+      });
+      return { fields: { host, ...(port !== 22 && { port }), user, hostKey, https }, secrets, summary: `${user}@${host}, Docker` };
+    } catch (err) {
+      if (!(err instanceof DeployError)) throw err;
+      iv.info(`✗ ${err.message}`);
+      iv.forget("server.host", "server.user", "server.how", "server.password", "server.keyadded");
+    }
   }
 }
-

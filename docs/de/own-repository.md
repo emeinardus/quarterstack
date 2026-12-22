@@ -19,19 +19,12 @@ Weil dein Repository keine Kopie des Codes enthält, führt ein Update nie zu Me
 Du brauchst Node.js 22, einen GitHub-Account und die Zugangsdaten der Orte, die du nutzen willst.
 
 ```bash
-node qd.cjs setup      # "A GitHub repository of your own" wählen
+node qd.cjs setup      # „Online, fertig eingerichtet“ wählen
 ```
 
-`qd.cjs` ist eine einzelne Datei aus den [Releases](getting-started.md#einrichtungsassistent-ohne-klonen). Der Assistent fragt nach:
+Der [Einrichtungsassistent](setup-wizard.md#im-terminal-qd-setup) fragt nach GitHub, Backend, Web-App, Datenbank und Anmeldung, probiert alles sofort aus und zeigt eine Zusammenfassung. Wenn du zustimmst, legt er das Repository an, speichert Passwörter und Schlüssel verschlüsselt als Repository-Secrets, veröffentlicht und zeigt, was noch zu tun ist, zum Beispiel einen DNS-Eintrag.
 
-1. **GitHub:** dem Account des Programms `gh` oder einem Token, das nur jetzt verwendet wird. Ist das Repository von Quarterdeck privat, auch nach einem Token, das es lesen darf.
-2. **Backend:** wo es laufen soll. Was an einem Ort nicht geht, steht dabei. Der Zugang wird sofort ausprobiert.
-3. **Web-App:** wohin sie soll, oder zusammen mit dem Backend. Bei Webspace zeigt er die Ordner und sagt, wenn in einem schon eine Website liegt.
-4. **Datenbank, Adressen, Anmeldung, Mail:** wie im [Einrichtungsassistenten](setup-wizard.md).
-
-Dann legt er das Repository an, speichert Passwörter und Schlüssel verschlüsselt als Repository-Secrets und startet die erste Veröffentlichung. Unter *Actions* siehst du den Fortschritt und was noch zu tun ist, zum Beispiel ein DNS-Eintrag. Danach ist nichts weiter nötig; *Actions → Deploy → Run workflow* prüft alles noch einmal.
-
-Lege gleich danach den ersten Account an, mit dem `Setup-Code`, den der Assistent am Ende ausgibt.
+**Rechte bei GitHub:** Zum Anlegen des Repositorys braucht es die Rechte `repo` und `workflow`. Der Assistent nutzt den Account des Programms `gh` und fragt GitHub nach einem fehlenden Recht, oder er nimmt ein Token, das nirgends gespeichert wird.
 
 **Bei zwei Adressen beide unter eine Domain legen.** Nimm Namen wie `deck.example.org` und `deck-api.example.org`. Sonst behandeln Browser sie als verschiedene Websites und blockieren die Anmeldung.
 
@@ -127,7 +120,7 @@ Auf einem Server laufen sie von selbst. Eine Function-Plattform schläft zwische
 
 ## Quarterdeck selbst verändern
 
-Forke das Repository und schalte dort Actions ein. Jeder Push auf `main` deines Forks veröffentlicht einen Stand. Trage in `quarterdeck.yaml` `source: du/quarterdeck` und `version: edge` ein. Neue Versionen kommen mit *Sync fork* von GitHub in deinen Fork. Die Lizenz (AGPL) verlangt, dass du den Leuten, die deine Instanz nutzen, deinen geänderten Code anbietest; der Link in der App zeigt dann auf deinen Fork.
+Forke das Repository und schalte dort Actions ein. Jeder Push auf `main` deines Forks veröffentlicht einen Stand. Trage in `quarterdeck.yaml` `source: du/quarterdeck` und `version: edge` ein, oder starte den Assistenten mit `--source du/quarterdeck`. Neue Versionen kommen mit *Sync fork* von GitHub in deinen Fork. Die Lizenz (AGPL) verlangt, dass du den Leuten, die deine Instanz nutzen, deinen geänderten Code anbietest; der Link in der App zeigt dann auf deinen Fork.
 
 Aus einem Checkout, ohne etwas zu veröffentlichen:
 

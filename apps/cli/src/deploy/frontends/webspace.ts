@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from "zod";
+import { t } from "../../setup/i18n";
 import { frontend, need, type Answers, type AskContext, type SshLogin } from "../adapter";
-import { askHostKey, askPort, hostKeyField, untilItWorks } from "../ask";
+import { askHost, hostKeyField } from "../ask";
 import { openFtps } from "../ftps";
 import { DeployError } from "../release";
 import { openSftp } from "../sftp";
@@ -26,10 +27,11 @@ export async function openWebspace(spec: Login, secrets: Record<string, string>)
   return openSftp({ ...spec, privateKey, password: privateKey ? undefined : need(secrets, "FRONTEND_PASSWORD", "password of the SFTP user; or FRONTEND_SSH_KEY") });
 }
 
-const webspace = <S extends typeof sftpFields | typeof ftpsFields>(type: "sftp" | "ftps", label: string, fields: S) =>
+const webspace = <S extends typeof sftpFields | typeof ftpsFields>(type: "sftp" | "ftps", fields: S, ask?: (ctx: AskContext) => Promise<Answers>) =>
   frontend({
     type,
-    label,
+    label: () => t("On web space", "Auf Webspace"),
+    hint: () => t("Ordinary web hosting, for example at netcup, Strato, IONOS or Hetzner. You need its FTP or SFTP login.", "Normales Webhosting, zum Beispiel bei netcup, Strato, IONOS oder Hetzner. Du brauchst die FTP- oder SFTP-Zugangsdaten."),
     fields,
     kind: "webspace",
     live: true,
@@ -43,46 +45,139 @@ const webspace = <S extends typeof sftpFields | typeof ftpsFields>(type: "sftp" 
         await space.close();
       }
     },
-    ask: (ctx) => askWebspace(ctx, type) as Promise<Answers<S>>,
+    ask,
   });
 
-export const sftp = webspace("sftp", "Web space or server, over SFTP", sftpFields);
-export const ftps = webspace("ftps", "Web space, over encrypted FTP (FTPS, FTPES)", ftpsFields);
+/** One entry in the wizard for both: which of the two a web space speaks is found out by trying. */
+export const sftp = webspace("sftp", sftpFields, askWebspace);
+export const ftps = webspace("ftps", ftpsFields);
 
-function askWebspace(ctx: AskContext, type: "sftp" | "ftps"): Promise<Answers> {
-  const { prompt, ssh } = ctx;
-  return untilItWorks(ctx, async () => {
-    const host = await prompt.ask("Server name, as your hosting company gives it");
-    const port = await askPort(ctx, type === "sftp" ? 22 : 21);
-    const hostKey = type === "sftp" ? await askHostKey(ctx, host, port) : undefined;
-    const user = await prompt.ask("User name");
-    const secrets = { FRONTEND_PASSWORD: await prompt.secret("Password") };
-    const login: Partial<SshLogin> & { type: string } = { type, host, port, user, ...(hostKey && { hostKey }) };
-    const names = await list(ssh, { ...login, path: "." }, secrets);
-    if (names.length) prompt.out(`Found there: ${names.slice(0, 20).join(", ")}`);
-    const usual = ["httpdocs", "public_html", "htdocs", "html"].find((n) => names.includes(n)) ?? ".";
-    for (;;) {
-      const path = await prompt.ask("Folder the address of the web app points to (document root)", usual);
-      let there: string[];
-      try {
-        there = await list(ssh, { ...login, path }, secrets);
-      } catch (err) {
-        if (!(err instanceof DeployError)) throw err;
-        prompt.out(err.message);
-        continue;
+const PUBLIC_FOLDERS = ["httpdocs", "public_html", "htdocs", "html", "www", "public"];
+const SYSTEM = /^(\..*|bin|boot|conf|conf-options|dev|error_docs|etc|git|home|lib\d*|logs?|mail|node_modules|opt|private|proc|root|run|sbin|sessions?|srv|ssl|statistics|sys|tmp|usr|var|vhosts)$/i;
+const OTHER = "\0other";
+const AGAIN = "\0again";
+
+interface Folder {
+  path: string;
+  content: string[];
+}
+
+/** Folders a website can be in, the one named like the address first. */
+async function findFolders(space: Pick<Webspace, "list">, host: string): Promise<Folder[]> {
+  const names = (await space.list()).filter((n) => !SYSTEM.test(n));
+  const found: Folder[] = [];
+  for (const name of names.slice(0, 40)) {
+    const content = await space.list(name);
+    if (!content.length && /\.[a-z0-9]{2,5}$/i.test(name) && !host.endsWith(name)) continue; // a file, or nothing to see
+    const inner = PUBLIC_FOLDERS.find((p) => content.includes(p));
+    if (inner && !PUBLIC_FOLDERS.includes(name)) found.push({ path: `${name}/${inner}`, content: await space.list(`${name}/${inner}`) });
+    else found.push({ path: name, content });
+  }
+  const own = (f: Folder) => (f.path.split("/")[0] === host ? 0 : 1);
+  return found.sort((a, b) => own(a) - own(b) || a.path.localeCompare(b.path));
+}
+
+const isEmpty = (f: Folder) => f.content.every((n) => /^(\.|cgi-bin$|favicon\.ico$|robots\.txt$)/.test(n)) && !f.content.includes(".htaccess");
+const isOurs = (f: Folder) => f.content.includes(".quarterdeck.json");
+
+async function askWebspace({ iv, ssh, url }: AskContext): Promise<Answers> {
+  const web = new URL(url).hostname;
+  for (;;) {
+    const { host, port, given } = await askHost(iv, "web.host", t("Server of the web space", "Server des Webspace"), t("Your hosting company names it with the FTP or SFTP login: a name or an IP address.", "Dein Anbieter nennt ihn bei den FTP- oder SFTP-Zugangsdaten: ein Name oder eine IP-Adresse."), 22);
+    const user = await iv.ask({ id: "web.user", q: t("User name", "Benutzername") });
+    const password = await iv.secret({ id: "web.password", q: t("Password", "Passwort") });
+    const secrets = { FRONTEND_PASSWORD: password };
+    try {
+      const login = await iv.once("web.try", [host, port, user, password], () => connectSomehow(ssh, { host, port, user }, given, secrets));
+      iv.info(t(`✓ Signed in (${login.type === "sftp" ? "SFTP" : "FTP over TLS"}).`, `✓ Anmeldung klappt (${login.type === "sftp" ? "SFTP" : "FTP mit Verschlüsselung"}).`));
+      let look = 0;
+      for (;;) {
+        const folders = await iv.once(`web.folders`, [login, look], async () => {
+          const space = await ssh.openWebspace({ ...login, path: "." }, secrets);
+          return findFolders(space, web).finally(() => space.close());
+        });
+        const match = folders.find((f) => f.path.split("/")[0] === web);
+        const state = (f: Folder) => (isOurs(f) ? t("Quarterdeck is in it", "Quarterdeck liegt darin") : isEmpty(f) ? t("empty", "leer") : t("has files in it", "enthält schon Dateien"));
+        const chosen = await iv.choose({
+          id: "web.folder",
+          help: match
+            ? t("The files go into the folder your address points to.", "Die Dateien kommen in den Ordner, auf den deine Adresse zeigt.")
+            : t(`There is no folder named ${web} here. If you have not created this address with your hosting company yet, do that first, then look again.\nIf it exists, choose the folder it points to; your hosting company shows it with the domain ("document root").`, `Hier gibt es keinen Ordner namens ${web}. Falls du die Adresse bei deinem Anbieter noch nicht angelegt hast, mach das zuerst und sieh dann neu nach.\nGibt es sie schon, wähle den Ordner, auf den sie zeigt; dein Anbieter zeigt ihn bei der Domain an („Dokumentenstamm“, „Document Root“).`),
+          q: t(`Which folder belongs to ${web}?`, `Welcher Ordner gehört zu ${web}?`),
+          options: [
+            ...(match ? [] : [{ value: AGAIN, label: t("I have created the address now, look again", "Ich habe die Adresse jetzt angelegt, neu nachsehen") }]),
+            ...folders.map((f) => ({ value: f.path, label: `${f.path}  (${state(f)})` })),
+            { value: OTHER, label: t("Another folder", "Ein anderer Ordner") },
+          ],
+          ...(match && { def: match.path }),
+        });
+        if (chosen === AGAIN) {
+          look++;
+          iv.forget("web.folder");
+          continue;
+        }
+        const path = chosen === OTHER ? await iv.ask({ id: "web.path", q: t("Folder, as you see it in your FTP program", "Ordner, so wie du ihn in deinem FTP-Programm siehst"), clean: (v) => v.replace(/^\/+|\/+$/g, "") || "." }) : chosen;
+        const folder = folders.find((f) => f.path === path) ?? {
+          path,
+          content: await iv.once("web.content", [login, path], async () => {
+            const space = await ssh.openWebspace({ ...login, path }, secrets);
+            return space.list().finally(() => space.close());
+          }),
+        };
+        const replace = !isEmpty(folder) && !isOurs(folder);
+        if (replace) {
+          const ok = await iv.confirm({
+            id: `web.replace.${path}`,
+            help: t(`${path} is not empty: ${folder.content.slice(0, 8).join(", ")}${folder.content.length > 8 ? ", …" : ""}\nFiles with the same name, above all index.html, are replaced. A website in it is then gone; a placeholder page of your hosting company is fine to replace.`, `${path} ist nicht leer: ${folder.content.slice(0, 8).join(", ")}${folder.content.length > 8 ? ", …" : ""}\nGleichnamige Dateien, vor allem index.html, werden ersetzt. Eine Website darin ist dann weg; eine Platzhalterseite deines Anbieters darf ersetzt werden.`),
+            q: t("Use this folder?", "Diesen Ordner verwenden?"),
+            def: false,
+          });
+          if (!ok) {
+            iv.forget("web.folder", "web.path", `web.replace.${path}`);
+            continue;
+          }
+        }
+        const usual = login.type === "sftp" ? 22 : 21;
+        return {
+          type: login.type,
+          fields: { host, ...(login.port !== usual && { port: login.port }), user, path, ...(login.hostKey && { hostKey: login.hostKey }), ...(replace && { replace }) },
+          secrets,
+          summary: t(`web space ${host}, folder ${path}`, `Webspace ${host}, Ordner ${path}`),
+        };
       }
-      const replace = there.length > 0 && !there.includes(".quarterdeck.json");
-      if (replace) {
-        prompt.out(`This folder is not empty: ${there.slice(0, 20).join(", ")}`);
-        if (!(await prompt.confirm("Use it anyway? Files with the same name, such as index.html, are replaced; others stay", false))) continue;
-      }
-      return { fields: { host, ...(port !== (type === "sftp" ? 22 : 21) && { port }), user, path, ...(hostKey && { hostKey }), ...(replace && { replace }) }, secrets };
+    } catch (err) {
+      if (!(err instanceof DeployError)) throw err;
+      iv.info(`✗ ${err.message}\n${t("Please check the details; Enter keeps an entry.", "Bitte prüfe die Angaben; Enter übernimmt eine Eingabe.")}`);
+      iv.forget("web.host", "web.user", "web.password", "web.folder", "web.path");
     }
-  });
+  }
 }
 
-async function list(ssh: AskContext["ssh"], login: Record<string, unknown>, secrets: Record<string, string>) {
-  const space = await ssh.openWebspace(login, secrets);
-  return space.list().finally(() => space.close());
-}
+type Found = { type: "sftp" | "ftps"; host: string; port: number; user: string; hostKey?: string };
 
+/** SFTP first; many hosting companies allow additional users only FTP over TLS, so that comes second. */
+async function connectSomehow(ssh: AskContext["ssh"], at: { host: string; port: number; user: string }, given: boolean, secrets: Record<string, string>): Promise<Found> {
+  const attempt = async (login: Found) => {
+    const space = await ssh.openWebspace({ ...login, path: "." }, secrets);
+    await space.close();
+    return login;
+  };
+  const problems: string[] = [];
+  if (at.port !== 21) {
+    try {
+      return await attempt({ type: "sftp", ...at, hostKey: await ssh.readHostKey(at.host, at.port) });
+    } catch (err) {
+      if (!(err instanceof DeployError)) throw err;
+      problems.push(`SFTP: ${err.message}`);
+    }
+  }
+  if (!given || at.port === 21) {
+    try {
+      return await attempt({ type: "ftps", ...at, port: 21 });
+    } catch (err) {
+      if (!(err instanceof DeployError)) throw err;
+      problems.push(`FTP: ${err.message}`);
+    }
+  }
+  throw new DeployError(problems.join("\n  "));
+}

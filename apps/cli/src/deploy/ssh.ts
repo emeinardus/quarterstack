@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { Client } from "ssh2";
 import type { SshLogin } from "./adapter";
+import { t } from "../setup/i18n";
 import { DeployError } from "./release";
 
 const fingerprint = (key: Buffer) => `SHA256:${createHash("sha256").update(key).digest("base64").replace(/=+$/, "")}`;
@@ -10,7 +11,7 @@ const fingerprint = (key: Buffer) => `SHA256:${createHash("sha256").update(key).
 export function readHostKey(host: string, port: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const client = new Client();
-    client.on("error", (err) => reject(new DeployError(`${host}:${port} does not answer as an SSH server: ${err.message}`)));
+    client.on("error", (err) => reject(new DeployError(t(`${host} does not answer there (port ${port}): ${err.message}`, `${host} antwortet dort nicht (Port ${port}): ${err.message}`))));
     client.connect({
       host,
       port,
@@ -42,8 +43,8 @@ export async function connectSsh(login: SshLogin, field: string): Promise<Client
     });
     client.on("error", (err) => {
       if (seen && seen !== wanted) reject(new DeployError(`${login.host} has a different key than before (${seen}, expected ${wanted}). Nothing was sent. If your provider changed servers, update ${field}.`));
-      else if ((err as { level?: string }).level === "client-authentication") reject(new DeployError(`${login.host} does not accept the user name ${login.user} with this ${login.privateKey ? "key" : "password"}.`));
-      else reject(new DeployError(`Connecting to ${login.host}:${login.port} failed: ${err.message}`));
+      else if ((err as { level?: string }).level === "client-authentication") reject(new DeployError(t(`${login.host} does not accept the user name ${login.user} with this ${login.privateKey ? "key" : "password"}.`, `${login.host} nimmt den Benutzernamen ${login.user} mit diesem ${login.privateKey ? "Schlüssel" : "Passwort"} nicht an.`)));
+      else reject(new DeployError(t(`Connecting to ${login.host}:${login.port} failed: ${err.message}`, `Keine Verbindung zu ${login.host}:${login.port}: ${err.message}`)));
     });
     // Some servers ask for the password as a question instead of taking it directly.
     client.on("keyboard-interactive", (_n, _i, _l, prompts, finish) => finish(prompts.map(() => login.password ?? "")));

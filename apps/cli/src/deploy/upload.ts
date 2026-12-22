@@ -4,8 +4,8 @@ import { MANIFEST } from "./site";
 
 /** A folder on somebody's web server. Paths are relative to the document root, with / between folders. */
 export interface Webspace {
-  /** Names in the document root. */
-  list(): Promise<string[]>;
+  /** Names in the document root or a folder below it; empty when there is no such folder. */
+  list(folder?: string): Promise<string[]>;
   /** null when there is no such file. */
   read(path: string): Promise<Uint8Array | null>;
   /** Creates missing folders and replaces the file. */

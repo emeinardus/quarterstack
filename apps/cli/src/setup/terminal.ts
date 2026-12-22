@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import type { Prompt } from "./types";
+import type { TerminalIo } from "./interview";
 
-/** Prompt for an interactive terminal. Secret answers are not echoed. */
-export function terminalPrompt(): Prompt & { close(): void } {
+/** `interrupted` says what to print when somebody presses Ctrl+C. */
+export function terminalIo(interrupted: () => string): TerminalIo & { close(): void } {
   let muted = false;
   const output = new Writable({
     write(chunk, _enc, done) {
@@ -13,36 +13,34 @@ export function terminalPrompt(): Prompt & { close(): void } {
     },
   });
   const rl = createInterface({ input: process.stdin, output, terminal: true });
-  const question = (q: string) => new Promise<string>((resolve) => rl.question(q, (a) => resolve(a.trim())));
-
+  rl.on("SIGINT", () => {
+    process.stdout.write(`\n${interrupted()}\n`);
+    process.exit(130);
+  });
+  const question = (q: string) => new Promise<string>((resolve) => rl.question(q, resolve));
   return {
     out: (line) => console.log(line),
-    async ask(q, def) {
-      return (await question(def ? `${q} [${def}]: ` : `${q}: `)) || def || "";
-    },
-    async secret(q) {
-      process.stdout.write(`${q} (hidden): `);
+    strong: (text) => (process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[1m${text}\x1b[0m` : text),
+    line: question,
+    async hidden(q) {
+      process.stdout.write(q);
       muted = true;
-      const a = await question("");
-      muted = false;
-      process.stdout.write("\n");
-      return a;
-    },
-    async choose(q, options, def) {
-      console.log(q);
-      options.forEach((o, i) => console.log(`  ${i + 1}) ${o.label}`));
-      const defIndex = def ? options.findIndex((o) => o.value === def) + 1 : 0;
-      for (;;) {
-        const a = await question(defIndex ? `Choose 1-${options.length} [${defIndex}]: ` : `Choose 1-${options.length}: `);
-        const n = a ? Number(a) : defIndex;
-        if (Number.isInteger(n) && n >= 1 && n <= options.length) return options[n - 1]!.value;
-        const byValue = options.find((o) => o.value === a);
-        if (byValue) return byValue.value;
+      try {
+        return await question("");
+      } finally {
+        muted = false;
+        process.stdout.write("\n");
       }
     },
-    async confirm(q, def = false) {
-      const a = (await question(`${q} [${def ? "Y/n" : "y/N"}]: `)).toLowerCase();
-      return a ? a.startsWith("y") || a.startsWith("j") : def;
+    suspend(run) {
+      rl.pause();
+      process.stdin.setRawMode?.(false);
+      try {
+        return run();
+      } finally {
+        process.stdin.setRawMode?.(true);
+        rl.resume();
+      }
     },
     close: () => rl.close(),
   };

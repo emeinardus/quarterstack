@@ -2,6 +2,7 @@
 import { posix } from "node:path";
 import { Readable, Writable } from "node:stream";
 import { Client, FTPError } from "basic-ftp";
+import { t } from "../setup/i18n";
 import { DeployError } from "./release";
 import type { Webspace } from "./upload";
 
@@ -26,10 +27,10 @@ export async function openFtps(login: FtpsLogin): Promise<Webspace> {
   } catch (err) {
     client.close();
     const e = err as Error & { code?: unknown };
-    if (err instanceof FTPError && err.code === 530) throw new DeployError(`${login.host} does not accept the user name ${login.user} with this password.`);
+    if (err instanceof FTPError && err.code === 530) throw new DeployError(t(`${login.host} does not accept the user name ${login.user} with this password.`, `${login.host} nimmt den Benutzernamen ${login.user} mit diesem Passwort nicht an.`));
     if (err instanceof FTPError && err.code === 550) throw new DeployError(`The folder ${login.path} does not exist on ${login.host}.`);
-    if (/CERT|certificate|altnames/i.test(`${String(e.code)} ${e.message}`)) throw new DeployError(`The certificate of ${login.host} does not match (${e.message}). Use the server name your hosting company gives, not your own domain.`);
-    throw new DeployError(`Connecting to ${login.host}:${login.port} failed: ${e.message}`);
+    if (/CERT|certificate|altnames/i.test(`${String(e.code)} ${e.message}`)) throw new DeployError(t(`The certificate of ${login.host} does not match (${e.message}). Use the server name your hosting company gives, not your own domain or an IP address.`, `Das Zertifikat von ${login.host} passt nicht (${e.message}). Nimm den Servernamen, den dein Anbieter nennt, nicht deine eigene Domain oder eine IP-Adresse.`));
+    throw new DeployError(t(`Connecting to ${login.host}:${login.port} failed: ${e.message}`, `Keine Verbindung zu ${login.host}:${login.port}: ${e.message}`));
   }
   const at = (path: string) => posix.join(root, path);
   const named = async <T>(what: string, run: () => Promise<T>) => {
@@ -40,7 +41,10 @@ export async function openFtps(login: FtpsLogin): Promise<Webspace> {
     }
   };
   return {
-    list: () => named("Listing the folder", async () => (await client.list(root)).map((f) => f.name).filter((n) => n !== "." && n !== "..")),
+    list: async (folder = ".") => {
+      const entries = await client.list(at(folder)).catch((e: Error) => (folder === "." ? Promise.reject(new DeployError(`Listing the folder failed: ${e.message}`)) : []));
+      return entries.map((f) => f.name).filter((n) => n !== "." && n !== "..");
+    },
     read: async (path) => {
       const chunks: Buffer[] = [];
       try {

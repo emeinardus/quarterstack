@@ -24,25 +24,26 @@ Everything else is set up where it is used: mail, OpenID Connect and Claude revi
 
 ## In the terminal: `qd setup`
 
-`qd setup` is the wizard for every kind of installation, including platforms where the browser wizard cannot write anything. Run it on your own computer from a checkout of the repository (`pnpm install && pnpm build && pnpm qd setup`). It asks, in this order:
+`qd setup` is the wizard for every kind of installation. Run it on your own computer: `node qd.cjs setup` with the file from the [releases](getting-started.md#setup-wizard-without-cloning), or `pnpm qd setup` in a checkout. It speaks German on a German system and English otherwise; `--lang en` or `--lang de` decides.
 
-1. **Where the backend runs.** Every target is a plugin (`apps/cli/src/setup/targets`):
-   | Target | What the wizard does |
-   | --- | --- |
-   | Own server or Docker host | writes `quarterdeck.env` (mode 600), then checks it including the database connection |
-   | Other platform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | writes `quarterdeck.platform.env` for you to import into the platform's variables or secret store; you run the Docker image there |
-   | GitHub repository of your own | creates a small repository that deploys everything and proposes updates. Backend (own server, Vercel, any other system by script), web app and database are chosen separately; see [Your own deployment repository](own-repository.md) |
-2. **Where the data lives.** Also plugins (`apps/cli/src/setup/databases`): SQLite file (only for targets with a persistent disk), any PostgreSQL by connection string (self-hosted, Supabase, Amazon RDS, Azure Database, Neon, …), or a new Neon database created with your Neon API key (pooled connection for serverless targets).
-3. **Where the web app is**: served by the backend under one address, or hosted separately (then API address and `CORS_ORIGINS` are set too).
-4. **Sign-in**: e-mail and password, OpenID Connect, GitHub; the wizard prints the callback URLs to register.
-5. **Push**: browser push messages (optional); the VAPID keys are created for you. See [Push notifications](push.md).
-6. **Summary**: all values with secrets masked. Nothing is written or sent before you confirm.
+**Three ways:**
 
-At the end the wizard prints the `Setup-Code` for the first account.
+| Way | What happens |
+| --- | --- |
+| Online, set up for me | You choose the places for backend, web app and database. A repository of yours deploys everything there and brings updates: [Your own deployment repository](own-repository.md) |
+| On this computer or server, with Docker | writes `quarterdeck.env` here; you start it with `docker compose up -d` |
+| Only a file with the settings | writes `quarterdeck.platform.env` for a platform you set up yourself; nothing is deployed |
 
-**Running it again** for the same instance is safe: `SESSION_SECRET`, `ENCRYPTION_KEY`, the webhook, cron and VAPID keys stay as they are, because stored tokens are encrypted with them. For your own server they are read from `quarterdeck.env` (the file before is kept as `quarterdeck.env.bak`), secrets a deployment repository has already are left alone. For another platform the wizard cannot see them: keep the values the platform has.
+**While answering:**
 
-On your own server, restart the instance afterwards (`docker compose restart quarterdeck`); it reads the file only when it starts.
+- Enter takes the suggestion in brackets, `<` goes one question back. Answers you gave stay as suggestions, tokens and passwords too.
+- Everything is tried out at once: rights of the GitHub account, Vercel token and project name, login and folders of the web space, SSH and Docker on a server, the connection to the database.
+- The summary at the end shows all parts. Enter goes ahead, a number opens that part again. Before that nothing is created or changed.
+- If something fails afterwards, all answers are kept: correct one or try again.
+
+Online, the wizard then waits for the deployment and shows what is left to do, such as the DNS record. The setup code for your account and the encryption key are in a file next to you (`<repository>-keys.txt`), so they do not end up in a screenshot. Put both into your password manager and delete the file.
+
+**Running it again** is safe. On this computer the keys of the instance stay as they are, and the file before is kept as `quarterdeck.env.bak`; restart the instance afterwards. For an existing repository the wizard asks whether to change its settings, which keeps the keys, or to start over.
 
 ### Without questions
 
@@ -56,7 +57,7 @@ A Neon API key is used only during the run and not stored. Access data for a dep
 
 ## Adding a platform or database provider
 
-Implement `BackendTarget` or `DatabaseOption` (`apps/cli/src/setup/types.ts`) in one file and list it in `apps/cli/src/setup/registry.ts`. The application itself does not change. Templates a platform needs (like `deploy/vercel`) go under `deploy/`. Places a deployment repository can use are a list of their own, see [Adding a place](own-repository.md#adding-a-place).
+A database provider is a `DatabaseOption` (`apps/cli/src/setup/types.ts`) in one file, listed in `apps/cli/src/setup/registry.ts`. Places for backend and web app: [Adding a place](own-repository.md#adding-a-place).
 
 ## On serverless platforms
 

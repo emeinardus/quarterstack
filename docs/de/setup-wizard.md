@@ -24,25 +24,26 @@ Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und
 
 ## Im Terminal: `qd setup`
 
-`qd setup` ist der Assistent für jede Art von Installation, auch für Plattformen, auf denen der Browser-Assistent nichts schreiben kann. Du startest ihn auf deinem eigenen Rechner aus einem Checkout des Repositorys (`pnpm install && pnpm build && pnpm qd setup`). Er fragt in dieser Reihenfolge:
+`qd setup` ist der Assistent für jede Art von Installation. Starte ihn auf deinem eigenen Rechner: `node qd.cjs setup` mit der Datei aus den [Releases](getting-started.md#einrichtungsassistent-ohne-klonen) oder `pnpm qd setup` in einem Checkout. Auf einem deutschen System spricht er Deutsch, sonst Englisch; `--lang de` oder `--lang en` legt es fest.
 
-1. **Wo das Backend läuft.** Jedes Ziel ist ein Plugin (`apps/cli/src/setup/targets`):
-   | Ziel | Was der Assistent tut |
-   | --- | --- |
-   | Eigener Server oder Docker-Host | schreibt `quarterdeck.env` (Rechte 600) und prüft sie inklusive Datenbankverbindung |
-   | Andere Plattform (AWS, Azure, Google Cloud, Kubernetes, Fly, Render, …) | schreibt `quarterdeck.platform.env` zum Import in die Variablen oder den Secret-Speicher der Plattform; dort läuft das Docker-Image |
-   | Eigenes GitHub-Repository | legt ein kleines Repository an, das alles veröffentlicht und Updates vorschlägt. Backend (eigener Server, Vercel, jedes andere System per Skript), Web-App und Datenbank wählst du einzeln; siehe [Eigenes Betriebs-Repository](own-repository.md) |
-2. **Wo die Daten liegen.** Ebenfalls Plugins (`apps/cli/src/setup/databases`): SQLite-Datei (nur für Ziele mit dauerhafter Festplatte), jedes PostgreSQL per Verbindungsadresse (selbst betrieben, Supabase, Amazon RDS, Azure Database, Neon, …) oder eine neue Neon-Datenbank, angelegt mit deinem Neon-API-Key (bei Serverless-Zielen über den Connection Pooler).
-3. **Wo die Web-App liegt**: vom Backend unter einer Adresse mit ausgeliefert oder getrennt gehostet (dann werden auch API-Adresse und `CORS_ORIGINS` gesetzt).
-4. **Anmeldung**: E-Mail und Passwort, OpenID Connect, GitHub; der Assistent nennt die Callback-URLs zum Eintragen.
-5. **Push**: Push-Nachrichten im Browser (optional); die VAPID-Schlüssel werden für dich erzeugt. Siehe [Push-Nachrichten](push.md).
-6. **Zusammenfassung**: alle Werte, Secrets maskiert. Vor deiner Bestätigung wird nichts geschrieben oder gesendet.
+**Drei Wege:**
 
-Am Ende gibt der Assistent den `Setup-Code` für das erste Konto aus.
+| Weg | Was passiert |
+| --- | --- |
+| Online, fertig eingerichtet | Du wählst die Orte für Backend, Web-App und Datenbank. Ein Repository von dir bringt alles dorthin und holt Updates: [Eigenes Betriebs-Repository](own-repository.md) |
+| Auf diesem Rechner oder Server, mit Docker | schreibt `quarterdeck.env` hierher; du startest es mit `docker compose up -d` |
+| Nur eine Datei mit den Einstellungen | schreibt `quarterdeck.platform.env` für eine Plattform, die du selbst einrichtest; es wird nichts veröffentlicht |
 
-**Noch einmal ausführen** ist für dieselbe Instanz ungefährlich: `SESSION_SECRET`, `ENCRYPTION_KEY`, Webhook-, Cron- und VAPID-Schlüssel bleiben, wie sie sind, denn gespeicherte Tokens sind damit verschlüsselt. Beim eigenen Server liest der Assistent sie aus `quarterdeck.env` (die vorige Datei bleibt als `quarterdeck.env.bak`), vorhandene Secrets eines Betriebs-Repositorys rührt er nicht an. Bei einer anderen Plattform kann er sie nicht sehen: Behalte dort die Werte, die die Plattform hat.
+**Beim Beantworten:**
 
-Starte die Instanz auf dem eigenen Server danach neu (`docker compose restart quarterdeck`); sie liest die Datei nur beim Start.
+- Enter übernimmt den Vorschlag in Klammern, `<` geht eine Frage zurück. Deine Antworten bleiben als Vorschlag erhalten, auch Tokens und Passwörter.
+- Alles wird sofort ausprobiert: Rechte des GitHub-Accounts, Vercel-Token und Projektname, Zugang und Ordner des Webspace, SSH und Docker auf einem Server, die Verbindung zur Datenbank.
+- Die Zusammenfassung am Ende zeigt alle Teile. Enter legt los, eine Nummer öffnet diesen Teil noch einmal. Vorher wird nichts angelegt oder geändert.
+- Geht danach etwas schief, bleiben alle Antworten erhalten: eine ändern oder es noch einmal versuchen.
+
+Beim Online-Weg wartet der Assistent dann auf die Veröffentlichung und zeigt, was noch zu tun ist, zum Beispiel den DNS-Eintrag. Der Setup-Code für deinen Account und der Schlüssel zum Entschlüsseln stehen in einer Datei bei dir (`<Repository>-keys.txt`), damit sie nicht in einem Screenshot landen. Übernimm beide in deinen Passwort-Manager und lösche die Datei.
+
+**Noch einmal ausführen** ist ungefährlich. Auf diesem Rechner bleiben die Schlüssel der Instanz, wie sie sind, und die vorige Datei bleibt als `quarterdeck.env.bak`; starte die Instanz danach neu. Bei einem vorhandenen Repository fragt der Assistent, ob du seine Einstellungen ändern willst, dann bleiben die Schlüssel, oder neu anfangen möchtest.
 
 ### Ohne Fragen
 
@@ -56,7 +57,7 @@ Ein API-Schlüssel für Neon wird nur während des Laufs genutzt und nicht gespe
 
 ## Plattform oder Datenbank-Anbieter ergänzen
 
-`BackendTarget` oder `DatabaseOption` (`apps/cli/src/setup/types.ts`) in einer Datei umsetzen und in `apps/cli/src/setup/registry.ts` eintragen. Die Anwendung selbst ändert sich nicht. Vorlagen, die eine Plattform braucht (wie `deploy/vercel`), liegen unter `deploy/`. Die Orte für ein Betriebs-Repository sind eine eigene Liste, siehe [Einen Ort ergänzen](own-repository.md#einen-ort-ergänzen).
+Ein Datenbank-Anbieter ist eine `DatabaseOption` (`apps/cli/src/setup/types.ts`) in einer Datei, eingetragen in `apps/cli/src/setup/registry.ts`. Orte für Backend und Web-App: [Einen Ort ergänzen](own-repository.md#einen-ort-ergänzen).
 
 ## Auf Serverless-Plattformen
 

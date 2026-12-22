@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { Kysely, PostgresDialect, SqliteDialect } from "kysely";
+import { explainDatabaseError } from "./tls";
+import { Kysely, PostgresDialect, sql, SqliteDialect } from "kysely";
 import type { Database } from "./schema";
 
 export type DialectName = "postgres" | "sqlite";
@@ -45,6 +46,22 @@ export function createDb(url: string, options: { serverless?: boolean; onConnect
 }
 
 /** sqlite:///data/q.db -> /data/q.db, sqlite://./q.db -> ./q.db, sqlite::memory: -> :memory: */
+/** Connects once and asks something harmless. Returns what is wrong, or null. */
+export async function tryConnection(url: string, timeoutMs = 15_000): Promise<string | null> {
+  const db = createDb(url);
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const slow = new Promise<never>((_r, reject) => (timer = setTimeout(() => reject(new Error(`no answer within ${timeoutMs / 1000} seconds`)), timeoutMs)));
+    await Promise.race([sql`select 1`.execute(db.kysely), slow]);
+    return null;
+  } catch (err) {
+    return explainDatabaseError(err instanceof Error ? err.message || String((err as NodeJS.ErrnoException).code ?? err) : String(err));
+  } finally {
+    clearTimeout(timer);
+    void db.close().catch(() => {});
+  }
+}
+
 export function sqlitePath(url: string): string {
   const rest = url.replace(/^sqlite:/, "");
   if (rest === ":memory:" || rest === "//:memory:") return ":memory:";

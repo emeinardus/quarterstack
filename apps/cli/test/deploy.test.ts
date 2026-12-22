@@ -3,27 +3,20 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { blake2b } from "blakejs";
 import { zipSync } from "fflate";
-import nacl from "tweetnacl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
-import { VERSION } from "@quarterdeck/config";
 import { BACKENDS } from "../src/deploy/backends";
 import { composeFile } from "../src/deploy/backends/server";
 import { deployCommand, jobsCommand, type DeployDeps } from "../src/deploy/command";
 import { FRONTENDS } from "../src/deploy/frontends";
 import { openWebspace } from "../src/deploy/frontends/webspace";
-import { compareVersions, DeployError, type Files } from "../src/deploy/release";
+import { compareVersions, type Files } from "../src/deploy/release";
 import { repositoryFiles } from "../src/deploy/repository-files";
 import { buildSite } from "../src/deploy/site";
 import { backendEnv, checkEnv, parseSpec, secretName } from "../src/deploy/spec";
 import { updateCommand, withVersion } from "../src/deploy/update";
 import { uploadSite, type Webspace } from "../src/deploy/upload";
-import { DATABASES } from "../src/setup/registry";
-import { repositoryTarget, suggestApiUrl } from "../src/setup/targets/repository";
-import type { Prompt } from "../src/setup/types";
-import { runWizard } from "../src/setup/wizard";
 import { sftpServer } from "./sftp-server";
 
 /** Deployments go to this folder in memory; without it, to a real SFTP connection. */
@@ -219,7 +212,9 @@ function vercelRoutes(over: Record<string, Handler> = {}): Record<string, Handle
   const V = "https://api.vercel.com";
   return {
     [`GET ${V}/v9/projects/quarterdeck`]: () => [404, { error: { message: "no" } }],
-    [`POST ${V}/v11/projects`]: () => ({ id: "p1" }),
+    // Vercel refuses fields it does not know here; the Node version, for one, can only be set afterwards.
+    [`POST ${V}/v11/projects`]: (b) => (Object.keys(b).every((k) => ["name", "framework"].includes(k)) ? { id: "p1" } : [400, { error: { message: "should NOT have additional property" } }]),
+    [`PATCH ${V}/v9/projects/p1`]: (b) => (Object.keys(b).every((k) => ["framework", "nodeVersion", "serverlessFunctionRegion", "rootDirectory", "ssoProtection"].includes(k)) ? {} : [400, {}]),
     [`POST ${V}/v10/projects/p1/env`]: () => ({}),
     [`POST ${V}/v2/files`]: () => ({}),
     [`POST ${V}/v13/deployments`]: () => ({ id: "d1", readyState: "QUEUED" }),
@@ -421,73 +416,6 @@ esac
     expect(readFileSync("args", "utf8")).toContain("api repos/someone/fork/releases/tags/v1.4.0");
     expect(() => run({ FAKE: "other" })).toThrow();
   });
-
-  it("suggests an address for the API next to the web app", () => {
-    expect(suggestApiUrl("https://deck.example.org")).toBe("https://deck-api.example.org");
-    expect(suggestApiUrl("https://example.org")).toBe("https://api.example.org");
-  });
-
-  it("is created by qd setup, with sealed secrets and the file that starts the deployment last", async () => {
-    const box = nacl.box.keyPair();
-    const opened: Record<string, string> = {};
-    const G = "https://api.github.com";
-    const written: string[] = [];
-    let content = "";
-    const routes: Record<string, Handler> = {
-      [`GET ${G}/user`]: () => ({ login: "me" }),
-      [`GET ${G}/repos/me/instance`]: () => [404, {}],
-      [`GET ${G}/repos/emeinardus/quarterdeck`]: (_b, h) => (h.get("authorization") ? { ok: 1 } : [404, {}]),
-      [`GET ${G}/repos/emeinardus/quarterdeck/releases`]: () => Response.json([]),
-      [`POST ${G}/user/repos`]: () => [201, {}],
-      [`GET ${G}/repos/me/instance/actions/secrets/public-key`]: () => ({ key: Buffer.from(box.publicKey).toString("base64"), key_id: "k" }),
-      [`PUT ${G}/repos/me/instance/actions/secrets/`]: (b, _h, url) => {
-        const sealed = Buffer.from(b.encrypted_value, "base64");
-        const epk = sealed.subarray(0, 32);
-        const nonce = blake2b(Buffer.concat([epk, box.publicKey]), undefined, 24);
-        opened[url.pathname.split("/").at(-1)!] = dec(nacl.box.open(sealed.subarray(32), nonce, epk, box.secretKey)!);
-        return new Response(null, { status: 201 });
-      },
-      [`PUT ${G}/repos/me/instance/actions/permissions/workflow`]: () => new Response(null, { status: 204 }),
-      [`PUT ${G}/repos/me/instance/contents/`]: (b, _h, url) => {
-        written.push(url.pathname.split("/contents/")[1]!);
-        content = Buffer.from(b.content, "base64").toString();
-        return {};
-      },
-    };
-    const fake = fakeHttp(routes);
-    const answers: (string | boolean)[] = [
-      "repository", "ghtoken", "instance", "", "readtoken",
-      "vercel", "vt", "", "", "fra1",
-      "sftp", "host.example.org", "", true, "me", "wrong", "host.example.org", "", true, "me", "pw", "", // wrong password once
-      "postgres", SECRETS.DATABASE_URL,
-      "http://deck.example.org", "https://deck.example.org", "",
-      true, false, true, false, "cid", "csecret", false, false, "log", true,
-    ];
-    const lines: string[] = [];
-    const next = (q: string) => {
-      if (!answers.length) throw new Error(`unexpected question: ${q}`);
-      return answers.shift()!;
-    };
-    const prompt: Prompt = { out: (l) => void lines.push(l), ask: async (q, d) => (next(q) as string) || d || "", secret: async (q) => next(q) as string, choose: async (q) => next(q) as never, confirm: async (q) => { const a = next(q); if (typeof a !== "boolean") throw new Error(`yes/no expected for: ${q}, got ${a}`); return a; } };
-    const wizard = repositoryTarget({
-      knownToken: () => null,
-      ssh: { readHostKey: async () => `SHA256:${"a".repeat(43)}`, run: async () => "", openWebspace: async (_s, secrets) => {
-        if (secrets.FRONTEND_PASSWORD !== "pw") throw new DeployError("does not accept the user name");
-        return memorySpace((_s.path === "." ? { "httpdocs/x": enc("") } : {}) as Files).space;
-      } },
-    });
-    await runWizard({ prompt, fetch: fake.http as never, envFile: "x" }, { targets: [wizard], databases: DATABASES });
-    expect(answers).toEqual([]);
-    expect(written.at(-1)).toBe("quarterdeck.yaml");
-    const spec = parseSpec(content);
-    expect(spec).toMatchObject({ version: "edge", frontend: { type: "sftp", path: "httpdocs", url: "https://deck.example.org" }, backend: { url: "https://deck-api.example.org", region: "fra1" }, settings: { GITHUB_CLIENT_ID: "cid" } });
-    expect(opened).toMatchObject({ FRONTEND_PASSWORD: "pw", VERCEL_TOKEN: "vt", QUARTERDECK_TOKEN: "readtoken", DATABASE_URL: SECRETS.DATABASE_URL, QD_GITHUB_CLIENT_SECRET: "csecret" });
-    expect(checkEnv(backendEnv(spec, opened), new Set())).toEqual([]);
-    const all = lines.join("\n") + fake.calls.map((c) => JSON.stringify(c.body)).join("\n") + content;
-    for (const secret of ["csecret", "readtoken", SECRETS.DATABASE_URL, opened.ENCRYPTION_KEY!]) expect(all).not.toContain(secret);
-    expect(lines.join("\n")).not.toContain("Let a cron service");
-    expect(VERSION).toMatch(/^\d/);
-  });
 });
 
 const BASE = "version: 1.4.0\nsource: someone/quarterdeck\n";
@@ -618,41 +546,5 @@ esac
       expect(parse(composeFile("i", {}, "https://a.org", "own", "127.0.0.1:9000")).services).toEqual({ quarterdeck: { image: "i", restart: "unless-stopped", environment: {}, volumes: ["data:/data"], ports: ["127.0.0.1:9000:8080"] } });
       await s.ssh.close();
     });
-  });
-
-  it("the wizard goes to a server of one's own with SQLite, one address, and a new key", async () => {
-    const G = "https://api.github.com";
-    const written: Record<string, string> = {};
-    const box = nacl.box.keyPair();
-    const saved: string[] = [];
-    const { http } = fakeHttp({
-      [`GET ${G}/user`]: () => ({ login: "me" }),
-      [`GET ${G}/repos/me/instance`]: () => [404, {}],
-      [`GET ${G}/repos/emeinardus/quarterdeck`]: () => ({}),
-      [`GET ${G}/repos/emeinardus/quarterdeck/releases`]: () => Response.json([]),
-      [`POST ${G}/user/repos`]: () => [201, {}],
-      [`GET ${G}/repos/me/instance/actions/secrets/public-key`]: () => ({ key: Buffer.from(box.publicKey).toString("base64"), key_id: "k" }),
-      [`PUT ${G}/repos/me/instance/actions/`]: (_b, _h, url) => (saved.push(url.pathname.split("/").at(-1)!), new Response(null, { status: 204 })),
-      [`PUT ${G}/repos/me/instance/contents/`]: (b, _h, url) => ((written[url.pathname.split("/contents/")[1]!] = Buffer.from(b.content, "base64").toString()), {}),
-    });
-    const answers: (string | boolean)[] = ["repository", "gt", "instance", "", "server", "1.2.3.4", "", true, "me", "key", "", "caddy", "backend", "sqlite", "", "https://deck.example.org", true, false, false, false, "log", false, true];
-    const asked: string[] = [];
-    const next = (q: string) => {
-      asked.push(q);
-      if (!answers.length) throw new Error(`unexpected question: ${q}`);
-      return answers.shift()!;
-    };
-    let options = "";
-    const prompt: Prompt = { out: () => {}, ask: async (q, d) => (next(q) as string) || d || "", secret: async (q) => next(q) as string, choose: async (q, o) => ((options += JSON.stringify(o)), next(q) as never), confirm: async (q) => next(q) as boolean };
-    const wizard = repositoryTarget({ knownToken: () => null, ssh: { readHostKey: async () => `SHA256:${"a".repeat(43)}`, run: async (login) => (login.privateKey ? "2.40.0" : ""), openWebspace: async () => memorySpace().space } });
-    const r = await runWizard({ prompt, fetch: http as never, envFile: "x" }, { targets: [wizard], databases: DATABASES });
-    expect(answers).toEqual([]);
-    expect(options).toContain("No Claude reviews"); // the limits of a place are shown with it
-    expect(r.values.DATABASE_URL).toBe("sqlite:///data/quarterdeck.db");
-    expect(Object.keys(written)).not.toContain(".github/workflows/jobs.yml");
-    const spec = parseSpec(written["quarterdeck.yaml"]!);
-    expect(spec).toMatchObject({ frontend: { type: "backend" }, backend: { type: "server", host: "1.2.3.4", https: "caddy", url: "https://deck.example.org" } });
-    expect(saved).toEqual(expect.arrayContaining(["BACKEND_SSH_KEY", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY"]));
-    expect(saved).not.toContain("CRON_SECRET");
   });
 });

@@ -36,7 +36,10 @@ export async function openSftp(login: SshLogin & { path: string }): Promise<Webs
   };
 
   return {
-    list: async () => (await call<{ filename: string }[]>("Listing the folder", (done) => sftp.readdir(login.path, done))).map((e) => e.filename).filter((n) => n !== "." && n !== ".."),
+    list: async (folder = ".") => {
+      const entries = await call<{ filename: string }[]>("Listing the folder", (done) => sftp.readdir(at(folder), done)).catch((e) => (folder === "." ? Promise.reject(e) : []));
+      return entries.map((e) => e.filename).filter((n) => n !== "." && n !== "..");
+    },
     read: (path) => call<Buffer>(`Reading ${path}`, (done) => sftp.readFile(at(path), done)).catch((e) => (missing(e) ? null : Promise.reject(e))),
     write: async (path, data) => {
       await makeFolders(path);

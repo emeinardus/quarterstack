@@ -19,19 +19,12 @@ Because your repository has no copy of the code, an update never causes merge co
 You need Node.js 22, a GitHub account, and the access data of the places you want to use.
 
 ```bash
-node qd.cjs setup      # choose "A GitHub repository of your own"
+node qd.cjs setup      # choose "Online, set up for me"
 ```
 
-`qd.cjs` is one file from the [releases](getting-started.md#setup-wizard-without-cloning). It asks for:
+The [setup wizard](setup-wizard.md#in-the-terminal-qd-setup) asks for GitHub, backend, web app, database and sign-in, tries everything out at once and shows a summary. After you agree it creates the repository, stores passwords and keys as encrypted repository secrets, deploys, and shows what is left to do, for example a DNS record.
 
-1. **GitHub:** the account of the `gh` program, or a token that is used only now. If Quarterdeck's repository is private, also a token that may read it.
-2. **Backend:** where it runs. What does not work in a place is shown with it. The login is tried out at once.
-3. **Web app:** where it goes, or together with the backend. For web space it shows the folders and tells you when one already has a website.
-4. **Database, addresses, sign-in, mail:** as in the [setup wizard](setup-wizard.md).
-
-Then it creates the repository, stores passwords and keys as encrypted repository secrets and starts the first deployment. Under *Actions* you see its progress and what is left to do, for example a DNS record. After that no further step is needed; *Actions → Deploy → Run workflow* checks everything again.
-
-Create the first account right away with the `Setup-Code` the wizard prints at the end.
+**Rights at GitHub:** creating the repository needs the rights `repo` and `workflow`. The wizard uses the account of the `gh` program and asks GitHub for a missing right, or takes a token that is saved nowhere.
 
 **With two addresses, put both under one domain.** Use names such as `deck.example.org` and `deck-api.example.org`. Browsers otherwise treat them as different websites and block the sign-in.
 
@@ -127,7 +120,7 @@ On a server these run on their own. A function platform sleeps between requests;
 
 ## Changing Quarterdeck itself
 
-Fork the repository and switch on Actions there. Every push to `main` of your fork publishes a build. Set `source: you/quarterdeck` and `version: edge` in `quarterdeck.yaml`. New versions reach your fork with GitHub's *Sync fork*. The licence (AGPL) asks you to offer your changed code to the people who use your instance; the link in the app then points to your fork.
+Fork the repository and switch on Actions there. Every push to `main` of your fork publishes a build. Set `source: you/quarterdeck` and `version: edge` in `quarterdeck.yaml`, or start the wizard with `--source you/quarterdeck`. New versions reach your fork with GitHub's *Sync fork*. The licence (AGPL) asks you to offer your changed code to the people who use your instance; the link in the app then points to your fork.
 
 From a checkout, without publishing anything:
 

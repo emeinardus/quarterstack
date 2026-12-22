@@ -4,8 +4,12 @@ import { copyFileSync, createReadStream, createWriteStream, existsSync, readFile
 import { createInterface } from "node:readline";
 import { CONFIG_KEYS, generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, parseEnvFile, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
 import { AccountService, AesGcmCrypto, firstAccountCode, RESET_MINUTES, systemClock } from "@quarterdeck/core";
-import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError } from "@quarterdeck/db";
-import { terminalPrompt } from "./setup/terminal";
+import { createDb, exportLines, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError, tryConnection } from "@quarterdeck/db";
+import { openWebspace } from "./deploy/frontends/webspace";
+import { readHostKey, runOnce } from "./deploy/ssh";
+import { setLang, systemLang, t, type Lang } from "./setup/i18n";
+import { ghProgram } from "./setup/repository";
+import { terminalIo } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
 import { runWizard } from "./setup/wizard";
 
@@ -178,11 +182,20 @@ export async function dbMigrate(io: Io): Promise<number> {
 }
 
 /** qd setup: the interactive wizard (see setup/wizard.ts). */
-export async function setupInteractive(envFile: string, io: Io): Promise<number> {
-  const prompt = terminalPrompt();
+export async function setupInteractive(envFile: string, io: Io, options: { source?: string; lang?: Lang } = {}): Promise<number> {
+  setLang(options.lang ?? systemLang());
+  const terminal = terminalIo(() => t("Stopped. If you had not agreed yet, nothing was created.", "Abgebrochen. Falls du noch nicht zugestimmt hattest, wurde nichts angelegt."));
   try {
-    const result = await runWizard({ prompt, fetch: globalThis.fetch as unknown as Fetch, envFile });
-    if (result.target.id === "server") return configCheck(io, true, () => loadConfig({ envFile }));
+    const result = await runWizard({
+      io: terminal,
+      fetch: globalThis.fetch as unknown as Fetch,
+      gh: ghProgram,
+      ssh: { readHostKey, run: runOnce, openWebspace: (spec, secrets) => openWebspace(spec as Parameters<typeof openWebspace>[0], secrets) },
+      tryDatabase: tryConnection,
+      envFile,
+      source: options.source,
+    });
+    if (result.way === "here") return configCheck(io, true, () => loadConfig({ envFile }));
     return 0;
   } catch (err) {
     if (err instanceof SetupAbort) {
@@ -191,7 +204,7 @@ export async function setupInteractive(envFile: string, io: Io): Promise<number>
     }
     throw err;
   } finally {
-    prompt.close();
+    terminal.close();
   }
 }
 

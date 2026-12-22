@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { z } from "zod";
-import type { Prompt } from "../setup/types";
+import type { Interview } from "../setup/interview";
+import type { Fetch } from "../setup/types";
+import type { Webspace } from "./upload";
 import { DeployError, type Files, type Http, type ReleaseInfo } from "./release";
 
 /**
@@ -11,27 +13,30 @@ import { DeployError, type Files, type Http, type ReleaseInfo } from "./release"
 interface Place<S extends z.ZodRawShape> {
   /** The value of `type` in quarterdeck.yaml. */
   type: string;
-  /** One line for the wizard's list. */
-  label: string;
-  /** What does not work there. Shown before anybody chooses it. */
-  limits?: string;
+  /** What the wizard calls it, in words people know. */
+  label(): string;
+  /** What to know before choosing it: what it needs and what does not work there. */
+  hint(): string;
   /** Its own fields in quarterdeck.yaml; `type` and `url` are always there. */
   fields: S;
-  /** Asks for the fields and the secrets it needs. Without it, the wizard does not offer the place. */
-  ask?(ctx: AskContext): Promise<Answers<S>>;
+  /** Asks for the fields and the secrets it needs, and tries them out. Without it, the wizard does not offer the place. */
+  ask?(ctx: AskContext): Promise<Answers>;
 }
 
 export interface AskContext {
-  prompt: Prompt;
-  /** Reads the key of an SSH server and checks a login. Replaced in tests. */
+  iv: Interview;
+  fetch: Fetch;
+  /** Replaced in tests. */
   ssh: SshTools;
+  /** The address of the web app, for the places it goes to. */
+  url: string;
 }
 
 export interface SshTools {
   readHostKey(host: string, port: number): Promise<string>;
   /** Runs a command and returns its output; throws a DeployError when it fails. */
   run(login: SshLogin, command: string): Promise<string>;
-  openWebspace(spec: Record<string, unknown>, secrets: Record<string, string>): Promise<{ list(): Promise<string[]>; close(): Promise<void> }>;
+  openWebspace(spec: Record<string, unknown>, secrets: Record<string, string>): Promise<Pick<Webspace, "list" | "close">>;
 }
 
 export interface SshLogin {
@@ -43,12 +48,16 @@ export interface SshLogin {
   privateKey?: string;
 }
 
-export interface Answers<S extends z.ZodRawShape = z.ZodRawShape> {
-  fields: Partial<z.input<z.ZodObject<S>>>;
+export interface Answers {
+  /** Another type of the same list, when the answers led there. */
+  type?: string;
+  fields: Record<string, unknown>;
   /** Repository secrets by name. */
   secrets: Record<string, string>;
   /** Files the repository needs in addition, for example a script to fill in. */
   files?: Record<string, string>;
+  /** For the summary, without secrets. */
+  summary: string;
 }
 
 interface RunContext<S extends z.ZodRawShape> {
