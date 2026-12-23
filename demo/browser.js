@@ -296,7 +296,7 @@
   }, true);
   document.addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
-    style.textContent = ".demo-bar{display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;padding:7px 14px;font:14px/1.4 Outfit,system-ui,sans-serif;background:#9fc7b8;color:#10201a}.demo-bar button{all:unset;cursor:pointer;text-decoration:underline}.demo-bar button:focus-visible{outline:2px solid #10201a;outline-offset:2px}";
+    style.textContent = ".demo-bar{display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;padding:7px 14px;font:14px/1.4 Outfit,system-ui,sans-serif;background:#9fc7b8;color:#10201a}.demo-bar button{all:unset;cursor:pointer;text-decoration:underline}.demo-bar a{color:inherit}.demo-bar button:focus-visible{outline:2px solid #10201a;outline-offset:2px}";
     bar = document.createElement("div");
     bar.className = "demo-bar";
     bar.setAttribute("role", "status");
@@ -309,7 +309,11 @@
       sessionStorage.removeItem(KEY);
       location.href = "/";
     });
-    bar.append(text, again);
+    // The website the demo belongs to; it names who is responsible.
+    const imprint = document.createElement("a");
+    imprint.href = t("https://quarterstack.de/imprint/", "https://quarterstack.de/de/impressum/");
+    imprint.textContent = t("Imprint", "Impressum");
+    bar.append(text, again, imprint);
     document.body.prepend(style, bar);
   });
 })();
