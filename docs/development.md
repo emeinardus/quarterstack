@@ -35,6 +35,6 @@ pnpm docs:generate    # regenerate contract/configuration.{en,de}.md
 ## Publishing a version
 
 1. Set the version in `packages/config/src/version.ts` and give `CHANGELOG.md` a section `## [x.y.z]`.
-2. Push the tag `vx.y.z`. The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip`, `quarterstack-demo.zip` and `SHA256SUMS`.
+2. Push the tag `vx.y.z`, or publish a release with this new tag on GitHub (*Releases → Draft a new release*, marked as a pre-release; the workflow adds files and notes and makes it the latest one). The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip`, `quarterstack-demo.zip` and `SHA256SUMS`.
 
 Instances with a [deployment repository](https://docs.quarterstack.de/own-repository.html) get a pull request within a day. A tag with a suffix such as `v1.5.0-rc.1` becomes a pre-release that is proposed to nobody. Every push to `main` replaces the files of the `edge` pre-release. `pnpm bundle:release` builds the same files in `dist/release`.

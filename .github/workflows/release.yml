@@ -72,7 +72,15 @@ jobs:
         env:
           QS_RELEASE_VERSION: ${{ github.ref_name }}
       - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
-      - run: gh release create "$GITHUB_REF_NAME" dist/release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $PRERELEASE
-        env:
+      # The release may be there already: publishing one on GitHub with a new tag creates the tag, too.
+      - env:
           GH_TOKEN: ${{ github.token }}
-          PRERELEASE: ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') }}
+        run: |
+          if [ "$PRERELEASE" = true ]; then latest=false; else latest=true; fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/release/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --latest="$latest"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --latest="$latest"
+          fi
