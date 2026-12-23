@@ -5,5 +5,5 @@
 **How you tried it out**
 
 - [ ] `pnpm build && pnpm test` passes
-- [ ] Documented in [quarterstack-docs](https://github.com/emeinardus/quarterstack-docs), if people notice the change (link the pull request here)
+- [ ] What people have to know about it is described above, for the documentation
 - [ ] I have read and accept the [contributor agreement](https://github.com/emeinardus/quarterstack/blob/main/CLA.md)

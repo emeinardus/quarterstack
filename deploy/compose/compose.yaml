@@ -13,7 +13,7 @@ services:
     ports: ["8080:8080"]
     volumes:
       - qs-data:/data         # quarterstack.env, SQLite database and files live here
-      # Claude reviews (REVIEW_RUNNER=docker), see https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/reviews.md. The socket gives full control over Docker on this machine.
+      # Claude reviews (REVIEW_RUNNER=docker), see https://docs.quarterstack.de/reviews.html. The socket gives full control over Docker on this machine.
       # - /var/run/docker.sock:/var/run/docker.sock
       # - /srv/quarterstack-reviews:/srv/quarterstack-reviews   # same path on both sides, owned by uid 1000
     # environment:

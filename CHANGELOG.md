@@ -9,7 +9,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 ### After the second test
 
 - **New name:** Quarterstack, with the command `qs` and settings that start with `QS_`.
-- **Documentation** has a repository and versions of its own: [quarterstack-docs](https://github.com/emeinardus/quarterstack-docs).
+- **Documentation** is a website of its own: [docs.quarterstack.de](https://docs.quarterstack.de).
 - **Demo:** `pnpm build:demo` builds a demo that runs in the browser alone, with invented data; every release has it as `quarterstack-demo.zip`.
 - **Contributions** need the [contributor agreement](CLA.md). The code stays under the AGPL-3.0.
 - **Notes:** a large editor that shows the note as it looks (headings, lists, checklists, tables, links to notes), saved by itself. Notes stay Markdown.
@@ -84,10 +84,10 @@ Also fixed: access tokens could reach session-only routes through another spelli
 
 ### Known limits
 
-- Several planned features are missing, see [status](https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/status.md).
+- Several planned features are missing, see [status](https://docs.quarterstack.de/status.html).
 - Real push delivery to Google, Mozilla and Apple, a real GitHub OAuth app and real Claude runs were not exercised outside tests with stand-ins; try them on your instance first.
 - Vendor-specific cloud usage plugins are not included; the JSON endpoint and manual accounts are.
-- `zod` 3 is used; an advisory on the 4.x line is noted in [security](https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/security.md).
+- `zod` 3 is used; an advisory on the 4.x line is noted in [security](https://docs.quarterstack.de/security.html).
 
 ---
 
@@ -152,7 +152,7 @@ Ebenfalls behoben: Zugriffstoken erreichten mit anderer Schreibweise des Pfads R
 
 ### Bekannte Grenzen
 
-- Mehrere geplante Funktionen fehlen, siehe [Funktionsstand](https://github.com/emeinardus/quarterstack-docs/blob/main/content/de/status.md).
+- Mehrere geplante Funktionen fehlen, siehe [Funktionsstand](https://docs.quarterstack.de/de/status.html).
 - Echte Push-Zustellung an Google, Mozilla und Apple, eine echte GitHub-OAuth-App und echte Claude-Läufe wurden nur mit Platzhaltern in Tests geprüft; probiere sie zuerst auf deiner Instanz aus.
 - Anbieterspezifische Cloud-Plugins sind nicht dabei; das JSON-Endpunkt-Plugin und manuelle Konten schon.
-- Es wird `zod` 3 genutzt; eine Meldung zur 4.x-Linie steht in der [Sicherheits-Doku](https://github.com/emeinardus/quarterstack-docs/blob/main/content/de/security.md).
+- Es wird `zod` 3 genutzt; eine Meldung zur 4.x-Linie steht in der [Sicherheits-Doku](https://docs.quarterstack.de/de/security.html).

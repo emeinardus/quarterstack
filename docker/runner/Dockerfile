@@ -4,7 +4,7 @@
 # no git, no shell tools beyond the base image, no Quarterstack code and no secrets.
 #
 # Build:  docker build -t quarterstack-runner:1 docker/runner
-# The version is pinned: what the read-only rules of a review allow was checked with it (https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/reviews.md). Another one:
+# The version is pinned: what the read-only rules of a review allow was checked with it (https://docs.quarterstack.de/reviews.html). Another one:
 #   --build-arg CLAUDE_CODE_VERSION=<version>
 FROM node:22-bookworm-slim
 

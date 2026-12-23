@@ -415,7 +415,7 @@ async function askSignIn(iv: Interview, url: string, api: string, { reviews }: {
     values.GITHUB_CLIENT_ID = await iv.ask({
       id: `si.${github}.id`,
       help:
-        (github === "app" ? t("Create the GitHub App here (its permissions: https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/github.md):", "Lege die GitHub-App hier an (ihre Rechte: https://github.com/emeinardus/quarterstack-docs/blob/main/content/de/github.md):") + " https://github.com/settings/apps/new" : t("Create the OAuth app here:", "Lege die OAuth-App hier an:") + " https://github.com/settings/applications/new") +
+        (github === "app" ? t("Create the GitHub App here (its permissions: https://docs.quarterstack.de/github.html):", "Lege die GitHub-App hier an (ihre Rechte: https://docs.quarterstack.de/de/github.html):") + " https://github.com/settings/apps/new" : t("Create the OAuth app here:", "Lege die OAuth-App hier an:") + " https://github.com/settings/applications/new") +
         `\n  Application name:            Quarterstack\n  Homepage URL:                ${url}\n  Callback URL (Redirect URI): ${callback}\n` +
         (github === "oauth" ? t("Leave everything else as it is, \"Expire user access tokens\" too. ", "Alles andere lässt du, wie es ist, auch „Expire user access tokens“. ") : "") +
         t("GitHub then shows a client ID, and \"Generate a new client secret\" shows a secret.", "GitHub zeigt dann eine Client ID, und „Generate a new client secret“ zeigt ein Secret."),
@@ -536,7 +536,7 @@ function applyFile(iv: Interview, plan: Plan, values: Record<string, string>, de
   } else {
     writeFileSync(file, updateEnvFile("# Import these variables into your platform, then delete this file.\n", kept), { mode: 0o600 });
     io.out(t(`✓ Wrote ${file}. It contains passwords: import it into the environment variables of your platform, then delete it.`, `✓ ${file} geschrieben. Sie enthält Passwörter: Übernimm sie in die Umgebungsvariablen deiner Plattform und lösche sie danach.`));
-    next.push(t("Container: ghcr.io, image quarterstack, port 8080. Functions: quarterstack-serverless.zip of a release. More: https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/deployment.md", "Container: ghcr.io, Image quarterstack, Port 8080. Funktionen: quarterstack-serverless.zip eines Release. Mehr: https://github.com/emeinardus/quarterstack-docs/blob/main/content/de/deployment.md"));
+    next.push(t("Container: ghcr.io, image quarterstack, port 8080. Functions: quarterstack-serverless.zip of a release. More: https://docs.quarterstack.de/deployment.html", "Container: ghcr.io, Image quarterstack, Port 8080. Funktionen: quarterstack-serverless.zip eines Release. Mehr: https://docs.quarterstack.de/de/deployment.html"));
     if (kept.SCHEDULER === "off") {
       const api = kept.QS_API_URL ?? `${kept.QS_PUBLIC_URL}/api`;
       next.push(t("Let a cron service call these addresses every minute, with the header Authorization: Bearer <CRON_SECRET from the file>:", "Lass einen Cron-Dienst diese Adressen jede Minute aufrufen, mit dem Header Authorization: Bearer <CRON_SECRET aus der Datei>:"));

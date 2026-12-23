@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# PostgreSQL on a machine of its own, for a Quarterstack that runs elsewhere. See https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/database.md.
+# PostgreSQL on a machine of its own, for a Quarterstack that runs elsewhere. See https://docs.quarterstack.de/database.html.
 #   QS_DB_PASSWORD=<long random> QS_DB_BIND=<private address of this machine> docker compose -f database.yaml up -d
 # The connection is not encrypted: use it over a private network or a VPN, never over an open port on the internet.
 
