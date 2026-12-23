@@ -151,6 +151,8 @@ jobs:
           gh release view edge >/dev/null 2>&1 || gh release create edge --prerelease --target "$GITHUB_SHA" \
             --title "edge (latest main)" --notes "Built from the latest commit on main. Not a stable release."
           gh release upload edge dist/release/* --clobber
+          # The source code GitHub shows with the files is then the one they were built from.
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/edge" -f sha="$GITHUB_SHA" -F force=true >/dev/null || echo "::warning::The tag edge could not be moved."
 
   # What people do with a build: deploy it with qd, here over SSH to this machine with Docker, from the published files.
   try-deployment:

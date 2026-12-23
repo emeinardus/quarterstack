@@ -4,12 +4,23 @@ A self-hosted developer dashboard: projects and tasks, GitHub pull requests, rev
 
 Nothing is tailored to one person or vendor: you choose where the backend runs, which database it uses, where logs go and which cloud accounts are tracked. Documentation: [Deutsch](docs/de/README.md) · [English](docs/en/README.md).
 
-> Status: early development, not ready for general use. The core works, but parts of the plan are still missing. See [what works and what is missing](docs/en/status.md). Real push delivery, a real GitHub OAuth app and real Claude runs have only been exercised with stand-ins.
+> Status: early development, not ready for general use. The core works, but parts of the plan are still missing. See [what works and what is missing](docs/en/status.md). Real push delivery and real Claude runs have only been exercised with stand-ins.
 
-## Quick start
+## Set it up
+
+The setup wizard asks one question at a time and puts Quarterdeck where you want it: on a server of your own, on Vercel with your web space, or on this computer with Docker. You need Node.js 22. Download `qd.cjs` from the [releases](https://github.com/emeinardus/quarterdeck/releases), then:
 
 ```bash
-cd deploy/compose
+node qd.cjs setup
+```
+
+More: [Setup wizard](docs/en/setup-wizard.md) · [Your own deployment repository](docs/en/own-repository.md), which also brings updates as pull requests.
+
+### With Docker and the source code
+
+```bash
+git clone https://github.com/emeinardus/quarterdeck
+cd quarterdeck/deploy/compose
 docker compose up -d
 docker compose logs quarterdeck | grep "Setup-Code"
 ```
@@ -52,4 +63,4 @@ pnpm dev:web        # web app on :5173 with API proxy
 
 [GNU Affero General Public License v3.0 only](LICENSE). If you run a modified version for others over a network, you must offer them its source code.
 
-Contributions are accepted under the Developer Certificate of Origin (`git commit -s`).
+Contributions are welcome as pull requests: [Contributing](CONTRIBUTING.md).
