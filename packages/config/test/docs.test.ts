@@ -12,8 +12,8 @@ describe("configuration documentation", () => {
     expect(stale).toEqual([]);
   });
 
-  it.each(["de", "en"] as const)("docs/%s/configuration.md is up to date (run pnpm docs:generate)", (lang) => {
-    const file = readFileSync(new URL(`../../../docs/${lang}/configuration.md`, import.meta.url), "utf8");
+  it.each(["de", "en"] as const)("the generated configuration page (%s) is up to date (run pnpm docs:generate)", (lang) => {
+    const file = readFileSync(new URL(`../../../contract/configuration.${lang}.md`, import.meta.url), "utf8");
     expect(file).toBe(renderConfigDocs(lang, keys) + "\n");
   });
 });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Documentation of every configuration key in German and English.
-// docs/{de,en}/configuration.md are generated from this file (pnpm docs:generate); a test fails when a key is missing.
+// contract/configuration.{en,de}.md are generated from this file (pnpm docs:generate); a test fails when a key is missing.
 
 export type ConfigGroup = "required" | "signin" | "github" | "drivers" | "reviews" | "operations" | "process";
 export type KeyStatus = "active" | "planned";

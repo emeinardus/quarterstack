@@ -20,7 +20,7 @@ ENV NODE_ENV=production \
     QS_ENV_FILE=/data/quarterstack.env \
     QS_SUPERVISED=1 \
     QS_WEB_DIR=/app/web
-# For Claude reviews: git fetches the code, the docker command starts the review containers (it needs access to a daemon, see docs/en/reviews.md).
+# For Claude reviews: git fetches the code, the docker command starts the review containers (it needs access to a daemon, see https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/reviews.md).
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
 # The version this image was built from; empty for a build of one's own.
