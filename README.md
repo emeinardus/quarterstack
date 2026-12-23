@@ -2,7 +2,9 @@
 
 A self-hosted developer dashboard: projects and tasks, GitHub pull requests, reviews and releases from all your organisations, a second brain, a skills manager in Claude's skill format, optional Claude Code reviews with your own subscription, and cloud usage tracking for the providers you use. Mobile first, runs in any browser, installable as a PWA.
 
-Nothing is tailored to one person or vendor: you choose where the backend runs, which database it uses, where logs go and which cloud accounts are tracked. Documentation: [Deutsch](https://github.com/emeinardus/quarterstack-docs/tree/main/content/de) · [English](https://github.com/emeinardus/quarterstack-docs/tree/main/content/en).
+![The start page: pull requests waiting for a review, due tasks and the latest changes](docs/images/today.webp)
+
+Nothing is tailored to one person or vendor: you choose where the backend runs, which database it uses, where logs go and which cloud accounts are tracked. Documentation: [Deutsch](https://github.com/emeinardus/quarterstack-docs/tree/main/content/de) · [English](https://github.com/emeinardus/quarterstack-docs/tree/main/content/en). The landing page and the demo are in [quarterstack-website](https://github.com/emeinardus/quarterstack-website).
 
 > Status: early development, not ready for general use. The core works, but parts of the plan are still missing. See [what works and what is missing](https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/status.md). Real push delivery and real Claude runs have only been exercised with stand-ins.
 
