@@ -20,6 +20,7 @@ pnpm docs:generate    # contract/configuration.{en,de}.md neu erzeugen
 | `apps/cli` | `qs`; Assistent-Plugins in `src/setup` |
 | `apps/web` | React-Web-App (PWA, mobile first) |
 | `deploy` | Dockerfiles, Compose, optionale Plattform-Vorlagen (`deploy/vercel`) |
+| `demo` | die Demo der Website: erfundene Daten und was im Browser statt eines Backends antwortet; `pnpm build:demo` baut sie nach `dist/demo` |
 | `docs/adr` | Architekturentscheidungen |
 | `contract` | worauf sich andere verlassen: die API als OpenAPI, die Liste aller Konfigurationsschlüssel |
 
@@ -34,6 +35,6 @@ pnpm docs:generate    # contract/configuration.{en,de}.md neu erzeugen
 ## Eine Version veröffentlichen
 
 1. Die Version in `packages/config/src/version.ts` setzen und in `CHANGELOG.md` einen Abschnitt `## [x.y.z]` anlegen.
-2. Den Tag `vx.y.z` pushen. Der Workflow *release* lehnt einen Tag ab, der nicht dazu passt, und veröffentlicht die Container-Images sowie ein GitHub-Release mit `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip` und `SHA256SUMS`.
+2. Den Tag `vx.y.z` pushen. Der Workflow *release* lehnt einen Tag ab, der nicht dazu passt, und veröffentlicht die Container-Images sowie ein GitHub-Release mit `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip`, `quarterstack-demo.zip` und `SHA256SUMS`.
 
 Instanzen mit einem [Betriebs-Repository](https://github.com/emeinardus/quarterstack-docs/blob/main/content/de/own-repository.md) bekommen innerhalb eines Tages einen Pull Request. Ein Tag mit Zusatz wie `v1.5.0-rc.1` wird eine Vorabversion, die niemandem vorgeschlagen wird. Jeder Push auf `main` ersetzt die Dateien der Vorabversion `edge`. `pnpm bundle:release` baut dieselben Dateien in `dist/release`.

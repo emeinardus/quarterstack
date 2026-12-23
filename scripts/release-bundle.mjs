@@ -48,6 +48,10 @@ write("qs.cjs", await bundle("apps/cli/dist/main.js", ["cpu-features", "*.node"]
 // The web app. Its address of the API is written into config.json when it is deployed.
 write("quarterstack-web.zip", zip(tree(join(root, "apps/web/dist"))));
 
+// The demo for the website: the same app with recorded answers, for any web space.
+await import("./build-demo.mjs");
+write("quarterstack-demo.zip", zip(tree(join(root, "dist/demo"))));
+
 // The backend for platforms that run Node functions. Only the password hashing is native and comes from npm.
 const api = JSON.parse(readFileSync(join(root, "apps/api/package.json"), "utf8"));
 const argon2 = require(require.resolve("@node-rs/argon2/package.json", { paths: [join(root, "apps/api")] })).version;

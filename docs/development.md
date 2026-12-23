@@ -20,6 +20,7 @@ pnpm docs:generate    # regenerate contract/configuration.{en,de}.md
 | `apps/cli` | `qs`; wizard plugins in `src/setup` |
 | `apps/web` | React web app (PWA, mobile first) |
 | `deploy` | Dockerfiles, Compose, optional platform templates (`deploy/vercel`) |
+| `demo` | the demo of the website: invented data and what answers in the browser instead of a backend; `pnpm build:demo` builds it into `dist/demo` |
 | `docs/adr` | architecture decisions |
 | `contract` | what others rely on: the API as OpenAPI, the list of all configuration keys |
 
@@ -34,6 +35,6 @@ pnpm docs:generate    # regenerate contract/configuration.{en,de}.md
 ## Publishing a version
 
 1. Set the version in `packages/config/src/version.ts` and give `CHANGELOG.md` a section `## [x.y.z]`.
-2. Push the tag `vx.y.z`. The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip` and `SHA256SUMS`.
+2. Push the tag `vx.y.z`. The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip`, `quarterstack-demo.zip` and `SHA256SUMS`.
 
 Instances with a [deployment repository](https://github.com/emeinardus/quarterstack-docs/blob/main/content/en/own-repository.md) get a pull request within a day. A tag with a suffix such as `v1.5.0-rc.1` becomes a pre-release that is proposed to nobody. Every push to `main` replaces the files of the `edge` pre-release. `pnpm bundle:release` builds the same files in `dist/release`.

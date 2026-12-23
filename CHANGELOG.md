@@ -10,6 +10,7 @@ First version. Everything is configurable; nothing is tailored to one person or 
 
 - **New name:** Quarterstack, with the command `qs` and settings that start with `QS_`.
 - **Documentation** has a repository and versions of its own: [quarterstack-docs](https://github.com/emeinardus/quarterstack-docs).
+- **Demo:** `pnpm build:demo` builds a demo that runs in the browser alone, with invented data; every release has it as `quarterstack-demo.zip`.
 - **Contributions** need the [contributor agreement](CLA.md). The code stays under the AGPL-3.0.
 - **Notes:** a large editor that shows the note as it looks (headings, lists, checklists, tables, links to notes), saved by itself. Notes stay Markdown.
 - **Standup:** one saved card per day, with your commits, *No entry* for empty days, and older days to look up.
