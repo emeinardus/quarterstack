@@ -17,6 +17,7 @@
     "@quarterdeck/core": "workspace:*",
     "@quarterdeck/db": "workspace:*",
     "express": "^5.2.1",
+    "fflate": "^0.8.4",
     "kysely": "~0.28.21",
     "nodemailer": "^10.6.10",
     "openid-client": "^6.9.1",
@@ -31,7 +32,6 @@
     "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "@types/web-push": "^3.6.4",
-    "fflate": "^0.8.4",
     "supertest": "^7.3.2"
   },
   "files": [

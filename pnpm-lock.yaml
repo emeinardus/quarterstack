@@ -50,6 +50,9 @@ importers:
       express:
         specifier: ^5.2.1
         version: 5.2.1
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       kysely:
         specifier: ~0.28.21
         version: 0.28.21
@@ -87,9 +90,6 @@ importers:
       '@types/web-push':
         specifier: ^3.6.4
         version: 3.6.4
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
       supertest:
         specifier: ^7.3.2
         version: 7.3.2
