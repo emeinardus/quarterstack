@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "cd ../.. && pnpm install --frozen-lockfile --filter @quarterdeck/api...",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile --filter @quarterstack/api...",
   "buildCommand": "cd ../.. && pnpm exec tsc -b apps/api",
   "outputDirectory": "public",
   "functions": {

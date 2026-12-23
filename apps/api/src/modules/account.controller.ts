@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Query, Req, Res } from "@nestjs/common";
-import { isTimeZone, localMoment, renderNotificationMail, RESET_MINUTES, type AccountService, type Mailer } from "@quarterdeck/core";
-import type { PersonExport } from "@quarterdeck/db";
-import type { UserId } from "@quarterdeck/core";
+import { isTimeZone, localMoment, renderNotificationMail, RESET_MINUTES, type AccountService, type Mailer } from "@quarterstack/core";
+import type { PersonExport } from "@quarterstack/db";
+import type { UserId } from "@quarterstack/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { currentUser, Public, SessionOnly, type AuthedRequest } from "../http/auth.guard";
@@ -17,7 +17,7 @@ import { ACCOUNT, ACCOUNT_MAIL, BACKGROUND, COOKIE_POLICY, LOGGER, LOGIN_LIMITER
 
 export interface AccountMail {
   mailer: Mailer;
-  /** False with MAIL_DRIVER=log: then only an operator can create reset links (qd user reset-link). */
+  /** False with MAIL_DRIVER=log: then only an operator can create reset links (qs user reset-link). */
   sends: boolean;
   language: "en" | "de";
   webUrl: string;
@@ -81,7 +81,7 @@ export class AccountController {
   @HttpCode(204)
   async confirmIdentity(@Req() req: AuthedRequest, @Body() body: unknown) {
     const { password } = parse(Confirm, body);
-    await this.withPassword(req, () => this.accounts.confirm(currentUser(req).id, req.qd!.session!.id, password));
+    await this.withPassword(req, () => this.accounts.confirm(currentUser(req).id, req.qs!.session!.id, password));
   }
 
   /** Everything that belongs to the signed-in person as one zip, without secrets. */
@@ -91,7 +91,7 @@ export class AccountController {
     const user = currentUser(req);
     const at = new Date();
     const zip = personZip(await this.exportPerson(user.id), { version: VERSION, at, language: language === "de" ? "de" : "en" });
-    res.status(200).set({ "content-type": "application/zip", "content-disposition": `attachment; filename="quarterdeck-${localMoment(at, isTimeZone(user.timezone) ? user.timezone : "UTC").date}.zip"`, "x-content-type-options": "nosniff", "cache-control": "no-store" }).send(Buffer.from(zip));
+    res.status(200).set({ "content-type": "application/zip", "content-disposition": `attachment; filename="quarterstack-${localMoment(at, isTimeZone(user.timezone) ? user.timezone : "UTC").date}.zip"`, "x-content-type-options": "nosniff", "cache-control": "no-store" }).send(Buffer.from(zip));
   }
 
   @SessionOnly()
@@ -99,7 +99,7 @@ export class AccountController {
   @HttpCode(204)
   async password(@Req() req: AuthedRequest, @Body() body: unknown) {
     const input = parse(Password, body);
-    await this.withPassword(req, () => this.accounts.changePassword(currentUser(req).id, input.currentPassword, input.password, req.qd?.session?.id));
+    await this.withPassword(req, () => this.accounts.changePassword(currentUser(req).id, input.currentPassword, input.password, req.qs?.session?.id));
   }
 
   @SessionOnly()

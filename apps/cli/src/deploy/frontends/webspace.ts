@@ -89,7 +89,7 @@ async function findFolders(space: Pick<Webspace, "list">, host: string): Promise
 }
 
 const isEmpty = (f: Folder) => f.content.every((n) => /^(\.|cgi-bin$|favicon\.ico$|robots\.txt$)/.test(n)) && !f.content.includes(".htaccess");
-const isOurs = (f: Folder) => f.content.includes(".quarterdeck.json");
+const isOurs = (f: Folder) => f.content.includes(".quarterstack.json");
 
 async function askWebspace({ iv, ssh, url }: AskContext): Promise<Answers> {
   const web = new URL(url).hostname;
@@ -108,7 +108,7 @@ async function askWebspace({ iv, ssh, url }: AskContext): Promise<Answers> {
           return findFolders(space, web).finally(() => space.close());
         });
         const match = folders.find((f) => f.path.split("/")[0] === web);
-        const state = (f: Folder) => (isOurs(f) ? t("Quarterdeck is in it", "Quarterdeck liegt darin") : isEmpty(f) ? t("empty", "leer") : t("has files in it", "enthält schon Dateien"));
+        const state = (f: Folder) => (isOurs(f) ? t("Quarterstack is in it", "Quarterstack liegt darin") : isEmpty(f) ? t("empty", "leer") : t("has files in it", "enthält schon Dateien"));
         const chosen = await iv.choose({
           id: "web.folder",
           help: match

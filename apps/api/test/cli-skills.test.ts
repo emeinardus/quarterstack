@@ -23,7 +23,7 @@ async function setup() {
   await me.register("cli@example.org");
   await me.post("/api/v1/skills/storage/repository", { connectionId: await connectAccount(a, me), name: "skills" }).expect(201);
   const { token } = (await me.post("/api/v1/tokens", { name: "cli", scope: "skills" })).body;
-  const dir = mkdtempSync(join(tmpdir(), "qd-cli-"));
+  const dir = mkdtempSync(join(tmpdir(), "qs-cli-"));
   const lines: string[] = [];
   const errs: string[] = [];
   const io = { out: (l: string) => lines.push(l), err: (l: string) => errs.push(l) };
@@ -31,7 +31,7 @@ async function setup() {
   return { url: url.replace("[::1]", "127.0.0.1"), token, dir, io, lines, errs, deps, me };
 }
 
-describe("qd login and qd skills", () => {
+describe("qs login and qs skills", () => {
   it("signs in, pushes a folder, lists, pulls it back and signs out", async () => {
     const s = await setup();
     expect(await login(s.io, ["--url", s.url, "--token", s.token], s.deps)).toBe(0);
@@ -89,16 +89,16 @@ describe("qd login and qd skills", () => {
 
   it("rejects a bad token and bad addresses without saving anything", async () => {
     const s = await setup();
-    expect(await login(s.io, ["--url", s.url, "--token", "qd_pat_wrong"], s.deps)).toBe(1);
+    expect(await login(s.io, ["--url", s.url, "--token", "qs_pat_wrong"], s.deps)).toBe(1);
     expect(s.errs.join("\n")).toContain("Sign-in failed: 401");
     expect(await login(s.io, ["--url", "ftp://x", "--token", "t"], s.deps)).toBe(1);
     expect(await login(s.io, [], s.deps)).toBe(1);
     expect(existsSync(s.deps.credentialsFile)).toBe(false);
   });
 
-  it("uses QD_URL and QD_TOKEN before any saved login", async () => {
+  it("uses QS_URL and QS_TOKEN before any saved login", async () => {
     const s = await setup();
-    const deps = { ...s.deps, env: { QD_URL: `${s.url}/`, QD_TOKEN: s.token } };
+    const deps = { ...s.deps, env: { QS_URL: `${s.url}/`, QS_TOKEN: s.token } };
     expect(await skillsCommand(s.io, ["list"], deps)).toBe(0);
     expect(s.lines).toEqual(["No skills yet."]);
   });
@@ -126,7 +126,7 @@ describe("qd login and qd skills", () => {
         const body = url.endsWith("/skills") ? { items: [{ id: "1", name: "evil", description: "d", version: 1, fileCount: 1, totalSize: 1, updatedAt: "" }] } : { name: "evil", version: 1, files: [{ path: "../escape.txt", size: 1, encoding: "utf8", content: "x" }] };
         return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
       }) as never,
-      env: { QD_URL: "http://example.invalid", QD_TOKEN: "t" },
+      env: { QS_URL: "http://example.invalid", QS_TOKEN: "t" },
       credentialsFile: s.deps.credentialsFile,
     };
     const out = join(s.dir, "dest");

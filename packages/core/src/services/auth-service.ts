@@ -39,7 +39,7 @@ const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
  * it. Derived from the session secret: every server process knows the same one and nothing has to be stored.
  */
 export function firstAccountCode(sessionSecret: string): string {
-  const bytes = createHmac("sha256", sessionSecret).update("quarterdeck:first-account").digest();
+  const bytes = createHmac("sha256", sessionSecret).update("quarterstack:first-account").digest();
   const letters = [...bytes.subarray(0, 12)].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join("");
   return `${letters.slice(0, 4)}-${letters.slice(4, 8)}-${letters.slice(8)}`;
 }
@@ -218,7 +218,7 @@ export class AuthService {
   }
 }
 
-const WRONG_CODE = "the first account needs the setup code; it is in the server's log (or run `qd user first-code`)";
+const WRONG_CODE = "the first account needs the setup code; it is in the server's log (or run `qs user first-code`)";
 
 // Verifying against a fixed hash keeps the response time similar for unknown e-mails.
 const DUMMY_HASH = "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFy";

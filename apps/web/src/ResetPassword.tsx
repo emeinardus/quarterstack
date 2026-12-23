@@ -32,7 +32,7 @@ export function ResetPassword({ apiUrl }: { apiUrl: string }) {
 
   return (
     <div className="wizard">
-      <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
+      <div className="brand"><span className="logo">q/</span>Quarterstack</div>
       <h1>{t("Set a new password", "Neues Passwort setzen")}</h1>
       {done ? (
         <p>{t("Your password was changed and all devices were signed out.", "Dein Passwort wurde geändert und alle Geräte wurden abgemeldet.")}</p>

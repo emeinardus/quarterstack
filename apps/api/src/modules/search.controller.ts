@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Controller, Get, Inject, Query, Req } from "@nestjs/common";
-import { SEARCH_KINDS, type SearchKind, type SearchService } from "@quarterdeck/core";
+import { SEARCH_KINDS, type SearchKind, type SearchService } from "@quarterstack/core";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { SEARCH } from "../tokens";
 

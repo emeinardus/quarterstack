@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, Req, Res } from "@nestjs/common";
-import { DomainError, type ReleaseService, type TrackedRepoId } from "@quarterdeck/core";
+import { DomainError, type ReleaseService, type TrackedRepoId } from "@quarterstack/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";

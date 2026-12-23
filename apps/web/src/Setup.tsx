@@ -9,7 +9,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 const STEPS = ["Setup-Code", t("Address and database", "Adresse und Datenbank"), "GitHub"];
 const LAST = STEPS.length - 1;
 
-/** The same rule as for QD_PUBLIC_URL on the server. */
+/** The same rule as for QS_PUBLIC_URL on the server. */
 export function isAddress(value: string): boolean {
   try {
     return /^https?:\/\//i.test(value.trim()) && !!new URL(value.trim()).hostname;
@@ -31,7 +31,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
   const [publicUrl, setPublicUrl] = useState(location.origin);
   const [db, setDb] = useState<"sqlite" | "postgres">("sqlite");
   // The server knows where a file can live: /data in the Docker image, elsewhere next to its configuration.
-  const [sqlitePath, setSqlitePath] = useState("/data/quarterdeck.db");
+  const [sqlitePath, setSqlitePath] = useState("/data/quarterstack.db");
   const [restarts, setRestarts] = useState(true);
   const [pgUrl, setPgUrl] = useState("");
   const [dbStatus, setDbStatus] = useState<string | null>(null);
@@ -128,7 +128,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
 
   return (
     <form className="wizard" onSubmit={submit} noValidate>
-      <div className="brand"><span className="logo">q/</span>Quarterdeck<span className="chip" style={{ marginLeft: "auto" }}>{t("Setup", "Einrichtung")}</span></div>
+      <div className="brand"><span className="logo">q/</span>Quarterstack<span className="chip" style={{ marginLeft: "auto" }}>{t("Setup", "Einrichtung")}</span></div>
       <LanguageSwitch />
       <div className="stack" style={{ gap: 8 }}>
         <div className="small muted">{t("Step", "Schritt")} {step + 1} {t("of", "von")} {STEPS.length} · {STEPS[step]}</div>
@@ -141,14 +141,14 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           <p className="muted" style={{ margin: 0 }}>{t("Enter the setup code so that only you can set it up.", "Gib den Setup-Code ein, damit nur du sie einrichten kannst.")}</p>
           <div className="field"><label htmlFor="code">Setup-Code</label><input id="code" className="mono" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" /></div>
           <div className="small muted">{t("It is in the container’s log:", "Steht im Log des Containers:")}</div>
-          <div className="code">docker compose logs quarterdeck | grep "Setup-Code"</div>
+          <div className="code">docker compose logs quarterstack | grep "Setup-Code"</div>
         </section>
       )}
 
       {step === 1 && (
         <section className="stack">
-          <h1>{t("Where does Quarterdeck run?", "Wo läuft Quarterdeck?")}</h1>
-          <div className="field"><label htmlFor="url">{t("Public address", "Öffentliche Adresse")}</label><input id="url" className="mono" value={publicUrl} aria-invalid={!isAddress(publicUrl)} aria-describedby="url-help" onChange={(e) => setPublicUrl(e.target.value)} />{isLocal(publicUrl) && <span className="small muted">{t("Links in e-mails and the GitHub sign-in use this address. If you also want to use Quarterdeck from your phone, enter this computer’s address in the network or your domain.", "Links in E-Mails und die GitHub-Anmeldung nutzen diese Adresse. Willst du Quarterdeck auch am Handy nutzen, trage die Adresse dieses Rechners im Netzwerk oder deine Domain ein.")}</span>}{!isAddress(publicUrl) && <span id="url-help" className="small error" role="alert">{t("An address starts with http:// or https://, for example https://quarterdeck.example.org", "Eine Adresse beginnt mit http:// oder https://, zum Beispiel https://quarterdeck.example.org")}</span>}</div>
+          <h1>{t("Where does Quarterstack run?", "Wo läuft Quarterstack?")}</h1>
+          <div className="field"><label htmlFor="url">{t("Public address", "Öffentliche Adresse")}</label><input id="url" className="mono" value={publicUrl} aria-invalid={!isAddress(publicUrl)} aria-describedby="url-help" onChange={(e) => setPublicUrl(e.target.value)} />{isLocal(publicUrl) && <span className="small muted">{t("Links in e-mails and the GitHub sign-in use this address. If you also want to use Quarterstack from your phone, enter this computer’s address in the network or your domain.", "Links in E-Mails und die GitHub-Anmeldung nutzen diese Adresse. Willst du Quarterstack auch am Handy nutzen, trage die Adresse dieses Rechners im Netzwerk oder deine Domain ein.")}</span>}{!isAddress(publicUrl) && <span id="url-help" className="small error" role="alert">{t("An address starts with http:// or https://, for example https://quarterstack.example.org", "Eine Adresse beginnt mit http:// oder https://, zum Beispiel https://quarterstack.example.org")}</span>}</div>
           <div className="field">
             <label>{t("Database", "Datenbank")}</label>
             <button type="button" className="opt" aria-pressed={db === "sqlite"} onClick={() => setDb("sqlite")}><span><b>SQLite</b> <span className="chip">{t("recommended to start", "empfohlen zum Start")}</span><br /><span className="small muted">{t("One file in the volume. Can be moved to PostgreSQL later by export and import.", "Eine Datei im Volume. Später per Export und Import auf PostgreSQL umziehbar.")}</span></span></button>
@@ -159,7 +159,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
           )}
           {db === "postgres" && (
             <>
-              <div className="field"><label htmlFor="pg">{t("Connection URL", "Verbindungs-URL")}</label><input id="pg" className="mono" type="password" value={pgUrl} onChange={(e) => { setPgUrl(e.target.value); setDbStatus(null); }} placeholder="postgres://user:pass@host:5432/quarterdeck" /><span className="small muted">{t("The PostgreSQL container from compose.yaml:", "Der PostgreSQL-Container aus compose.yaml:")} <code>{"postgres://quarterdeck:<password>@postgres:5432/quarterdeck"}</code></span></div>
+              <div className="field"><label htmlFor="pg">{t("Connection URL", "Verbindungs-URL")}</label><input id="pg" className="mono" type="password" value={pgUrl} onChange={(e) => { setPgUrl(e.target.value); setDbStatus(null); }} placeholder="postgres://user:pass@host:5432/quarterstack" /><span className="small muted">{t("The PostgreSQL container from compose.yaml:", "Der PostgreSQL-Container aus compose.yaml:")} <code>{"postgres://quarterstack:<password>@postgres:5432/quarterstack"}</code></span></div>
               <div className="row"><button type="button" className="btn" disabled={busy || !pgUrl} onClick={testDb}>{t("Test connection", "Verbindung testen")}</button>{dbStatus && <span className="chip ok">{dbStatus}</span>}</div>
               {dbStatus && unencrypted && <p className="warn-text small" role="alert">{t("This connection is not encrypted. Add ?sslmode=require to the link, unless both machines share a private network.", "Diese Verbindung ist nicht verschlüsselt. Hänge ?sslmode=require an den Link an, außer beide Rechner liegen im selben privaten Netz.")}</p>}
             </>
@@ -180,7 +180,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
             <summary className="small muted" style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>{t("Use a GitHub App instead (finer permissions)", "Stattdessen eine GitHub App nutzen (feinere Rechte)")}</summary>
             <div className="stack">
               <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={app} onChange={(e) => setApp(e.target.checked)} /> {t("It is a GitHub App", "Es ist eine GitHub App")}</label>
-              {app && <div className="field"><label htmlFor="slug">{t("Name in the app’s address (optional)", "Name in der Adresse der App (optional)")}</label><input id="slug" className="mono" placeholder="my-quarterdeck" value={appSlug} onChange={(e) => setAppSlug(e.target.value)} /></div>}
+              {app && <div className="field"><label htmlFor="slug">{t("Name in the app’s address (optional)", "Name in der Adresse der App (optional)")}</label><input id="slug" className="mono" placeholder="my-quarterstack" value={appSlug} onChange={(e) => setAppSlug(e.target.value)} /></div>}
             </div>
           </details>
         </section>
@@ -189,7 +189,7 @@ export function Setup({ apiUrl }: { apiUrl: string }) {
       {done && (
         <section className="stack">
           <h1>{t("Saved", "Gespeichert")}</h1>
-          <p className="muted" role="status" style={{ margin: 0 }}>{restarts ? t("Quarterdeck restarts. In a moment you create your account here.", "Quarterdeck startet neu. Gleich legst du hier dein Konto an.") : t("The server has stopped. Start it again the way you did before; this page then reloads by itself.", "Der Server ist beendet. Starte ihn wieder so wie zuvor; diese Seite lädt sich dann von selbst neu.")}</p>
+          <p className="muted" role="status" style={{ margin: 0 }}>{restarts ? t("Quarterstack restarts. In a moment you create your account here.", "Quarterstack startet neu. Gleich legst du hier dein Konto an.") : t("The server has stopped. Start it again the way you did before; this page then reloads by itself.", "Der Server ist beendet. Starte ihn wieder so wie zuvor; diese Seite lädt sich dann von selbst neu.")}</p>
         </section>
       )}
 

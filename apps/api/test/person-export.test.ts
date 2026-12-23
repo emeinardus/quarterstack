@@ -25,7 +25,7 @@ describe("personal export", () => {
     await bob.post("/api/v1/notes", { title: "Secret of Bob" }).expect(201);
 
     const res = await binary(ana.get("/api/v1/me/export?language=de")).expect(200);
-    expect(res.headers["content-disposition"]).toMatch(/attachment; filename="quarterdeck-\d{4}-\d\d-\d\d\.zip"/);
+    expect(res.headers["content-disposition"]).toMatch(/attachment; filename="quarterstack-\d{4}-\d\d-\d\d\.zip"/);
     const files = unzipSync(bytes(res));
     expect(Object.keys(files).sort()).toEqual(["README.txt", "bookmarks.csv", "data.json", "notes/Plan A B (2).md", "notes/Plan A B.md", "tasks.csv"]);
     expect(strFromU8(files["README.txt"]!)).toContain("Deine Daten");
@@ -34,7 +34,7 @@ describe("personal export", () => {
     expect(note).toContain('tags: ["idea"]');
     expect(strFromU8(files["tasks.csv"]!)).toContain(`Website,"'=HYPERLINK(""x"")",open`);
     const raw = strFromU8(files["data.json"]!);
-    expect(JSON.parse(raw)).toMatchObject({ quarterdeck: "personal-export", projects: [{ name: "Website" }] });
+    expect(JSON.parse(raw)).toMatchObject({ quarterstack: "personal-export", projects: [{ name: "Website" }] });
     for (const secret of ["Secret of Bob", "bob@example.org", "password_hash", "token_hash", "ciphertext", "plain:"]) expect(raw).not.toContain(secret);
     await request(app.getHttpServer()).get("/api/v1/me/export").expect(401);
     await app.close();

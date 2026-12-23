@@ -12,7 +12,7 @@ const RANGES: [days: number, label: string][] = [
   [7, t("Last week", "Letzte Woche")],
   [31, t("Last month", "Letzter Monat")],
 ];
-const CHOICE = "qd.standup-days";
+const CHOICE = "qs.standup-days";
 
 /** Every day is a card of its own and stays, so older days can be looked up. */
 export function Standup({ apiUrl }: { apiUrl: string }) {

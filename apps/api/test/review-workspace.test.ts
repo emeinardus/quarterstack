@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ReviewFailure } from "@quarterdeck/core";
+import { ReviewFailure } from "@quarterstack/core";
 import { GitReviewWorkspaces, isLoadedByClaude, sanitizeTree, skillTarget } from "../src/review/workspace";
 
 const made: string[] = [];
@@ -10,7 +10,7 @@ afterEach(async () => {
   for (const d of made.splice(0)) await rm(d, { recursive: true, force: true });
 });
 async function tmp() {
-  const d = await mkdtemp(join(tmpdir(), "qd-test-"));
+  const d = await mkdtemp(join(tmpdir(), "qs-test-"));
   made.push(d);
   return d;
 }
@@ -34,8 +34,8 @@ async function evilTree(root: string) {
   await symlink("/etc/passwd", join(root, "passwd-link"));
   await symlink("..", join(root, "src", "up"));
   await symlink("nowhere", join(root, "dangling"));
-  await mkdir(join(root, ".quarterdeck"));
-  await writeFile(join(root, ".quarterdeck", "pr.diff"), "planted by the repository");
+  await mkdir(join(root, ".quarterstack"));
+  await writeFile(join(root, ".quarterstack", "pr.diff"), "planted by the repository");
 }
 
 describe("sanitizeTree", () => {
@@ -43,7 +43,7 @@ describe("sanitizeTree", () => {
     const root = await tmp();
     await evilTree(root);
     const r = await sanitizeTree(root);
-    for (const gone of [".git", ".claude", ".mcp.json", "CLAUDE.md", "claude.local.md", "packages/deep/.claude", "packages/deep/CLAUDE.md", "passwd-link", "src/up", "dangling", ".quarterdeck"]) expect(await exists(join(root, gone)), gone).toBe(false);
+    for (const gone of [".git", ".claude", ".mcp.json", "CLAUDE.md", "claude.local.md", "packages/deep/.claude", "packages/deep/CLAUDE.md", "passwd-link", "src/up", "dangling", ".quarterstack"]) expect(await exists(join(root, gone)), gone).toBe(false);
     expect(await readFile(join(root, "src", "a.ts"), "utf8")).toBe("const a = 1;\n");
     expect(await readFile(join(root, "packages", "deep", "code.ts"), "utf8")).toContain("export");
     expect(r.files).toBe(2);
@@ -66,15 +66,15 @@ describe("sanitizeTree", () => {
   });
 
   it("knows the names Claude Code loads", () => {
-    for (const n of [".claude", ".claude.json", ".claude-plugin", ".mcp.json", "CLAUDE.md", "CLAUDE.local.md", "claude.md", ".quarterdeck"]) expect(isLoadedByClaude(n), n).toBe(true);
+    for (const n of [".claude", ".claude.json", ".claude-plugin", ".mcp.json", "CLAUDE.md", "CLAUDE.local.md", "claude.md", ".quarterstack"]) expect(isLoadedByClaude(n), n).toBe(true);
     for (const n of ["README.md", "claude-notes.txt", "src", ".github", "mcp.ts"]) expect(isLoadedByClaude(n), n).toBe(false);
   });
 });
 
 describe("skillTarget", () => {
-  it("keeps skill files inside .quarterdeck/skill", () => {
-    expect(skillTarget("/w", "references/a.md")).toBe("/w/.quarterdeck/skill/references/a.md");
-    expect(skillTarget("/w", "/abs.md")).toBe("/w/.quarterdeck/skill/abs.md");
+  it("keeps skill files inside .quarterstack/skill", () => {
+    expect(skillTarget("/w", "references/a.md")).toBe("/w/.quarterstack/skill/references/a.md");
+    expect(skillTarget("/w", "/abs.md")).toBe("/w/.quarterstack/skill/abs.md");
     for (const bad of ["../x", "a/../../x", "..", ""]) expect(skillTarget("/w", bad), bad).toBeNull();
   });
 });
@@ -119,11 +119,11 @@ describe("GitReviewWorkspaces", () => {
     expect(await exists(join(w.dir, ".claude"))).toBe(false);
     expect(await exists(join(w.dir, "CLAUDE.md"))).toBe(false);
     expect(await exists(join(w.dir, "passwd-link"))).toBe(false);
-    expect(await readFile(join(w.dir, ".quarterdeck", "pr.diff"), "utf8")).toBe("diff --git a/x b/x\n");
-    expect(JSON.parse(await readFile(join(w.dir, ".quarterdeck", "pr.json"), "utf8"))).toMatchObject({ number: 7 });
-    expect(await readFile(join(w.dir, ".quarterdeck", "skill", "references", "style.md"), "utf8")).toBe("style");
+    expect(await readFile(join(w.dir, ".quarterstack", "pr.diff"), "utf8")).toBe("diff --git a/x b/x\n");
+    expect(JSON.parse(await readFile(join(w.dir, ".quarterstack", "pr.json"), "utf8"))).toMatchObject({ number: 7 });
+    expect(await readFile(join(w.dir, ".quarterstack", "skill", "references", "style.md"), "utf8")).toBe("style");
     expect(await exists(join(w.dir, "..", "escape.md"))).toBe(false);
-    expect(await exists(join(w.dir, ".quarterdeck", "escape.md"))).toBe(false);
+    expect(await exists(join(w.dir, ".quarterstack", "escape.md"))).toBe(false);
     // the token is nowhere in the workspace
     const files = await readdir(w.dir, { recursive: true });
     for (const f of files) {

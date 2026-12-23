@@ -1,6 +1,6 @@
 # Sprache
 
-Hauptsprache von Quarterdeck ist Englisch: Code, Commit-Nachrichten, Kommandozeile, Fehlermeldungen der API und Dokumentation. Die Dokumentation gibt es zusätzlich auf Deutsch.
+Hauptsprache von Quarterstack ist Englisch: Code, Commit-Nachrichten, Kommandozeile, Fehlermeldungen der API und Dokumentation. Die Dokumentation gibt es zusätzlich auf Deutsch.
 
 ## Weboberfläche
 

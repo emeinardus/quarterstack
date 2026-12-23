@@ -29,7 +29,7 @@ export interface ReviewRule {
   repoPattern: string;
   /** Pattern for the branch the pull request wants to merge into, e.g. `main` or `release/*`. */
   basePattern: string;
-  /** The skill with the review instructions; null uses the default skill that ships with Quarterdeck. */
+  /** The skill with the review instructions; null uses the default skill that ships with Quarterstack. */
   skillId: SkillId | null;
   active: boolean;
   /** Post the review to GitHub right after the run instead of waiting for a click. */

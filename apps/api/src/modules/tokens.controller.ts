@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req } from "@nestjs/common";
-import { API_TOKEN_SCOPES, type ApiTokenId, type ApiTokenService } from "@quarterdeck/core";
+import { API_TOKEN_SCOPES, type ApiTokenId, type ApiTokenService } from "@quarterstack/core";
 import { z } from "zod";
 import { currentUser, RecentConfirmation, SessionOnly, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";

@@ -2,7 +2,7 @@
 import type { FailureLimiter } from "../http/rate-limit";
 import { randomBytes } from "node:crypto";
 import { Controller, Get, Inject, Optional, Param, Query, Req, Res } from "@nestjs/common";
-import type { AuthService } from "@quarterdeck/core";
+import type { AuthService } from "@quarterstack/core";
 import type { Response } from "express";
 import { FLOW_COOKIE, newFlow, openFlow, sealFlow } from "../auth/flow-cookie";
 import type { LoginProvider } from "../auth/login-providers";
@@ -21,7 +21,7 @@ export interface SigninSettings {
   secret: string;
 }
 
-/** Start and callback for external sign-in providers. The result is a normal Quarterdeck session. */
+/** Start and callback for external sign-in providers. The result is a normal Quarterstack session. */
 @Public()
 @Controller("api/v1/auth")
 export class ExternalAuthController {

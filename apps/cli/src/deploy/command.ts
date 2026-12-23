@@ -8,7 +8,7 @@ import { DeployError, fetchRelease, localRelease, SERVERLESS_BUNDLE, WEB_BUNDLE,
 import { buildSite } from "./site";
 import { apiUrl, backendEnv, backendOf, checkEnv, frontendOf, oneAddress, parseSpec, readSecrets, SpecError, type Spec } from "./spec";
 
-export const SPEC_FILE = "quarterdeck.yaml";
+export const SPEC_FILE = "quarterstack.yaml";
 
 export interface DeployDeps {
   http: Http;
@@ -17,7 +17,7 @@ export interface DeployDeps {
 }
 
 export function loadSpec(file = SPEC_FILE): Spec {
-  if (!existsSync(file)) throw new SpecError(`There is no ${file} here. qd setup creates a repository with one; docs: Your own deployment repository.`);
+  if (!existsSync(file)) throw new SpecError(`There is no ${file} here. qs setup creates a repository with one; docs: Your own deployment repository.`);
   return parseSpec(readFileSync(file, "utf8"));
 }
 
@@ -38,7 +38,7 @@ function summary(env: NodeJS.ProcessEnv, text: string) {
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`);
 }
 
-/** qd deploy: brings web app and backend to what quarterdeck.yaml says. Running it twice changes nothing more. */
+/** qs deploy: brings web app and backend to what quarterstack.yaml says. Running it twice changes nothing more. */
 export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise<number> {
   return guarded(io, deps.env, async () => {
     const i = args.indexOf("--release");
@@ -49,9 +49,9 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
     const together = oneAddress(spec);
     const only = args.includes("--web-only") ? "web" : args.includes("--backend-only") ? "backend" : null;
     if (only && together) throw new DeployError("Web app and backend are one here (frontend.type: backend) and are deployed together.");
-    const release = local ? await localRelease(resolve(local)) : await fetchRelease(spec.source, spec.version, { http: deps.http, token: secrets.QUARTERDECK_TOKEN ?? secrets.GH_TOKEN, api: deps.env.GITHUB_API_URL });
+    const release = local ? await localRelease(resolve(local)) : await fetchRelease(spec.source, spec.version, { http: deps.http, token: secrets.QUARTERSTACK_TOKEN ?? secrets.GH_TOKEN, api: deps.env.GITHUB_API_URL });
     const { version } = release.info;
-    io.out(`Quarterdeck ${version}${local ? ` from ${local}` : ` from ${spec.source}`}`);
+    io.out(`Quarterstack ${version}${local ? ` from ${local}` : ` from ${spec.source}`}`);
     const todo: string[] = [];
     const shared = { release: release.info, secrets, http: deps.http, out: io.out, wait: deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))) };
 
@@ -64,7 +64,7 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
           ...shared,
           spec: spec.backend,
           env,
-          image: `ghcr.io/${spec.source.split("/")[0]!.toLowerCase()}/quarterdeck:${spec.version}`,
+          image: `ghcr.io/${spec.source.split("/")[0]!.toLowerCase()}/quarterstack:${spec.version}`,
           functionBundle: () => release.bundle(SERVERLESS_BUNDLE),
           site: together ? buildSite(await release.bundle(WEB_BUNDLE), "/api", "folder") : null,
           check: (present) => {
@@ -92,7 +92,7 @@ export function deployCommand(io: Io, args: string[], deps: DeployDeps): Promise
       if (todo.length) io.out(["", "Still to do:", ...todo.map((t) => `  - ${t}`)].join("\n"));
       if (deps.env.GITHUB_ACTIONS) for (const t of todo) io.out(`::warning::${t.replace(/\r?\n/g, "%0A")}`);
     }
-    summary(deps.env, [`### Quarterdeck ${version}`, "", `- Web app: ${spec.frontend.url}`, `- Backend: ${api}`, ...(todo.length ? ["", "**Still to do**", "", ...todo.map((t) => `- ${t}`)] : [])].join("\n"));
+    summary(deps.env, [`### Quarterstack ${version}`, "", `- Web app: ${spec.frontend.url}`, `- Backend: ${api}`, ...(todo.length ? ["", "**Still to do**", "", ...todo.map((t) => `- ${t}`)] : [])].join("\n"));
     return 0;
   });
 }
@@ -115,7 +115,7 @@ async function confirmBackend(result: BackendResult, api: string, version: strin
   });
 }
 
-/** qd jobs: calls what a server that keeps running would do on its own (digest, held notifications, usage). */
+/** qs jobs: calls what a server that keeps running would do on its own (digest, held notifications, usage). */
 export function jobsCommand(io: Io, deps: DeployDeps): Promise<number> {
   return guarded(io, deps.env, async () => {
     const api = apiUrl(loadSpec().backend.url);

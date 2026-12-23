@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ArgumentsHost, Catch, HttpException, HttpStatus, type ExceptionFilter } from "@nestjs/common";
-import { DomainError } from "@quarterdeck/core";
+import { DomainError } from "@quarterstack/core";
 import type { Response } from "express";
 
 const STATUS: Record<DomainError["type"], number> = { not_found: 404, validation: 422, conflict: 409, forbidden: 403, upstream: 502 };

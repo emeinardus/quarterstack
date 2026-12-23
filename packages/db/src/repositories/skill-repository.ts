@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ProjectId, Skill, SkillId, SkillRepository, SkillSummary, SkillVersion, UserId } from "@quarterdeck/core";
+import type { ProjectId, Skill, SkillId, SkillRepository, SkillSummary, SkillVersion, UserId } from "@quarterstack/core";
 import { sql, type Selectable, type Transaction } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { Database, SkillsTable } from "../schema";

@@ -10,7 +10,7 @@ import {
   type OwnCommit, type RemoteIssue,
   type RemotePullRequest,
   type RemoteRepo,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import { GITHUB_COM, type GitHubUrls } from "./urls";
 
 type Fetch = typeof fetch;
@@ -163,7 +163,7 @@ export class FetchGitHubClient implements GitHubClient {
     let res: Response;
     try {
       res = await this.http(this.urls.api + path, {
-        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "quarterdeck" },
+        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "quarterstack" },
       });
     } catch {
       throw upstream("GitHub could not be reached");

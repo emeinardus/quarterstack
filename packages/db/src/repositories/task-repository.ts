@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Page, PageRequest, ProjectId, Task, TaskFilter, TaskId, TaskPriority, TaskRepository, TaskStatus, UserId } from "@quarterdeck/core";
+import type { Page, PageRequest, ProjectId, Task, TaskFilter, TaskId, TaskPriority, TaskRepository, TaskStatus, UserId } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { TasksTable } from "../schema";

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { MailMessage } from "@quarterdeck/core";
+import type { MailMessage } from "@quarterstack/core";
 import type { INestApplication } from "@nestjs/common";
 import { agent, readyApp } from "./helpers";
 
@@ -16,7 +16,7 @@ async function setup(mail: "smtp" | "log" = "smtp", signup: "open" | "first-user
   const sent: MailMessage[] = [];
   const r = await readyApp(signup, {
     deps: { mailer: { send: async (m: MailMessage) => void sent.push(m) } },
-    config: mail === "smtp" ? { MAIL_DRIVER: "smtp", SMTP_URL: "smtp://localhost:25", MAIL_FROM: "qd@example.org" } : {},
+    config: mail === "smtp" ? { MAIL_DRIVER: "smtp", SMTP_URL: "smtp://localhost:25", MAIL_FROM: "qs@example.org" } : {},
   });
   app = r.app;
   const me = agent(r.app);

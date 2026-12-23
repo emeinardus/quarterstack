@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Quarterdeck is open source. No person, organisation, area, cloud provider or log service is hard-coded or seeded.
+Quarterstack is open source. No person, organisation, area, cloud provider or log service is hard-coded or seeded.
 
 - Areas ("Bereiche") are user-defined groups for projects, cloud accounts and review rules. A fresh instance has none.
 - Cloud usage is tracked through `UsageProvider` plugins registered in a `UsageProviderRegistry`. Vercel, Neon, Cloudflare, AWS or Azure are possible providers, none is special.

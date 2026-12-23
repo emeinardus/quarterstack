@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { snippet, type ProjectId, type SearchDocument, type SearchHit, type SearchIndex, type SearchKind, type UserId } from "@quarterdeck/core";
+import { snippet, type ProjectId, type SearchDocument, type SearchHit, type SearchIndex, type SearchKind, type UserId } from "@quarterstack/core";
 import { sql } from "kysely";
 import type { Db } from "../connection";
 

@@ -8,7 +8,7 @@ export function RegisterApp({ mode, registerUrl, homepageUrl, callbackUrl }: { m
   const [copied, setCopied] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const values = [
-    { label: mode === "app" ? "GitHub App name" : "Application name", value: "Quarterdeck" },
+    { label: mode === "app" ? "GitHub App name" : "Application name", value: "Quarterstack" },
     { label: "Homepage URL", value: homepageUrl },
     { label: "Callback URL (Redirect URI)", value: callbackUrl },
   ];

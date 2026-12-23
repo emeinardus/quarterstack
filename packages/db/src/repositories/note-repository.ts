@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Note, NoteFilter, NoteId, NoteRepository, Page, PageRequest, ProjectId, UserId } from "@quarterdeck/core";
-import { titleKey } from "@quarterdeck/core";
+import type { Note, NoteFilter, NoteId, NoteRepository, Page, PageRequest, ProjectId, UserId } from "@quarterstack/core";
+import { titleKey } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { NotesTable } from "../schema";

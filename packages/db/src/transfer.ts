@@ -55,9 +55,9 @@ export const SKIPPED_TABLES = ["sessions", "password_resets"] as const;
 export const EXPORT_FORMAT = 1;
 
 export interface ExportHeader {
-  qd: "export";
+  qs: "export";
   format: number;
-  /** Quarterdeck version that wrote the file. */
+  /** Quarterstack version that wrote the file. */
   version: string;
   createdAt: string;
   dialect: "postgres" | "sqlite";
@@ -100,7 +100,7 @@ const jsonValue = (v: unknown): unknown => (v instanceof Date ? v.toISOString() 
 export async function* exportLines(db: Db, meta: { version: string; keyFingerprint: string | null; now?: Date }): AsyncGenerator<string> {
   await assertSchemaCovered(db);
   const header: ExportHeader = {
-    qd: "export",
+    qs: "export",
     format: EXPORT_FORMAT,
     version: meta.version,
     createdAt: (meta.now ?? new Date()).toISOString(),
@@ -134,14 +134,14 @@ export async function importLines(db: Db, lines: AsyncIterable<string> | Iterabl
   try {
     header = JSON.parse(first.value) as ExportHeader;
   } catch {
-    throw new TransferError("this is not a Quarterdeck export");
+    throw new TransferError("this is not a Quarterstack export");
   }
-  if (header?.qd !== "export") throw new TransferError("this is not a Quarterdeck export");
+  if (header?.qs !== "export") throw new TransferError("this is not a Quarterstack export");
   if (header.format !== EXPORT_FORMAT) throw new TransferError(`unsupported export format ${String(header.format)} (this version reads ${EXPORT_FORMAT})`);
   const mine = (await migrationStatus(db)).filter((m) => m.executedAt).map((m) => m.name);
   if (JSON.stringify(mine) !== JSON.stringify(header.migrations)) {
     throw new TransferError(
-      `the database schema differs from the export (export: ${header.migrations.at(-1) ?? "none"}, here: ${mine.at(-1) ?? "none"}). Use the same Quarterdeck version for export and import, then run qd db migrate.`,
+      `the database schema differs from the export (export: ${header.migrations.at(-1) ?? "none"}, here: ${mine.at(-1) ?? "none"}). Use the same Quarterstack version for export and import, then run qs db migrate.`,
     );
   }
   for (const table of TRANSFER_TABLES) {

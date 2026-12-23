@@ -10,12 +10,12 @@ export const SECURITY_HEADERS: [string, string][] = [
   ["Cross-Origin-Opener-Policy", "same-origin"],
 ];
 
-/** Written next to the site: which files belong to Quarterdeck. Nothing else is ever deleted. */
-export const MANIFEST = ".quarterdeck.json";
+/** Written next to the site: which files belong to Quarterstack. Nothing else is ever deleted. */
+export const MANIFEST = ".quarterstack.json";
 
 /** For Apache and LiteSpeed, which most shared web spaces run. */
 export function htaccess(): string {
-  return `# Written by Quarterdeck. Changes are overwritten by the next deployment.
+  return `# Written by Quarterstack. Changes are overwritten by the next deployment.
 DirectoryIndex index.html
 
 # Pages of the web app exist only in the browser: every address that is no file gets index.html.

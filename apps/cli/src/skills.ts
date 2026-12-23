@@ -2,7 +2,7 @@
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { checkSkill, isArchiveJunk, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, skillPathProblem, textOf } from "@quarterdeck/core";
+import { checkSkill, isArchiveJunk, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, skillPathProblem, textOf } from "@quarterstack/core";
 import type { Io } from "./commands";
 import type { Fetch } from "./setup/types";
 
@@ -13,17 +13,17 @@ export interface Credentials {
 
 export interface SkillsDeps {
   fetch: Fetch;
-  /** Where `qd login` keeps the address and token. Default: ~/.config/quarterdeck/credentials.json */
+  /** Where `qs login` keeps the address and token. Default: ~/.config/quarterstack/credentials.json */
   credentialsFile: string;
   env: Record<string, string | undefined>;
 }
 
-export const defaultCredentialsFile = (env: Record<string, string | undefined>) => env.QD_CREDENTIALS ?? join(env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "quarterdeck", "credentials.json");
+export const defaultCredentialsFile = (env: Record<string, string | undefined>) => env.QS_CREDENTIALS ?? join(env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "quarterstack", "credentials.json");
 
-/** QD_URL and QD_TOKEN win over the saved file, so a script can use its own token without touching a person's login. */
+/** QS_URL and QS_TOKEN win over the saved file, so a script can use its own token without touching a person's login. */
 export function loadCredentials(deps: SkillsDeps): Credentials | null {
-  const url = deps.env.QD_URL;
-  const token = deps.env.QD_TOKEN;
+  const url = deps.env.QS_URL;
+  const token = deps.env.QS_TOKEN;
   if (url && token) return { url: url.replace(/\/+$/, ""), token };
   if (!existsSync(deps.credentialsFile)) return null;
   try {
@@ -34,7 +34,7 @@ export function loadCredentials(deps: SkillsDeps): Credentials | null {
   }
 }
 
-export const NOT_SIGNED_IN = "Not signed in. Run: qd login --url https://your-quarterdeck --token qd_pat_…  (create a token in the web app under More → Access tokens)";
+export const NOT_SIGNED_IN = "Not signed in. Run: qs login --url https://your-quarterstack --token qs_pat_…  (create a token in the web app under More → Access tokens)";
 
 function option(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -62,12 +62,12 @@ export async function call<T>(creds: Credentials, deps: SkillsDeps, path: string
   return (await res.json()) as T;
 }
 
-/** qd login --url <address> --token <token>: checks the token against the server, then keeps it (file mode 600). */
+/** qs login --url <address> --token <token>: checks the token against the server, then keeps it (file mode 600). */
 export async function login(io: Io, args: string[], deps: SkillsDeps): Promise<number> {
   const url = option(args, "--url")?.replace(/\/+$/, "");
-  const token = option(args, "--token") ?? deps.env.QD_TOKEN;
+  const token = option(args, "--token") ?? deps.env.QS_TOKEN;
   if (!url || !token) {
-    io.err("Usage: qd login --url https://your-quarterdeck --token qd_pat_…");
+    io.err("Usage: qs login --url https://your-quarterstack --token qs_pat_…");
     return 1;
   }
   if (!/^https?:\/\//.test(url)) {
@@ -109,7 +109,7 @@ interface SkillRow {
   updatedAt: string;
 }
 
-/** What `qd skills …` does. `args` are the words after "skills". */
+/** What `qs skills …` does. `args` are the words after "skills". */
 export async function skillsCommand(io: Io, args: string[], deps: SkillsDeps): Promise<number> {
   const [sub, ...rest] = args;
   if (sub === "check") return check(io, rest);
@@ -130,14 +130,14 @@ export async function skillsCommand(io: Io, args: string[], deps: SkillsDeps): P
   return sub && sub !== "help" ? 1 : 0;
 }
 
-export const SKILLS_HELP = `qd skills – your skills from the command line
+export const SKILLS_HELP = `qs skills – your skills from the command line
 
-  qd skills list                          List your skills
-  qd skills pull <name> --to <folder>     Download a skill into a folder  [--version <n>] [--force]
-  qd skills push <folder>                 Upload a folder as a skill; adds a version if it exists  [--no-replace]
-  qd skills check <folder>                Check a folder against the skill rules, offline
+  qs skills list                          List your skills
+  qs skills pull <name> --to <folder>     Download a skill into a folder  [--version <n>] [--force]
+  qs skills push <folder>                 Upload a folder as a skill; adds a version if it exists  [--no-replace]
+  qs skills check <folder>                Check a folder against the skill rules, offline
 
-Sign in once with: qd login --url <address> --token <token>   (or set QD_URL and QD_TOKEN)`;
+Sign in once with: qs login --url <address> --token <token>   (or set QS_URL and QS_TOKEN)`;
 
 /** Takes over what is new in the repository. Without it the server's copy still serves, so a failure is only mentioned. */
 async function refresh(io: Io, creds: Credentials, deps: SkillsDeps): Promise<void> {
@@ -166,7 +166,7 @@ async function pull(io: Io, args: string[], creds: Credentials, deps: SkillsDeps
   const name = args[0];
   const to = option(args, "--to");
   if (!name || name.startsWith("--") || !to) {
-    io.err("Usage: qd skills pull <name> --to <folder> [--version <n>] [--force]");
+    io.err("Usage: qs skills pull <name> --to <folder> [--version <n>] [--force]");
     return 1;
   }
   const version = option(args, "--version");
@@ -174,7 +174,7 @@ async function pull(io: Io, args: string[], creds: Credentials, deps: SkillsDeps
   const { items } = await call<{ items: SkillRow[] }>(creds, deps, "/skills");
   const skill = items.find((s) => s.name === name);
   if (!skill) {
-    io.err(`No skill called ${name}. See: qd skills list`);
+    io.err(`No skill called ${name}. See: qs skills list`);
     return 1;
   }
   const dest = resolve(to);
@@ -226,7 +226,7 @@ export function readSkillFolder(folder: string): { files: { path: string; data: 
 function check(io: Io, args: string[]): number {
   const folder = args[0];
   if (!folder) {
-    io.err("Usage: qd skills check <folder>");
+    io.err("Usage: qs skills check <folder>");
     return 1;
   }
   if (!existsSync(folder) || !lstatSync(folder).isDirectory()) {
@@ -245,7 +245,7 @@ function check(io: Io, args: string[]): number {
 async function push(io: Io, args: string[], creds: Credentials, deps: SkillsDeps): Promise<number> {
   const folder = args[0];
   if (!folder || folder.startsWith("--")) {
-    io.err("Usage: qd skills push <folder> [--no-replace]");
+    io.err("Usage: qs skills push <folder> [--no-replace]");
     return 1;
   }
   if (!existsSync(folder) || !lstatSync(folder).isDirectory()) {

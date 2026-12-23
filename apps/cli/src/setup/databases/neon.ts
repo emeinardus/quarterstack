@@ -38,7 +38,7 @@ export const neon: DatabaseOption = {
       url: () =>
         iv.once("db.neoncreate", [key, org, region], async () => {
           const body = await readJson(
-            await fetch(`${API}/projects`, { method: "POST", headers: headers(key), body: JSON.stringify({ project: { name: "quarterdeck", region_id: region, ...(org && { org_id: org }) } }) }),
+            await fetch(`${API}/projects`, { method: "POST", headers: headers(key), body: JSON.stringify({ project: { name: "quarterstack", region_id: region, ...(org && { org_id: org }) } }) }),
             t("Creating the Neon database", "Neon-Datenbank anlegen"),
           );
           const uri = body.connection_uris?.[0] as { connection_uri: string; connection_parameters?: { host?: string; pooler_host?: string } } | undefined;

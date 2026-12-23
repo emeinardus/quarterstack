@@ -9,7 +9,7 @@ import { hitHref } from "./palette";
 
 // The editor is large, so it comes only when a note is opened.
 const NoteBody = lazy(() => import("./NoteBody"));
-const WIDE = "qd.note-wide";
+const WIDE = "qs.note-wide";
 const AUTOSAVE_MS = 1500;
 
 const KIND: Record<SearchHit["kind"], string> = { project: t("Project", "Projekt"), task: t("Task", "Aufgabe"), note: t("Note", "Notiz"), bookmark: t("Bookmark", "Lesezeichen"), inbox: "Inbox", skill: "Skill" };

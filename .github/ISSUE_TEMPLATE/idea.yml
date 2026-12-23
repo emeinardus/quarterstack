@@ -1,5 +1,5 @@
 name: Idea
-description: Something Quarterdeck should be able to do
+description: Something Quarterstack should be able to do
 labels: [enhancement]
 body:
   - type: textarea

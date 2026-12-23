@@ -1,5 +1,5 @@
 {
-  "name": "quarterdeck",
+  "name": "quarterstack",
   "private": true,
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.28.0",
@@ -7,12 +7,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -b && pnpm --filter @quarterdeck/web build",
+    "build": "tsc -b && pnpm --filter @quarterstack/web build",
     "typecheck": "tsc -b --noEmit false",
     "test": "vitest run",
-    "dev:api": "pnpm --filter @quarterdeck/api dev",
-    "dev:web": "pnpm --filter @quarterdeck/web dev",
-    "qd": "node apps/cli/dist/main.js",
+    "dev:api": "pnpm --filter @quarterstack/api dev",
+    "dev:web": "pnpm --filter @quarterstack/web dev",
+    "qs": "node apps/cli/dist/main.js",
     "docs:generate": "tsc -b packages/config && node scripts/generate-docs.mjs",
     "bundle:release": "tsc -b && node scripts/release-bundle.mjs"
   },

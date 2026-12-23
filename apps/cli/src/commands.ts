@@ -4,9 +4,9 @@ import { copyFileSync, createReadStream, createWriteStream, existsSync, readFile
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { stringify as stringifyYaml } from "yaml";
-import { CONFIG_KEYS, generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, parseEnvFile, redactUrl, updateEnvFile, type LoadResult } from "@quarterdeck/config";
-import { AccountService, AesGcmCrypto, firstAccountCode, RESET_MINUTES, systemClock } from "@quarterdeck/core";
-import { createDb, exportLines, holdsInstance, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError, tryConnection } from "@quarterdeck/db";
+import { CONFIG_KEYS, generateInstanceSecrets, generateVapidKeys, loadConfig, maskValue, parseEnvFile, redactUrl, updateEnvFile, type LoadResult } from "@quarterstack/config";
+import { AccountService, AesGcmCrypto, firstAccountCode, RESET_MINUTES, systemClock } from "@quarterstack/core";
+import { createDb, exportLines, holdsInstance, importLines, migrateToLatest, migrationStatus, rotateKeys, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlUserRepository, TransferError, tryConnection } from "@quarterstack/db";
 import { openWebspace } from "./deploy/frontends/webspace";
 import { fetchRelease, WEB_BUNDLE } from "./deploy/release";
 import { buildSite } from "./deploy/site";
@@ -24,12 +24,12 @@ export interface Io {
   err(line: string): void;
 }
 
-const TEMPLATE = `# Quarterdeck configuration
+const TEMPLATE = `# Quarterstack configuration
 # The single place for this instance's secrets and URLs.
-# Usually written by the setup wizard. Check with: qd config check --connect
+# Usually written by the setup wizard. Check with: qs config check --connect
 
-QD_PUBLIC_URL=
-DATABASE_URL=sqlite:///data/quarterdeck.db
+QS_PUBLIC_URL=
+DATABASE_URL=sqlite:///data/quarterstack.db
 SESSION_SECRET=
 ENCRYPTION_KEY=
 GITHUB_AUTH_MODE=oauth
@@ -44,7 +44,7 @@ REVIEW_RUNNER=off
 SIGNUP_MODE=first-user
 `;
 
-/** qd config init: creates quarterdeck.env with random secrets; never overwrites an existing file. */
+/** qs config init: creates quarterstack.env with random secrets; never overwrites an existing file. */
 export function configInit(envFile: string, io: Io): number {
   if (existsSync(envFile)) {
     io.err(`${envFile} already exists, nothing changed.`);
@@ -52,15 +52,15 @@ export function configInit(envFile: string, io: Io): number {
   }
   writeFileSync(envFile, updateEnvFile(TEMPLATE, generateInstanceSecrets()), { mode: 0o600 });
   io.out(`Created ${envFile} with generated secrets (mode 600).`);
-  io.out("Next: set QD_PUBLIC_URL and the GitHub client values, or start the server and use the setup wizard.");
+  io.out("Next: set QS_PUBLIC_URL and the GitHub client values, or start the server and use the setup wizard.");
   return 0;
 }
 
-/** qd user reset-link <email>: account recovery for whoever runs the instance, also without a mail server. */
+/** qs user reset-link <email>: account recovery for whoever runs the instance, also without a mail server. */
 export async function userResetLink(io: Io, email: string, load: () => LoadResult = () => loadConfig()): Promise<number> {
   const r = load();
   if (r.status !== "ok") {
-    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    io.err("Configuration is incomplete or invalid; run `qs config check`.");
     return 1;
   }
   const db = createDb(r.config.DATABASE_URL);
@@ -73,7 +73,7 @@ export async function userResetLink(io: Io, email: string, load: () => LoadResul
       io.err(r.config.AUTH_METHODS.includes("local") ? `There is no account for ${email}.` : "E-mail and password sign-in is disabled (AUTH_METHODS).");
       return 1;
     }
-    const web = (r.config.CORS_ORIGINS.split(",")[0]?.trim() || r.config.QD_PUBLIC_URL).replace(/\/+$/, "");
+    const web = (r.config.CORS_ORIGINS.split(",")[0]?.trim() || r.config.QS_PUBLIC_URL).replace(/\/+$/, "");
     io.out(`Valid for ${RESET_MINUTES} minutes, works once. Give it only to the owner of the account:`);
     io.out(`${web}/reset?token=${found.token}`);
     return 0;
@@ -82,11 +82,11 @@ export async function userResetLink(io: Io, email: string, load: () => LoadResul
   }
 }
 
-/** qd user first-code: what the first account needs, for platforms whose log is hard to reach. */
+/** qs user first-code: what the first account needs, for platforms whose log is hard to reach. */
 export function userFirstCode(io: Io, load: () => LoadResult = () => loadConfig()): number {
   const r = load();
   if (r.status !== "ok") {
-    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    io.err("Configuration is incomplete or invalid; run `qs config check`.");
     return 1;
   }
   io.out(`Setup-Code: ${firstAccountCode(r.config.SESSION_SECRET)}`);
@@ -94,11 +94,11 @@ export function userFirstCode(io: Io, load: () => LoadResult = () => loadConfig(
   return 0;
 }
 
-/** qd keys rotate: writes every stored token again with ENCRYPTION_KEY, reading with ENCRYPTION_KEY_PREVIOUS. */
+/** qs keys rotate: writes every stored token again with ENCRYPTION_KEY, reading with ENCRYPTION_KEY_PREVIOUS. */
 export async function keysRotate(io: Io, load: () => LoadResult = () => loadConfig()): Promise<number> {
   const r = load();
   if (r.status !== "ok") {
-    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    io.err("Configuration is incomplete or invalid; run `qs config check`.");
     return 1;
   }
   const c = r.config;
@@ -124,7 +124,7 @@ export async function keysRotate(io: Io, load: () => LoadResult = () => loadConf
   }
 }
 
-/** qd config check [--connect]: validates everything and optionally tests connections. Never prints secrets. */
+/** qs config check [--connect]: validates everything and optionally tests connections. Never prints secrets. */
 export async function configCheck(io: Io, connect: boolean, load: () => LoadResult = () => loadConfig()): Promise<number> {
   const r = load();
   for (const w of r.warnings) io.out(`! ${w.key.padEnd(24)} ${w.message}`);
@@ -140,7 +140,7 @@ export async function configCheck(io: Io, connect: boolean, load: () => LoadResu
     return 1;
   }
   const c = r.config;
-  io.out(`✓ ${"QD_PUBLIC_URL".padEnd(24)} ${c.QD_PUBLIC_URL}`);
+  io.out(`✓ ${"QS_PUBLIC_URL".padEnd(24)} ${c.QS_PUBLIC_URL}`);
   io.out(`✓ ${"GITHUB_AUTH_MODE".padEnd(24)} ${c.GITHUB_AUTH_MODE}, client secret ${c.GITHUB_CLIENT_SECRET ? maskValue("GITHUB_CLIENT_SECRET", c.GITHUB_CLIENT_SECRET) : "not set"}`);
   io.out(`✓ ${"drivers".padEnd(24)} queue=${c.QUEUE_DRIVER} mail=${c.MAIL_DRIVER} storage=${c.STORAGE_DRIVER} reviews=${c.REVIEW_RUNNER}`);
   if (!connect) {
@@ -155,7 +155,7 @@ export async function configCheck(io: Io, connect: boolean, load: () => LoadResu
     const pending = status.filter((m) => !m.executedAt).length;
     io.out(`✓ ${"DATABASE_URL".padEnd(24)} ${db.dialect}, reachable, ${pending === 0 ? "schema up to date" : `${pending} migration(s) pending`}`);
   } catch (err) {
-    // The standalone qd.cjs carries no native SQLite driver; the instance itself has one.
+    // The standalone qs.cjs carries no native SQLite driver; the instance itself has one.
     if ((err as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND" && c.DATABASE_URL.startsWith("sqlite")) {
       io.out(`! ${"DATABASE_URL".padEnd(24)} SQLite, not tested here (the driver is part of the instance, not of this file)`);
       io.out("Configuration is valid.");
@@ -173,7 +173,7 @@ export async function configCheck(io: Io, connect: boolean, load: () => LoadResu
 export async function dbMigrate(io: Io): Promise<number> {
   const r = loadConfig();
   if (r.status !== "ok") {
-    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    io.err("Configuration is incomplete or invalid; run `qs config check`.");
     return 1;
   }
   const db = createDb(r.config.DATABASE_URL);
@@ -187,12 +187,12 @@ export async function dbMigrate(io: Io): Promise<number> {
   }
 }
 
-/** qd setup: the interactive wizard (see setup/wizard.ts). */
+/** qs setup: the interactive wizard (see setup/wizard.ts). */
 export async function setupInteractive(envFile: string, io: Io, options: { source?: string; lang?: Lang; folder?: string } = {}): Promise<number> {
   setLang(options.lang ?? "en");
   const terminal = terminalIo(() => t("Stopped. If you had not agreed yet, nothing was created.", "Abgebrochen. Falls du noch nicht zugestimmt hattest, wurde nichts angelegt."));
   // Inside the image, in a checkout or next to an instance, the configuration belongs there. Otherwise into the one folder.
-  const here = !!process.env.QD_ENV_FILE || ["quarterdeck.env", "compose.yaml", "pnpm-workspace.yaml"].some((f) => existsSync(f));
+  const here = !!process.env.QS_ENV_FILE || ["quarterstack.env", "compose.yaml", "pnpm-workspace.yaml"].some((f) => existsSync(f));
   const folder = resolve(options.folder ?? usualFolder());
   try {
     if (!options.lang) setLang(await askLanguage(terminal));
@@ -214,7 +214,7 @@ export async function setupInteractive(envFile: string, io: Io, options: { sourc
       },
     });
     const starter = keepWizard(folder);
-    if (starter) terminal.out(t(`To run this setup again, open ${starter}. You can delete the qd.cjs you downloaded.`, `Um diese Einrichtung noch einmal zu starten, öffne ${starter}. Die heruntergeladene qd.cjs kannst du löschen.`), "help");
+    if (starter) terminal.out(t(`To run this setup again, open ${starter}. You can delete the qs.cjs you downloaded.`, `Um diese Einrichtung noch einmal zu starten, öffne ${starter}. Die heruntergeladene qs.cjs kannst du löschen.`), "help");
     if (result.way === "here" && here) return configCheck(io, true, () => loadConfig({ envFile }));
     return 0;
   } catch (err) {
@@ -229,11 +229,11 @@ export async function setupInteractive(envFile: string, io: Io, options: { sourc
 }
 
 /**
- * qd setup --non-interactive: writes quarterdeck.env from the environment variables of this process. Missing instance
+ * qs setup --non-interactive: writes quarterstack.env from the environment variables of this process. Missing instance
  * secrets are generated, existing ones stay. Nothing is written unless an instance would start with the result.
  */
 export function setupFromEnvironment(envFile: string, io: Io, env: NodeJS.ProcessEnv = process.env): number {
-  const text = existsSync(envFile) ? readFileSync(envFile, "utf8") : "# Quarterdeck configuration, written by qd setup --non-interactive\n";
+  const text = existsSync(envFile) ? readFileSync(envFile, "utf8") : "# Quarterstack configuration, written by qs setup --non-interactive\n";
   const file = parseEnvFile(text);
   const given: Record<string, string> = {};
   for (const key of CONFIG_KEYS) {
@@ -262,7 +262,7 @@ export function setupFromEnvironment(envFile: string, io: Io, env: NodeJS.Proces
   return 0;
 }
 
-/** qd vapid: prints a new VAPID key pair for web push, ready to paste into quarterdeck.env. */
+/** qs vapid: prints a new VAPID key pair for web push, ready to paste into quarterstack.env. */
 export function vapid(io: Io): number {
   const keys = generateVapidKeys();
   io.out("# Web push keys. Keep the private key secret; changing the keys later cancels all push subscriptions.");
@@ -275,13 +275,13 @@ export function vapid(io: Io): number {
 const keyFingerprint = (key: string) => createHash("sha256").update(key).digest("hex").slice(0, 8);
 
 /**
- * qd db export: writes everything (except sessions) as one line-per-row JSON file with mode 600.
- * The file holds password hashes and encrypted tokens: treat it like quarterdeck.env.
+ * qs db export: writes everything (except sessions) as one line-per-row JSON file with mode 600.
+ * The file holds password hashes and encrypted tokens: treat it like quarterstack.env.
  */
 export async function dbExport(io: Io, out: string, version: string, load: () => LoadResult = () => loadConfig()): Promise<number> {
   const r = load();
   if (r.status !== "ok") {
-    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    io.err("Configuration is incomplete or invalid; run `qs config check`.");
     return 1;
   }
   if (existsSync(out)) {
@@ -298,18 +298,18 @@ export async function dbExport(io: Io, out: string, version: string, load: () =>
       rows++;
     }
     await new Promise<void>((res, rej) => stream.end((e?: Error | null) => (e ? rej(e) : res())));
-    io.out(`Wrote ${rows - 1} rows to ${out} (mode 600). It contains password hashes and encrypted tokens: keep it as safe as quarterdeck.env.`);
+    io.out(`Wrote ${rows - 1} rows to ${out} (mode 600). It contains password hashes and encrypted tokens: keep it as safe as quarterstack.env.`);
     return 0;
   } finally {
     await db.close();
   }
 }
 
-/** qd db import: loads an export into the (empty) database of the current configuration. */
+/** qs db import: loads an export into the (empty) database of the current configuration. */
 export async function dbImport(io: Io, file: string, load: () => LoadResult = () => loadConfig()): Promise<number> {
   const r = load();
   if (r.status !== "ok") {
-    io.err("Configuration is incomplete or invalid; run `qd config check`.");
+    io.err("Configuration is incomplete or invalid; run `qs config check`.");
     return 1;
   }
   if (!existsSync(file)) {

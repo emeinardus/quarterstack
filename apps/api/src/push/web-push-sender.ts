@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PushPayload, PushResult, PushSender, PushTarget } from "@quarterdeck/core";
+import type { PushPayload, PushResult, PushSender, PushTarget } from "@quarterstack/core";
 import type { RequestOptions } from "web-push";
 
 export interface VapidDetails {

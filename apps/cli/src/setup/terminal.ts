@@ -78,8 +78,8 @@ export function terminalIo(interrupted: () => string, env: NodeJS.ProcessEnv = p
     ...plain,
     close,
     welcome(lines) {
-      write("\x1b]0;Quarterdeck\x07\x1b[2J\x1b[H\n");
-      headline("Quarterdeck");
+      write("\x1b]0;Quarterstack\x07\x1b[2J\x1b[H\n");
+      headline("Quarterstack");
       for (const line of lines) plain.out(line, "help");
     },
     heading({ title, about, step }) {

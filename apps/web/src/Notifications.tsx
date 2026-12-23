@@ -99,7 +99,7 @@ export function Notifications({ apiUrl, admin }: { apiUrl: string; admin: boolea
       {notice && <div className={notice.ok ? "chip ok" : "error"} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
 
       <section className="card" aria-label={t("Inbox", "Posteingang")}>
-        {items?.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("Nothing new. What GitHub and Quarterdeck tell you appears here.", "Nichts Neues. Hier erscheint, was GitHub und Quarterdeck dir melden.")}</p>}
+        {items?.length === 0 && <p className="muted" style={{ padding: 16, margin: 0 }}>{t("Nothing new. What GitHub and Quarterstack tell you appears here.", "Nichts Neues. Hier erscheint, was GitHub und Quarterstack dir melden.")}</p>}
         {items?.map((n) => {
           const href = n.link ? safeHref(n.link) : undefined;
           return (
@@ -211,11 +211,11 @@ export function Notifications({ apiUrl, admin }: { apiUrl: string; admin: boolea
       {push && (
         <section className="card" style={{ padding: 16 }} aria-label="Push" id="push">
           <h2 style={{ marginTop: 0 }}>{t("Push on your devices", "Push auf deinen Geräten")}</h2>
-          {!push.enabled && <p className="muted small" style={{ margin: 0 }}>{t("Push is off on this instance. Whoever runs it turns it on with", "Push ist auf dieser Instanz ausgeschaltet. Wer sie betreibt, schaltet es mit")} <code>WEB_PUSH=on</code> {t("and the VAPID keys", "und den VAPID-Schlüsseln ein")} (<code>qd setup</code> {t("creates them).", "erzeugt sie).")}</p>}
+          {!push.enabled && <p className="muted small" style={{ margin: 0 }}>{t("Push is off on this instance. Whoever runs it turns it on with", "Push ist auf dieser Instanz ausgeschaltet. Wer sie betreibt, schaltet es mit")} <code>WEB_PUSH=on</code> {t("and the VAPID keys", "und den VAPID-Schlüsseln ein")} (<code>qs setup</code> {t("creates them).", "erzeugt sie).")}</p>}
           {push.enabled && (
             <div className="stack">
-              <p className="muted small" style={{ margin: 0 }}>{t("The browser shows messages even when Quarterdeck is not open. Under “Where to?” you choose what you get. The content is sent encrypted through your browser’s push service.", "Der Browser zeigt Meldungen auch dann, wenn Quarterdeck nicht offen ist. Was du bekommst, stellst du bei „Wohin?“ ein. Der Inhalt wird verschlüsselt über den Push-Dienst deines Browsers geschickt.")}</p>
-              {!pushSupported() && <p className="error" role="alert">{t("This browser cannot do push. On iPhone and iPad it works only after you add Quarterdeck to the home screen.", "Dieser Browser kann kein Push. Auf iPhone und iPad geht es erst, wenn du Quarterdeck zum Home-Bildschirm hinzugefügt hast.")}</p>}
+              <p className="muted small" style={{ margin: 0 }}>{t("The browser shows messages even when Quarterstack is not open. Under “Where to?” you choose what you get. The content is sent encrypted through your browser’s push service.", "Der Browser zeigt Meldungen auch dann, wenn Quarterstack nicht offen ist. Was du bekommst, stellst du bei „Wohin?“ ein. Der Inhalt wird verschlüsselt über den Push-Dienst deines Browsers geschickt.")}</p>
+              {!pushSupported() && <p className="error" role="alert">{t("This browser cannot do push. On iPhone and iPad it works only after you add Quarterstack to the home screen.", "Dieser Browser kann kein Push. Auf iPhone und iPad geht es erst, wenn du Quarterstack zum Home-Bildschirm hinzugefügt hast.")}</p>}
               {pushSupported() && typeof Notification !== "undefined" && Notification.permission === "denied" && <p className="error" role="alert">{t("The browser blocks notifications for this page. Allow them in the site settings.", "Der Browser blockiert Benachrichtigungen für diese Seite. Erlaube sie in den Seiteneinstellungen.")}</p>}
               {pushSupported() && (
                 <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NoteService, ProjectService, SearchService, TaskService, searchTerms, snippet, ulid, type User, type UserId } from "@quarterdeck/core";
+import { NoteService, ProjectService, SearchService, TaskService, searchTerms, snippet, ulid, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlTaskRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

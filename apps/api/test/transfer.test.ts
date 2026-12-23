@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { sql } from "kysely";
-import { createDb, exportLines, importLines, listTables, migrateToLatest, SKIPPED_TABLES, TRANSFER_TABLES, TransferError, type Db } from "@quarterdeck/db";
+import { createDb, exportLines, importLines, listTables, migrateToLatest, SKIPPED_TABLES, TRANSFER_TABLES, TransferError, type Db } from "@quarterstack/db";
 import { agent, readyApp } from "./helpers";
 import { connectAccount, skillDeps } from "./fake-git-host";
 
@@ -44,7 +44,7 @@ afterAll(async () => {
 });
 async function fresh(url: string) {
   if (url.startsWith("postgres")) {
-    const name = `qd_transfer_${Math.random().toString(36).slice(2, 10)}`;
+    const name = `qs_transfer_${Math.random().toString(36).slice(2, 10)}`;
     const admin = createDb(url);
     await sql.raw(`create database ${name}`).execute(admin.kysely);
     await admin.close();
@@ -81,7 +81,7 @@ describe("export and import", () => {
     const { db } = await seeded();
     const lines = await collect(db);
     const header = JSON.parse(lines[0]!);
-    expect(header).toMatchObject({ qd: "export", format: 1, dialect: "sqlite", keyFingerprint: "k1" });
+    expect(header).toMatchObject({ qs: "export", format: 1, dialect: "sqlite", keyFingerprint: "k1" });
     expect(header.migrations.at(-1)).toBe("0023_standup_days");
     const tables = new Set(lines.slice(1).map((l) => JSON.parse(l).t));
     expect(tables.has("users") && tables.has("projects") && tables.has("tasks") && tables.has("notes")).toBe(true);
@@ -109,11 +109,11 @@ describe("export and import", () => {
     }
   });
 
-  it.each(targets.map(([n, url]) => [n, url === "sqlite::memory:" ? `sqlite://${mkdtempSync(join(tmpdir(), "qd-live-"))}/live.db` : url]))("exports one moment of a running %s instance", async (_n, url) => {
+  it.each(targets.map(([n, url]) => [n, url === "sqlite::memory:" ? `sqlite://${mkdtempSync(join(tmpdir(), "qs-live-"))}/live.db` : url]))("exports one moment of a running %s instance", async (_n, url) => {
     const { db } = await seeded();
     const live = await fresh(url as string);
     await importLines(live, await collect(db), { keyFingerprint: "k1" });
-    // Another connection, like the server next to `qd db export`.
+    // Another connection, like the server next to `qs db export`.
     const where = url!.startsWith("sqlite") ? url! : (await sql<{ d: string }>`select current_database() as d`.execute(live.kysely)).rows[0]!.d;
     const server = createDb(where.startsWith("sqlite") ? where : Object.assign(new URL(url!), { pathname: `/${where}` }).toString());
     const lines: string[] = [];
@@ -147,9 +147,9 @@ describe("export and import", () => {
     const header = JSON.parse(lines[0]!);
     await expect(importLines(await t(), [JSON.stringify({ ...header, migrations: header.migrations.slice(0, -1) }), ...lines.slice(1)], { keyFingerprint: null })).rejects.toThrow(/schema differs/);
     await expect(importLines(await t(), [JSON.stringify({ ...header, format: 2 })], { keyFingerprint: null })).rejects.toThrow(/unsupported export format/);
-    await expect(importLines(await t(), ["hello"], { keyFingerprint: null })).rejects.toThrow(/not a Quarterdeck export/);
+    await expect(importLines(await t(), ["hello"], { keyFingerprint: null })).rejects.toThrow(/not a Quarterstack export/);
     await expect(importLines(await t(), [], { keyFingerprint: null })).rejects.toThrow(/empty/);
-    await expect(importLines(await t(), [JSON.stringify({ qd: "other" })], { keyFingerprint: null })).rejects.toBeInstanceOf(TransferError);
+    await expect(importLines(await t(), [JSON.stringify({ qs: "other" })], { keyFingerprint: null })).rejects.toBeInstanceOf(TransferError);
   });
 
   it("rejects hostile rows and rolls back everything", async () => {
@@ -183,7 +183,7 @@ describe("export and import", () => {
 
   it("works from a file on disk line by line", async () => {
     const { db } = await seeded();
-    const dir = mkdtempSync(join(tmpdir(), "qd-ex-"));
+    const dir = mkdtempSync(join(tmpdir(), "qs-ex-"));
     const file = join(dir, "x.ndjson");
     writeFileSync(file, (await collect(db)).join("\n") + "\n");
     const target = await fresh("sqlite::memory:");

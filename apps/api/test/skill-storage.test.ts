@@ -77,7 +77,7 @@ describe("skills repository", () => {
     expect(r.body.storage.problems.map((p: { path: string }) => p.path)).toEqual(["beta2", "broken/SKILL.md"]);
     const alpha = (await me.get("/api/v1/skills")).body.items[0];
     expect((await me.get(`/api/v1/skills/${alpha.id}`)).body.files.map((f: { path: string }) => f.path)).toEqual(["SKILL.md", "inner/SKILL.md", "run.sh"]);
-    // New ones go where most are, and what Quarterdeck does not show survives an edit and a rename.
+    // New ones go where most are, and what Quarterstack does not show survives an edit and a rename.
     await create("delta").expect(201);
     expect(git.files("ana/tools")["delta/SKILL.md"]).toBeTruthy();
     await me.patch(`/api/v1/skills/${alpha.id}`, { put: [{ path: "SKILL.md", content: md("omega") }, { path: "run.sh", content: "#!/bin/sh\nls" }] }).expect(200);

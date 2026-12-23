@@ -8,7 +8,7 @@
  */
 export type Lang = "en" | "de";
 
-const KEY = "qd.lang";
+const KEY = "qs.lang";
 
 export function detectLang(stored: string | null | undefined, browser: string | undefined): Lang {
   if (stored === "en" || stored === "de") return stored;

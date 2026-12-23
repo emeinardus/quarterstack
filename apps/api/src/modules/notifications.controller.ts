@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req } from "@nestjs/common";
-import { DomainError, type NotificationService, type PushService } from "@quarterdeck/core";
+import { DomainError, type NotificationService, type PushService } from "@quarterstack/core";
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";
@@ -93,7 +93,7 @@ export class NotificationsController {
   @Post("push/test")
   @HttpCode(200)
   async pushTest(@Req() req: AuthedRequest) {
-    const text = this.info.language === "en" ? { title: "Quarterdeck", body: "Push messages work on this device." } : { title: "Quarterdeck", body: "Push-Nachrichten funktionieren auf diesem Gerät." };
-    return this.pushService().test(currentUser(req).id as never, { ...text, link: null, tag: "qd-test" });
+    const text = this.info.language === "en" ? { title: "Quarterstack", body: "Push messages work on this device." } : { title: "Quarterstack", body: "Push-Nachrichten funktionieren auf diesem Gerät." };
+    return this.pushService().test(currentUser(req).id as never, { ...text, link: null, tag: "qs-test" });
   }
 }

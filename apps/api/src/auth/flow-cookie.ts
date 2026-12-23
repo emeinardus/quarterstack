@@ -14,7 +14,7 @@ export interface FlowState {
   exp: number;
 }
 
-export const FLOW_COOKIE = "qd_signin";
+export const FLOW_COOKIE = "qs_signin";
 
 export function newFlow(provider: string, redirect: string, now = Date.now()): FlowState {
   return { provider, state: randomBytes(16).toString("base64url"), verifier: randomBytes(32).toString("base64url"), redirect, exp: now + 10 * 60_000 };

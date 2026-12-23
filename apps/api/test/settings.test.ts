@@ -2,15 +2,15 @@ import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { generateInstanceSecrets } from "@quarterdeck/config";
+import { generateInstanceSecrets } from "@quarterstack/config";
 import { agent, readyApp } from "./helpers";
 
 /** A real instance file always holds the required keys. */
 function envFile(text = "") {
-  const dir = mkdtempSync(join(tmpdir(), "qd-settings-"));
-  const file = join(dir, "quarterdeck.env");
+  const dir = mkdtempSync(join(tmpdir(), "qs-settings-"));
+  const file = join(dir, "quarterstack.env");
   const { SESSION_SECRET, ENCRYPTION_KEY } = generateInstanceSecrets();
-  const base = `QD_PUBLIC_URL=http://localhost:8080\nDATABASE_URL=sqlite::memory:\nSESSION_SECRET=${SESSION_SECRET}\nENCRYPTION_KEY=${ENCRYPTION_KEY}\n`;
+  const base = `QS_PUBLIC_URL=http://localhost:8080\nDATABASE_URL=sqlite::memory:\nSESSION_SECRET=${SESSION_SECRET}\nENCRYPTION_KEY=${ENCRYPTION_KEY}\n`;
   writeFileSync(file, base + text);
   chmodSync(file, 0o600);
   return file;

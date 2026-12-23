@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# PostgreSQL on a machine of its own, for a Quarterdeck that runs elsewhere. See docs/en/database.md.
-#   QD_DB_PASSWORD=<long random> QD_DB_BIND=<private address of this machine> docker compose -f database.yaml up -d
+# PostgreSQL on a machine of its own, for a Quarterstack that runs elsewhere. See docs/en/database.md.
+#   QS_DB_PASSWORD=<long random> QS_DB_BIND=<private address of this machine> docker compose -f database.yaml up -d
 # The connection is not encrypted: use it over a private network or a VPN, never over an open port on the internet.
 
-name: quarterdeck-db
+name: quarterstack-db
 
 services:
   postgres:
     image: postgres:17
     restart: unless-stopped
     environment:
-      POSTGRES_USER: quarterdeck
-      POSTGRES_PASSWORD: ${QD_DB_PASSWORD:?set QD_DB_PASSWORD}
-      POSTGRES_DB: quarterdeck
-    ports: ["${QD_DB_BIND:-127.0.0.1}:5432:5432"]
+      POSTGRES_USER: quarterstack
+      POSTGRES_PASSWORD: ${QS_DB_PASSWORD:?set QS_DB_PASSWORD}
+      POSTGRES_DB: quarterstack
+    ports: ["${QS_DB_BIND:-127.0.0.1}:5432:5432"]
     volumes: [data:/var/lib/postgresql/data]
 
 volumes:

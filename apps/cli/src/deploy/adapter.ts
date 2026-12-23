@@ -7,17 +7,17 @@ import { DeployError, type Files, type Http, type ReleaseInfo } from "./release"
 
 /**
  * Where a part of an instance can run. Every place is one file that exports one object and is listed in
- * backends/index.ts or frontends/index.ts. Commands, quarterdeck.yaml and the wizard work with whatever is listed;
+ * backends/index.ts or frontends/index.ts. Commands, quarterstack.yaml and the wizard work with whatever is listed;
  * none of them knows a provider.
  */
 interface Place<S extends z.ZodRawShape> {
-  /** The value of `type` in quarterdeck.yaml. */
+  /** The value of `type` in quarterstack.yaml. */
   type: string;
   /** What the wizard calls it, in words people know. */
   label(): string;
   /** What to know before choosing it: what it needs and what does not work there. */
   hint(): string;
-  /** Its own fields in quarterdeck.yaml; `type` and `url` are always there. */
+  /** Its own fields in quarterstack.yaml; `type` and `url` are always there. */
   fields: S;
   /** Asks for the fields and the secrets it needs, and tries them out. Without it, the wizard does not offer the place. */
   ask?(ctx: AskContext): Promise<Answers>;
@@ -104,7 +104,7 @@ export interface Backend<S extends z.ZodRawShape = any> extends Place<S> {
   hasDisk?: boolean;
   /** Can show the web app under its own address (`frontend.type: backend`). */
   servesWebApp?: boolean;
-  /** Settings that fit the place unless quarterdeck.yaml says otherwise. */
+  /** Settings that fit the place unless quarterstack.yaml says otherwise. */
   defaults?: Record<string, string>;
   /** Missing for a place that somebody else takes care of. */
   deploy?(ctx: BackendContext<S>): Promise<BackendResult>;

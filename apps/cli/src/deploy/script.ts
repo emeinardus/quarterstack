@@ -13,11 +13,11 @@ export function writeFiles(dir: string, files: Files) {
   }
 }
 
-export const workFolder = () => mkdtempSync(join(tmpdir(), "qd-"));
+export const workFolder = () => mkdtempSync(join(tmpdir(), "qs-"));
 
 /** Runs a command of the person's own repository. It gets the repository's secrets under their names, plus `extra`. */
 export function runScript(command: string, secrets: Record<string, string>, extra: Record<string, string>): Promise<void> {
-  const { QD_SECRETS: _all, ...env } = { ...process.env, ...secrets, ...extra };
+  const { QS_SECRETS: _all, ...env } = { ...process.env, ...secrets, ...extra };
   return new Promise((resolve, reject) => {
     const child = spawn(command, { shell: true, stdio: "inherit", env });
     child.on("error", (err) => reject(new DeployError(`"${command}" could not be started: ${err.message}`)));

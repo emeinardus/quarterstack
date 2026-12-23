@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { sql, type Selectable } from "kysely";
-import type { PushSubscription, PushSubscriptionId, PushSubscriptionRepository, UserId } from "@quarterdeck/core";
+import type { PushSubscription, PushSubscriptionId, PushSubscriptionRepository, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 import type { PushSubscriptionsTable } from "../schema";
 

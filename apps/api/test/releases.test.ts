@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
-import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
-import { createDb, migrateToLatest, type Db } from "@quarterdeck/db";
+import { configSchema, generateInstanceSecrets } from "@quarterstack/config";
+import { createDb, migrateToLatest, type Db } from "@quarterstack/db";
 import {
   GitHubTagTaken,
   GitHubWriteRefused,
@@ -12,7 +12,7 @@ import {
   type RemoteCommit,
   type RemoteRelease,
   type RemoteRepo,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { GitHubOAuth } from "../src/github/oauth";
@@ -138,7 +138,7 @@ async function setup() {
   const db: Db = createDb("sqlite::memory:");
   await migrateToLatest(db);
   const config = configSchema.parse({
-    QD_PUBLIC_URL: "http://localhost:8080",
+    QS_PUBLIC_URL: "http://localhost:8080",
     DATABASE_URL: "sqlite::memory:",
     SIGNUP_MODE: "open",
     GITHUB_CLIENT_ID: "client-1",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync, existsSync } from "node:fs";
-import { configSchema, REQUIRED_KEYS, type QuarterdeckConfig } from "./schema";
+import { configSchema, REQUIRED_KEYS, type QuarterstackConfig } from "./schema";
 import { parseEnvFile, type EnvMap } from "./env-file";
 import { PROCESS_DOCS } from "./docs";
 
@@ -12,14 +12,14 @@ export interface ConfigIssue {
 }
 
 export type LoadResult =
-  | { status: "ok"; config: QuarterdeckConfig; sources: Record<string, ValueSource>; warnings: ConfigIssue[]; envFile: string }
+  | { status: "ok"; config: QuarterstackConfig; sources: Record<string, ValueSource>; warnings: ConfigIssue[]; envFile: string }
   | { status: "setup"; missing: string[]; errors: ConfigIssue[]; values: EnvMap; sources: Record<string, ValueSource>; warnings: ConfigIssue[]; envFile: string }
   | { status: "invalid"; errors: ConfigIssue[]; sources: Record<string, ValueSource>; warnings: ConfigIssue[]; envFile: string };
 
 export interface LoadOptions {
   /** Process environment; defaults to process.env. */
   env?: NodeJS.ProcessEnv;
-  /** Path to quarterdeck.env; defaults to QD_ENV_FILE or ./quarterdeck.env. */
+  /** Path to quarterstack.env; defaults to QS_ENV_FILE or ./quarterstack.env. */
   envFile?: string;
   readFile?: (path: string) => string;
   fileExists?: (path: string) => boolean;
@@ -31,13 +31,13 @@ const KNOWN_KEYS = new Set(CONFIG_KEYS);
 
 /**
  * Loads the instance configuration.
- * Precedence (lowest to highest): schema defaults, quarterdeck.env, X_FILE secrets, process environment.
+ * Precedence (lowest to highest): schema defaults, quarterstack.env, X_FILE secrets, process environment.
  */
 export function loadConfig(options: LoadOptions = {}): LoadResult {
   const env = options.env ?? process.env;
   const read = options.readFile ?? ((p: string) => readFileSync(p, "utf8"));
   const exists = options.fileExists ?? existsSync;
-  const envFile = options.envFile ?? env.QD_ENV_FILE ?? "quarterdeck.env";
+  const envFile = options.envFile ?? env.QS_ENV_FILE ?? "quarterstack.env";
 
   const errors: ConfigIssue[] = [];
   const warnings: ConfigIssue[] = [];
@@ -66,7 +66,7 @@ export function loadConfig(options: LoadOptions = {}): LoadResult {
   }
 
   for (const k of Object.keys(env)) {
-    if (k.startsWith("QD_") && !KNOWN_KEYS.has(k) && !(k in PROCESS_DOCS) && !k.endsWith("_FILE")) {
+    if (k.startsWith("QS_") && !KNOWN_KEYS.has(k) && !(k in PROCESS_DOCS) && !k.endsWith("_FILE")) {
       warnings.push({ key: k, message: "unknown key, possibly a typo" });
     }
   }

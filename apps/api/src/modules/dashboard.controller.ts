@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Controller, Get, Inject, Query, Req } from "@nestjs/common";
-import type { DashboardService, ProjectId } from "@quarterdeck/core";
+import type { DashboardService, ProjectId } from "@quarterstack/core";
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";

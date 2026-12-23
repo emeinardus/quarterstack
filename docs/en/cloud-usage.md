@@ -1,10 +1,10 @@
 # Cloud usage
 
-Quarterdeck shows how much of their quotas your cloud accounts use and warns you at 80 % and 95 %. **No vendor is built into the core.** Every account works through a *provider plugin*, and you add accounts for whatever you use: a hosting company, a database service, an object store, a self-run server.
+Quarterstack shows how much of their quotas your cloud accounts use and warns you at 80 % and 95 %. **No vendor is built into the core.** Every account works through a *provider plugin*, and you add accounts for whatever you use: a hosting company, a database service, an object store, a self-run server.
 
 ## In the web app
 
-*More → Cloud usage*. Add an account: choose a provider plugin, give the account a name, an optional **area** (your own groups; accounts are grouped by them), the plugin's fields, and the day the billing period starts. Quarterdeck **checks the connection before saving**. Each account shows its numbers as bars (yellow from 80 %, red from 95 %), the time of the last fetch, and, if the last fetch failed, why. A failed fetch keeps the last good numbers.
+*More → Cloud usage*. Add an account: choose a provider plugin, give the account a name, an optional **area** (your own groups; accounts are grouped by them), the plugin's fields, and the day the billing period starts. Quarterstack **checks the connection before saving**. Each account shows its numbers as bars (yellow from 80 %, red from 95 %), the time of the last fetch, and, if the last fetch failed, why. A failed fetch keeps the last good numbers.
 
 You can set **your own limit** per number (it wins over the limit a provider reports), pause an account, refresh it now, or remove it (the stored credentials are deleted with it).
 
@@ -46,10 +46,10 @@ A plugin implements `UsageProvider` (`packages/core/src/ports/usage.ts`):
 | `test(credentials)` | checks access, returns `{ok: true, accountLabel?, plan?}` or `{ok: false, error}` |
 | `fetchUsage(credentials, period)` | returns `{approximate, plan?, metrics: [{key, label, unit, value, limit?, breakdown?}]}` for the billing period |
 
-Put the plugin in an npm package or a file that exports `usageProviders` (an array) or a default export, and list it in `QD_PLUGINS` (package names or absolute file paths, comma separated). **A plugin is code that runs on your server with access to the credentials of its accounts: install only plugins you trust.** A plugin that cannot be loaded stops the start, so a typo does not go unnoticed. Provider output is checked: only finite numbers and short texts are kept; calls time out after 20 seconds.
+Put the plugin in an npm package or a file that exports `usageProviders` (an array) or a default export, and list it in `QS_PLUGINS` (package names or absolute file paths, comma separated). **A plugin is code that runs on your server with access to the credentials of its accounts: install only plugins you trust.** A plugin that cannot be loaded stops the start, so a typo does not go unnoticed. Provider output is checked: only finite numbers and short texts are kept; calls time out after 20 seconds.
 
 ```js
-// /opt/qd/my-hoster.mjs
+// /opt/qs/my-hoster.mjs
 export const usageProviders = [{
   id: "my-hoster",
   displayName: "My hoster",
@@ -61,7 +61,7 @@ export const usageProviders = [{
 }];
 ```
 
-`QD_PLUGINS=/opt/qd/my-hoster.mjs`
+`QS_PLUGINS=/opt/qs/my-hoster.mjs`
 
 ## Status
 

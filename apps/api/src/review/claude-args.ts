@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReviewJob } from "@quarterdeck/core";
+import type { ReviewJob } from "@quarterstack/core";
 
 /**
  * The arguments of `claude` for a review. Only the three reading tools exist (`--tools`), and nothing is allowed in advance:

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Selectable } from "kysely";
-import type { IdentityRepository, LinkedIdentity, UserId } from "@quarterdeck/core";
+import type { IdentityRepository, LinkedIdentity, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 import type { IdentitiesTable } from "../schema";
 

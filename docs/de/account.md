@@ -4,7 +4,7 @@ Alles rund um das eigene Konto liegt unter **Mehr → Konto**.
 
 ## Profil
 
-- **Name** und **Zeitzone** (ein IANA-Name wie `Europe/Berlin`). Fälligkeiten, Tagesüberblick und Standup richten sich danach. Nach dem Anlegen des Kontos fragt Quarterdeck einmal, ob du dort bist, wo dein Gerät es sagt; ein Klick setzt die Zone. Der Browser braucht dafür keine Freigabe für deinen Standort, und übertragen wird nur der Name der Zone.
+- **Name** und **Zeitzone** (ein IANA-Name wie `Europe/Berlin`). Fälligkeiten, Tagesüberblick und Standup richten sich danach. Nach dem Anlegen des Kontos fragt Quarterstack einmal, ob du dort bist, wo dein Gerät es sagt; ein Klick setzt die Zone. Der Browser braucht dafür keine Freigabe für deinen Standort, und übertragen wird nur der Name der Zone.
 - **E-Mail-Adresse.** Eine Änderung verlangt das aktuelle Passwort. Konten ohne Passwort bekommen ihre Adresse vom Anmelde-Anbieter und können sie hier nicht ändern.
 - **Sprache** wird unter **Mehr → Sprache** gewählt und im Konto gespeichert, gilt also nach der Anmeldung auf jedem Gerät. Siehe [Sprache](language.md).
 
@@ -19,7 +19,7 @@ Zum Ändern braucht es das aktuelle Passwort und mindestens 12 Zeichen. Alle and
 Wie der Link zu dir kommt, hängt von der Instanz ab:
 
 - Mit eingerichteter E-Mail (`MAIL_DRIVER` `smtp`, `resend` oder `postmark`) wird er an deine Adresse geschickt.
-- Mit `MAIL_DRIVER=log` wird nichts verschickt. Wer die Instanz betreibt, erzeugt den Link mit `qd user reset-link <E-Mail>` und gibt ihn dir. Der Befehl braucht dieselbe Konfiguration wie der Server (`quarterdeck.env`), unter Docker: `docker compose run --rm quarterdeck qd user reset-link <E-Mail>`.
+- Mit `MAIL_DRIVER=log` wird nichts verschickt. Wer die Instanz betreibt, erzeugt den Link mit `qs user reset-link <E-Mail>` und gibt ihn dir. Der Befehl braucht dieselbe Konfiguration wie der Server (`quarterstack.env`), unter Docker: `docker compose run --rm quarterstack qs user reset-link <E-Mail>`.
 
 Ein Konto, das nur GitHub oder OpenID Connect nutzt, kann so ebenfalls ein Passwort setzen, wenn `local` in `AUTH_METHODS` steht.
 
@@ -35,7 +35,7 @@ Die Liste zeigt jede Sitzung mit Browser und Anmeldezeit. **Abmelden** beendet e
 - `notes/`: jede Notiz als Markdown-Datei, mit Titel, Projekt und Tags am Anfang; lässt sich mit Obsidian oder jedem Editor öffnen.
 - `tasks.csv` und `bookmarks.csv` für eine Tabelle.
 
-Passwörter, Tokens und Zugangsdaten sind nicht enthalten. Die Dateien deiner Skills liegen in deinem Skill-Repository. Für den Umzug einer ganzen Instanz mit allen Konten nimm [`qd db export`](backup-and-move.md).
+Passwörter, Tokens und Zugangsdaten sind nicht enthalten. Die Dateien deiner Skills liegen in deinem Skill-Repository. Für den Umzug einer ganzen Instanz mit allen Konten nimm [`qs db export`](backup-and-move.md).
 
 ## Konto löschen
 

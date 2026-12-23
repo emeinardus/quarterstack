@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DomainError, GitHubRepoGone, GitHubTagTaken, GitHubTokenRejected, GitHubWriteRefused } from "@quarterdeck/core";
+import { DomainError, GitHubRepoGone, GitHubTagTaken, GitHubTokenRejected, GitHubWriteRefused } from "@quarterstack/core";
 import { FetchReleaseClient } from "../src/github/release-client";
 
 const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" }, ...init });

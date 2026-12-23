@@ -3,8 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { generateInstanceSecrets, generateVapidKeys, INSTANCE_KEYS, keepInstanceKeys, parseEnvFile, updateEnvFile } from "@quarterdeck/config";
-import { firstAccountCode } from "@quarterdeck/core";
+import { generateInstanceSecrets, generateVapidKeys, INSTANCE_KEYS, keepInstanceKeys, parseEnvFile, updateEnvFile } from "@quarterstack/config";
+import { firstAccountCode } from "@quarterstack/core";
 import type { SshTools } from "../deploy/adapter";
 import { BACKENDS } from "../deploy/backends";
 import { FRONTENDS, WITH_BACKEND } from "../deploy/frontends";
@@ -33,7 +33,7 @@ export interface WizardDeps {
   envFile?: string;
   /** Uploads the web app from this computer, for web space that GitHub does not reach. */
   uploadHere?(online: OnlinePlan, out: (line: string) => void): Promise<void>;
-  /** Another repository to take Quarterdeck from (a fork). */
+  /** Another repository to take Quarterstack from (a fork). */
   source?: string;
   wait?: (ms: number) => Promise<void>;
 }
@@ -81,7 +81,7 @@ export async function askLanguage(io: TerminalIo): Promise<Lang> {
 }
 
 /**
- * qd setup. One question at a time, in the order people think: how, where, under which address, which data, who signs
+ * qs setup. One question at a time, in the order people think: how, where, under which address, which data, who signs
  * in. Everything entered is tried out at once, nothing is changed before the summary is confirmed, and every answer
  * can be changed until then and after a failure.
  */
@@ -90,7 +90,7 @@ export async function runWizard(deps: WizardDeps): Promise<WizardResult> {
   const iv = new Interview(io);
   const large = process.platform === "darwin" ? "Cmd" : t("Ctrl", "Strg");
   const intro = [
-    t("This sets up your Quarterdeck, one question at a time.", "Hier richtest du dein Quarterdeck ein, eine Frage nach der anderen."),
+    t("This sets up your Quarterstack, one question at a time.", "Hier richtest du dein Quarterstack ein, eine Frage nach der anderen."),
     t("Nothing is created or changed before you agree at the end.", "Es wird nichts angelegt oder geändert, bevor du am Ende zustimmst."),
     "",
     io.select
@@ -99,7 +99,7 @@ export async function runWizard(deps: WizardDeps): Promise<WizardResult> {
     t(`•  Everything that is written goes into one folder:\n   ${deps.folder}`, `•  Alles, was dabei gespeichert wird, liegt in einem Ordner:\n   ${deps.folder}`),
   ];
   if (io.welcome) io.welcome(intro);
-  else [t("Setting up Quarterdeck", "Quarterdeck einrichten"), BLOCK, ...intro].forEach((l) => io.out(l));
+  else [t("Setting up Quarterstack", "Quarterstack einrichten"), BLOCK, ...intro].forEach((l) => io.out(l));
 
   for (;;) {
     const plan = await iv.run(() => ask(iv, deps));
@@ -144,12 +144,12 @@ async function ask(iv: Interview, deps: WizardDeps): Promise<Plan> {
   iv.section("way", "");
   const way = await iv.choose<Way>({
     id: "way",
-    q: t("How should Quarterdeck run?", "Wie soll Quarterdeck laufen?"),
+    q: t("How should Quarterstack run?", "Wie soll Quarterstack laufen?"),
     options: [
       {
         value: "online",
         label: t("Online, set up for me", "Online, fertig eingerichtet"),
-        hint: t("You choose where: a server of your own, Vercel, web space and so on. Quarterdeck puts everything there and brings updates.", "Du wählst, wo: eigener Server, Vercel, Webspace und so weiter. Quarterdeck bringt alles dorthin und holt Updates."),
+        hint: t("You choose where: a server of your own, Vercel, web space and so on. Quarterstack puts everything there and brings updates.", "Du wählst, wo: eigener Server, Vercel, Webspace und so weiter. Quarterstack bringt alles dorthin und holt Updates."),
       },
       {
         value: "here",
@@ -189,7 +189,7 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
     q: t("Ready? You can also create the rest on the way.", "Kann es losgehen? Den Rest kannst du auch unterwegs anlegen."),
   });
 
-  iv.section("github", "GitHub", t("A repository of yours deploys Quarterdeck and proposes new versions.", "Ein Repository von dir veröffentlicht Quarterdeck und schlägt neue Versionen vor."), [1, 5]);
+  iv.section("github", "GitHub", t("A repository of yours deploys Quarterstack and proposes new versions.", "Ein Repository von dir veröffentlicht Quarterstack und schlägt neue Versionen vor."), [1, 5]);
   const answer = await askRepository(iv, fetch, deps.gh, deps.source);
   const version = await iv.once("version", answer.source, async () => (await newerReleases(fetch as unknown as Http, answer.source, "0.0.0", answer.readToken))[0]?.version ?? "edge");
 
@@ -201,7 +201,7 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
   if (backend.type === "server" && answer.readToken) {
     b.secrets.REGISTRY_TOKEN = await iv.secret({
       id: "server.image",
-      help: t("Quarterdeck is private, so the server needs a token for the program image as well (the right is preselected):", "Quarterdeck ist privat, deshalb braucht auch der Server ein Token für das Programm-Image (das Recht ist vorausgewählt):") + "\nhttps://github.com/settings/tokens/new?scopes=read:packages&description=Quarterdeck%20image",
+      help: t("Quarterstack is private, so the server needs a token for the program image as well (the right is preselected):", "Quarterstack ist privat, deshalb braucht auch der Server ein Token für das Programm-Image (das Recht ist vorausgewählt):") + "\nhttps://github.com/settings/tokens/new?scopes=read:packages&description=Quarterstack%20image",
       q: t("Token for the image", "Token für das Image"),
     });
   }
@@ -232,7 +232,7 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
   const url = await iv.ask({
     id: "web.url",
     help: t("A name below a domain that belongs to you, for example deck.example.org.", "Ein Name unter einer Domain, die dir gehört, zum Beispiel deck.example.org.") + (vercelName ? t("\nWithout a domain: any free name below vercel.app, for example my-deck.vercel.app.", "\nOhne eigene Domain: ein freier Name unter vercel.app, zum Beispiel mein-deck.vercel.app.") : ""),
-    q: t("Under which address do you want to open Quarterdeck?", "Unter welcher Adresse willst du Quarterdeck öffnen?"),
+    q: t("Under which address do you want to open Quarterstack?", "Unter welcher Adresse willst du Quarterstack öffnen?"),
     clean: toAddress,
     check: (v) => checkSite(v, vercelName),
   });
@@ -268,7 +268,7 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
 
   return {
     way: "online",
-    values: { ...signin.values, QD_PUBLIC_URL: url, ...(!together && { QD_API_URL: `${api}/api` }), ...(!keepsRunning && { CRON_SECRET: "" }) },
+    values: { ...signin.values, QS_PUBLIC_URL: url, ...(!together && { QS_API_URL: `${api}/api` }), ...(!keepsRunning && { CRON_SECRET: "" }) },
     database,
     parts: [
       { id: "github", title: "GitHub", lines: [`${answer.repo} (${answer.exists ? t("exists", "gibt es schon") : isPublic ? t("new, public", "neu, öffentlich") : t("new, private", "neu, privat")})`] },
@@ -287,7 +287,7 @@ async function askOnline(iv: Interview, deps: WizardDeps): Promise<Plan> {
       secrets: { ...b.secrets, ...f.secrets },
       files: { ...b.files, ...f.files },
     },
-    consequence: t("When you agree, the repository is created and deploys Quarterdeck. This takes about three minutes.", "Wenn du zustimmst, wird das Repository angelegt, und es veröffentlicht Quarterdeck. Das dauert etwa drei Minuten."),
+    consequence: t("When you agree, the repository is created and deploys Quarterstack. This takes about three minutes.", "Wenn du zustimmst, wird das Repository angelegt, und es veröffentlicht Quarterstack. Das dauert etwa drei Minuten."),
   };
 }
 
@@ -295,7 +295,7 @@ function checkSite(v: string, vercelName: boolean): string | null {
   if (!URL.canParse(v) || !new URL(v).hostname.includes(".")) return t("That is no complete address. Example: deck.example.org", "Das ist keine vollständige Adresse. Beispiel: deck.example.org");
   const u = new URL(v);
   if (u.protocol !== "https:") return t("The address has to start with https://", "Die Adresse muss mit https:// beginnen.");
-  if (u.pathname !== "/" || u.search) return t(`Quarterdeck needs an address of its own, without anything behind ${u.hostname}.`, `Quarterdeck braucht eine eigene Adresse, ohne etwas hinter ${u.hostname}.`);
+  if (u.pathname !== "/" || u.search) return t(`Quarterstack needs an address of its own, without anything behind ${u.hostname}.`, `Quarterstack braucht eine eigene Adresse, ohne etwas hinter ${u.hostname}.`);
   if (isForeign(u.hostname) && !(vercelName && u.hostname.endsWith(".vercel.app"))) {
     return t(`${u.hostname} belongs to the hosting company, so you cannot create names there. Please take a name below your own domain.`, `${u.hostname} gehört dem Anbieter, dort kannst du keine eigenen Namen anlegen. Bitte nimm einen Namen unter deiner eigenen Domain.`);
   }
@@ -308,7 +308,7 @@ async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"):
   const url = await iv.ask({
     id: "url",
     help: way === "here" ? t("For trying it out on this computer, the suggestion is right. For others to reach it, enter the address it gets.", "Zum Ausprobieren auf diesem Rechner passt der Vorschlag. Sollen andere es erreichen, gib die Adresse ein, die es bekommt.") : undefined,
-    q: t("Under which address do you want to open Quarterdeck?", "Unter welcher Adresse willst du Quarterdeck öffnen?"),
+    q: t("Under which address do you want to open Quarterstack?", "Unter welcher Adresse willst du Quarterstack öffnen?"),
     ...(way === "here" && { def: "http://localhost:8080" }),
     clean: toAddress,
     check,
@@ -342,7 +342,7 @@ async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"):
   const file = targetFile(deps, way, url);
   return {
     way,
-    values: { ...signin.values, QD_PUBLIC_URL: url, ...(api !== url && { QD_API_URL: `${api}/api`, CORS_ORIGINS: new URL(url).origin }), ...(functions && { SCHEDULER: "off", CRON_SECRET: "" }) },
+    values: { ...signin.values, QS_PUBLIC_URL: url, ...(api !== url && { QS_API_URL: `${api}/api`, CORS_ORIGINS: new URL(url).origin }), ...(functions && { SCHEDULER: "off", CRON_SECRET: "" }) },
     database,
     proxy,
     parts: [
@@ -356,7 +356,7 @@ async function askManual(iv: Interview, deps: WizardDeps, way: "here" | "file"):
 
 /** Where an instance or a checkout is already, its own file; otherwise a folder of its own in the one folder for everything. */
 function targetFile({ envFile, folder }: WizardDeps, way: "here" | "file", url: string): string {
-  if (envFile) return way === "here" ? envFile : join(dirname(envFile), "quarterdeck.platform.env");
+  if (envFile) return way === "here" ? envFile : join(dirname(envFile), "quarterstack.platform.env");
   const name = new URL(url).hostname;
   return join(folder, name, way === "here" ? "compose.yaml" : "platform.env");
 }
@@ -370,7 +370,7 @@ async function askDatabase(iv: Interview, deps: WizardDeps, dataFolder: string |
     if (!link || sameInstance || !deps.holdsInstance || !(await iv.once("db.holds", link, () => deps.holdsInstance!(link)))) return answer;
     const what = await iv.choose({
       id: "db.existing",
-      help: t("This database already belongs to a Quarterdeck, with its accounts and data.", "Diese Datenbank gehört schon zu einem Quarterdeck, mit dessen Accounts und Daten."),
+      help: t("This database already belongs to a Quarterstack, with its accounts and data.", "Diese Datenbank gehört schon zu einem Quarterstack, mit dessen Accounts und Daten."),
       q: t("What do you want to do?", "Was möchtest du tun?"),
       options: [
         { value: "other", label: t("Use another, empty database", "Eine andere, leere Datenbank nehmen"), hint: t("For a fresh start. You can also empty this one at your provider and enter its link again.", "Für einen Neuanfang. Du kannst auch diese bei deinem Anbieter leeren und den Link noch einmal eingeben.") },
@@ -401,10 +401,10 @@ async function askSignIn(iv: Interview, url: string, api: string, { reviews }: {
   const callback = `${api}/v1/auth/github/callback`;
   const github = await iv.choose({
     id: "si.github",
-    help: t("Quarterdeck shows your repositories, pull requests and releases once GitHub is connected.", "Mit verbundenem GitHub zeigt Quarterdeck deine Repositories, Pull Requests und Releases."),
+    help: t("Quarterstack shows your repositories, pull requests and releases once GitHub is connected.", "Mit verbundenem GitHub zeigt Quarterstack deine Repositories, Pull Requests und Releases."),
     q: t("Connect GitHub now?", "GitHub jetzt verbinden?"),
     options: [
-      { value: "later", label: t("Later", "Später"), hint: t("Quarterdeck works without it too. Run qd setup again for it.", "Quarterdeck läuft auch ohne. Starte dafür qd setup noch einmal.") },
+      { value: "later", label: t("Later", "Später"), hint: t("Quarterstack works without it too. Run qs setup again for it.", "Quarterstack läuft auch ohne. Starte dafür qs setup noch einmal.") },
       { value: "oauth", label: t("Yes, for all my repositories", "Ja, für alle meine Repositories"), hint: t("With an OAuth app at GitHub, created in a minute.", "Mit einer OAuth-App bei GitHub, in einer Minute angelegt.") },
       { value: "app", label: t("Yes, only for repositories I select", "Ja, nur für ausgewählte Repositories"), hint: t("With a GitHub App. Some more settings.", "Mit einer GitHub-App. Etwas mehr einzustellen.") },
     ],
@@ -416,7 +416,7 @@ async function askSignIn(iv: Interview, url: string, api: string, { reviews }: {
       id: `si.${github}.id`,
       help:
         (github === "app" ? t("Create the GitHub App here (its permissions: docs/en/github.md):", "Lege die GitHub-App hier an (ihre Rechte: docs/de/github.md):") + " https://github.com/settings/apps/new" : t("Create the OAuth app here:", "Lege die OAuth-App hier an:") + " https://github.com/settings/applications/new") +
-        `\n  Application name:            Quarterdeck\n  Homepage URL:                ${url}\n  Callback URL (Redirect URI): ${callback}\n` +
+        `\n  Application name:            Quarterstack\n  Homepage URL:                ${url}\n  Callback URL (Redirect URI): ${callback}\n` +
         (github === "oauth" ? t("Leave everything else as it is, \"Expire user access tokens\" too. ", "Alles andere lässt du, wie es ist, auch „Expire user access tokens“. ") : "") +
         t("GitHub then shows a client ID, and \"Generate a new client secret\" shows a secret.", "GitHub zeigt dann eine Client ID, und „Generate a new client secret“ zeigt ein Secret."),
       q: "Client ID",
@@ -449,17 +449,17 @@ async function askSignIn(iv: Interview, url: string, api: string, { reviews }: {
       values.MAIL_DRIVER = mail;
       if (mail === "smtp") values.SMTP_URL = await iv.secret({ id: "si.smtp", q: t("Address: smtp://user:password@mail.example.org:587", "Adresse: smtp://benutzer:passwort@mail.example.org:587"), check: (v) => (/^smtps?:\/\//.test(v) && URL.canParse(v) ? null : t("It starts with smtp:// or smtps://", "Sie beginnt mit smtp:// oder smtps://")) });
       else values.MAIL_API_KEY = await iv.secret({ id: `si.${mail}`, q: `API-Key (${mail === "postmark" ? "Postmark" : "Resend"})` });
-      values.MAIL_FROM = await iv.ask({ id: "si.from", q: t("Sender", "Absender"), def: `Quarterdeck <quarterdeck@${siteOf(new URL(url).hostname)}>` });
+      values.MAIL_FROM = await iv.ask({ id: "si.from", q: t("Sender", "Absender"), def: `Quarterstack <quarterstack@${siteOf(new URL(url).hostname)}>` });
       summary.push(t(`e-mails through ${mail}`, `E-Mails über ${mail}`));
     }
     if (await iv.confirm({ id: "si.push", q: t("Push notifications in the browser and on the phone?", "Push-Nachrichten im Browser und auf dem Handy?"), def: false })) {
       Object.assign(values, { WEB_PUSH: "on" }, await iv.once("vapid", "one", generateVapidKeys));
-      const contact = await iv.ask({ id: "si.contact", q: t("E-mail address for the push services (empty: the address of Quarterdeck)", "E-Mail-Adresse für die Push-Dienste (leer: die Adresse von Quarterdeck)"), optional: true, check: (v) => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.replace(/^mailto:/, "")) ? null : t("That is no e-mail address.", "Das ist keine E-Mail-Adresse.")) });
+      const contact = await iv.ask({ id: "si.contact", q: t("E-mail address for the push services (empty: the address of Quarterstack)", "E-Mail-Adresse für die Push-Dienste (leer: die Adresse von Quarterstack)"), optional: true, check: (v) => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.replace(/^mailto:/, "")) ? null : t("That is no e-mail address.", "Das ist keine E-Mail-Adresse.")) });
       if (contact) values.VAPID_SUBJECT = `mailto:${contact.replace(/^mailto:/, "")}`;
       summary.push(t("push notifications", "Push-Nachrichten"));
     }
     if (await iv.confirm({ id: "si.oidc", q: t("Single sign-on with a service of your own (Keycloak, Authentik, Entra, Google, ...)?", "Single Sign-On mit einem eigenen Dienst (Keycloak, Authentik, Entra, Google, ...)?"), def: false })) {
-      values.OIDC_ISSUER = await iv.ask({ id: "si.issuer", help: t("Register Quarterdeck there with this redirect address:", "Trage Quarterdeck dort mit dieser Redirect-Adresse ein:") + `\n  ${api}/v1/auth/oidc/callback`, q: "Issuer URL", clean: toAddress, check: (v) => (URL.canParse(v) ? null : t("That is no address.", "Das ist keine Adresse.")) });
+      values.OIDC_ISSUER = await iv.ask({ id: "si.issuer", help: t("Register Quarterstack there with this redirect address:", "Trage Quarterstack dort mit dieser Redirect-Adresse ein:") + `\n  ${api}/v1/auth/oidc/callback`, q: "Issuer URL", clean: toAddress, check: (v) => (URL.canParse(v) ? null : t("That is no address.", "Das ist keine Adresse.")) });
       values.OIDC_CLIENT_ID = await iv.ask({ id: "si.oidcid", q: "Client ID" });
       values.OIDC_CLIENT_SECRET = await iv.secret({ id: "si.oidcsecret", q: "Client secret" });
       const label = await iv.ask({ id: "si.oidcname", q: t("Text on the button", "Text auf dem Knopf"), def: "Single Sign-On" });
@@ -467,7 +467,7 @@ async function askSignIn(iv: Interview, url: string, api: string, { reviews }: {
       methods.push("oidc");
       names.push(label);
     }
-    if (reviews && (await iv.confirm({ id: "si.reviews", help: t("Claude then runs on the server with your own subscription. For that, Quarterdeck gets access to Docker, which means full control over the server.", "Claude läuft dann mit deinem eigenen Abo auf dem Server. Dafür bekommt Quarterdeck Zugriff auf Docker und damit die volle Kontrolle über den Server."), q: t("Let Claude review pull requests?", "Pull Requests von Claude prüfen lassen?"), def: false }))) {
+    if (reviews && (await iv.confirm({ id: "si.reviews", help: t("Claude then runs on the server with your own subscription. For that, Quarterstack gets access to Docker, which means full control over the server.", "Claude läuft dann mit deinem eigenen Abo auf dem Server. Dafür bekommt Quarterstack Zugriff auf Docker und damit die volle Kontrolle über den Server."), q: t("Let Claude review pull requests?", "Pull Requests von Claude prüfen lassen?"), def: false }))) {
       values.REVIEW_RUNNER = "docker";
       values.CLAUDE_CODE_OAUTH_TOKEN = await iv.secret({ id: "si.claude", help: t("Get the token with: claude setup-token", "Das Token bekommst du mit: claude setup-token"), q: t("Token of Claude", "Token von Claude") });
       summary.push(t("reviews by Claude", "Reviews durch Claude"));
@@ -502,14 +502,14 @@ function readConfiguration(file: string): Record<string, string> {
   if (!existsSync(file)) return {};
   const text = readFileSync(file, "utf8");
   if (!file.endsWith(".yaml")) return parseEnvFile(text);
-  const env = (parseYaml(text) as { services?: { quarterdeck?: { environment?: Record<string, unknown> } } } | null)?.services?.quarterdeck?.environment ?? {};
+  const env = (parseYaml(text) as { services?: { quarterstack?: { environment?: Record<string, unknown> } } } | null)?.services?.quarterstack?.environment ?? {};
   return Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v).replaceAll("$$", "$")]));
 }
 
 function applyFile(iv: Interview, plan: Plan, values: Record<string, string>, deps: WizardDeps): WizardResult {
   const { io } = iv;
   const { envFile } = deps;
-  const url = values.QD_PUBLIC_URL!;
+  const url = values.QS_PUBLIC_URL!;
   const file = targetFile(deps, plan.way as "here" | "file", url);
   const before = existsSync(file) ? readFileSync(file, "utf8") : null;
   const known = readConfiguration(file);
@@ -522,23 +522,23 @@ function applyFile(iv: Interview, plan: Plan, values: Record<string, string>, de
   const backup = before ? t(` The file before is ${file}.bak.`, ` Die Datei davor ist ${file}.bak.`) : "";
   const next: string[] = [];
   if (plan.way === "here" && envFile) {
-    writeFileSync(file, updateEnvFile(before ?? "# Quarterdeck configuration, written by qd setup\n", kept), { mode: 0o600 });
+    writeFileSync(file, updateEnvFile(before ?? "# Quarterstack configuration, written by qs setup\n", kept), { mode: 0o600 });
     io.out(t(`✓ Wrote ${file}.${backup}`, `✓ ${file} geschrieben.${backup}`));
-    next.push(t("Start it with: docker compose up -d   (it runs already? docker compose restart quarterdeck)", "Starte es mit: docker compose up -d   (läuft es schon? docker compose restart quarterdeck)"));
+    next.push(t("Start it with: docker compose up -d   (it runs already? docker compose restart quarterstack)", "Starte es mit: docker compose up -d   (läuft es schon? docker compose restart quarterstack)"));
   } else if (plan.way === "here") {
     const source = deps.source ?? defaultSource();
     const { hostname, port } = new URL(url);
     const listen = `${plan.proxy === "own" && (url.startsWith("https:") || /^(localhost|127\.)/.test(hostname)) ? "127.0.0.1" : "0.0.0.0"}:${url.startsWith("https:") ? 8080 : port || 80}`;
     const env = { ...kept, ...(url.startsWith("https:") && { TRUST_PROXY: "true" }) };
-    writeFileSync(file, composeFile(`ghcr.io/${source.split("/")[0]!.toLowerCase()}/quarterdeck:edge`, env, url, plan.proxy ?? "own", listen), { mode: 0o600 });
+    writeFileSync(file, composeFile(`ghcr.io/${source.split("/")[0]!.toLowerCase()}/quarterstack:edge`, env, url, plan.proxy ?? "own", listen), { mode: 0o600 });
     io.out(t(`✓ Wrote ${file}.${backup} It contains passwords and keys.`, `✓ ${file} geschrieben.${backup} Sie enthält Passwörter und Schlüssel.`));
     next.push(t("Start it with these two commands (Docker has to run):", "Starte es mit diesen zwei Befehlen (Docker muss laufen):"), `  cd "${dirname(resolve(file))}"`, "  docker compose up -d", "", t(`Then open ${url}`, `Öffne dann ${url}`));
   } else {
     writeFileSync(file, updateEnvFile("# Import these variables into your platform, then delete this file.\n", kept), { mode: 0o600 });
     io.out(t(`✓ Wrote ${file}. It contains passwords: import it into the environment variables of your platform, then delete it.`, `✓ ${file} geschrieben. Sie enthält Passwörter: Übernimm sie in die Umgebungsvariablen deiner Plattform und lösche sie danach.`));
-    next.push(t("Container: ghcr.io, image quarterdeck, port 8080. Functions: quarterdeck-serverless.zip of a release. More: docs/en/deployment.md", "Container: ghcr.io, Image quarterdeck, Port 8080. Funktionen: quarterdeck-serverless.zip eines Release. Mehr: docs/de/deployment.md"));
+    next.push(t("Container: ghcr.io, image quarterstack, port 8080. Functions: quarterstack-serverless.zip of a release. More: docs/en/deployment.md", "Container: ghcr.io, Image quarterstack, Port 8080. Funktionen: quarterstack-serverless.zip eines Release. Mehr: docs/de/deployment.md"));
     if (kept.SCHEDULER === "off") {
-      const api = kept.QD_API_URL ?? `${kept.QD_PUBLIC_URL}/api`;
+      const api = kept.QS_API_URL ?? `${kept.QS_PUBLIC_URL}/api`;
       next.push(t("Let a cron service call these addresses every minute, with the header Authorization: Bearer <CRON_SECRET from the file>:", "Lass einen Cron-Dienst diese Adressen jede Minute aufrufen, mit dem Header Authorization: Bearer <CRON_SECRET aus der Datei>:"));
       for (const job of ["digest", "usage"]) next.push(`  ${api}/v1/internal/${job}/run`);
     }
@@ -639,7 +639,7 @@ function saveKeys(io: TerminalIo, folder: string, answer: RepositoryAnswer, url:
   writeFileSync(
     file,
     [
-      `Quarterdeck, ${url}`,
+      `Quarterstack, ${url}`,
       "",
       ...(existingData ? [] : [t("Setup code, needed once for the first account:", "Setup-Code, einmal nötig für den ersten Account:"), firstAccountCode(values.SESSION_SECRET!), ""]),
       t("Encryption key. Without it, the stored tokens in a backup of the database are unreadable:", "Schlüssel. Ohne ihn sind die gespeicherten Tokens in einer Sicherung der Datenbank nicht lesbar:"),

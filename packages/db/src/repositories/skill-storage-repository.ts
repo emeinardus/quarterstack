@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { GitHubConnectionId, SkillProblem, SkillStorage, SkillStorageRepository, UserId } from "@quarterdeck/core";
+import type { GitHubConnectionId, SkillProblem, SkillStorage, SkillStorageRepository, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 
 export class SqlSkillStorageRepository implements SkillStorageRepository {

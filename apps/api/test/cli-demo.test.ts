@@ -23,11 +23,11 @@ async function setup() {
   const lines: string[] = [];
   const errs: string[] = [];
   const io = { out: (l: string) => lines.push(l), err: (l: string) => errs.push(l) };
-  const deps: SkillsDeps = { fetch: globalThis.fetch as never, env: { QD_URL: url, QD_TOKEN: token }, credentialsFile: join(mkdtempSync(join(tmpdir(), "qd-demo-")), "c.json") };
+  const deps: SkillsDeps = { fetch: globalThis.fetch as never, env: { QS_URL: url, QS_TOKEN: token }, credentialsFile: join(mkdtempSync(join(tmpdir(), "qs-demo-")), "c.json") };
   return { me, io, lines, errs, deps };
 }
 
-describe("qd demo", () => {
+describe("qs demo", () => {
   it("loads examples, refuses to load twice, and removes them again", async () => {
     const s = await setup();
     const mine = await s.me.post("/api/v1/projects", { name: "My own project" });

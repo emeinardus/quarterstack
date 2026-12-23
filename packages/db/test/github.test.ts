@@ -10,7 +10,7 @@ import {
   type RemoteRepo,
   type User,
   type UserId,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlGitHubConnectionRepository, SqlProjectRepository, SqlTrackedRepoRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

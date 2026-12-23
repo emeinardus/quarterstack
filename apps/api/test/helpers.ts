@@ -1,8 +1,8 @@
 import request from "supertest";
 import type { INestApplication } from "@nestjs/common";
-import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
-import { firstAccountCode, type PasswordHasher } from "@quarterdeck/core";
+import { configSchema, generateInstanceSecrets } from "@quarterstack/config";
+import { createDb, migrateToLatest } from "@quarterstack/db";
+import { firstAccountCode, type PasswordHasher } from "@quarterstack/core";
 import { SIGNIN_SETTINGS } from "../src/tokens";
 import { createApp, type AppDeps } from "../src/create-app";
 import { createLogger } from "../src/logger";
@@ -13,7 +13,7 @@ const fakeHasher: PasswordHasher = { hash: async (p) => `plain:${p}`, verify: as
 export async function readyApp(signup: "first-user" | "open" | "closed" = "first-user", extra: { deps?: Partial<AppDeps>; config?: Record<string, unknown>; envFile?: string; platformOwnsEnv?: boolean; webDir?: string } = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
-  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, NOTIFICATION_LANGUAGE: "de", ...generateInstanceSecrets(), ...extra.config });
+  const config = configSchema.parse({ QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: signup, NOTIFICATION_LANGUAGE: "de", ...generateInstanceSecrets(), ...extra.config });
   const app = await createApp({ runtime: { mode: "ready", config, db, envFile: extra.envFile ?? "none", webDir: extra.webDir ?? null, platformOwnsEnv: extra.platformOwnsEnv }, logger: createLogger("silent" as "info"), hasher: fakeHasher, ...extra.deps });
   await app.init();
   return { app, db, setupCode: firstAccountCode(config.SESSION_SECRET) };

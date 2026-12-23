@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BranchMoved, DomainError, GitHubTokenRejected, invalid, upstream, type HostedChange, type HostedEntry, type HostedRepo, type SkillHost } from "@quarterdeck/core";
+import { BranchMoved, DomainError, GitHubTokenRejected, invalid, upstream, type HostedChange, type HostedEntry, type HostedRepo, type SkillHost } from "@quarterstack/core";
 import { GITHUB_COM, type GitHubUrls } from "./urls";
 
 type Fetch = typeof fetch;
@@ -120,7 +120,7 @@ export class GitHubSkillHost implements SkillHost {
     try {
       res = await this.http(this.urls.api + to, {
         method,
-        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "quarterdeck", ...(body && { "content-type": "application/json" }) },
+        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "quarterstack", ...(body && { "content-type": "application/json" }) },
         body: body && JSON.stringify(body),
       });
     } catch {

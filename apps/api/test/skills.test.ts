@@ -154,7 +154,7 @@ describe("personal access tokens", () => {
   it("are made once, listed without the secret and revoked", async () => {
     const { me } = await setup();
     const made = await me.post("/api/v1/tokens", { name: "laptop", scope: "skills" }).expect(201);
-    expect(made.body.token).toMatch(/^qd_pat_[A-Za-z0-9_-]{43}$/);
+    expect(made.body.token).toMatch(/^qs_pat_[A-Za-z0-9_-]{43}$/);
     const list = await me.get("/api/v1/tokens").expect(200);
     expect(list.body.items).toEqual([expect.objectContaining({ name: "laptop", scope: "skills", prefix: made.body.token.slice(0, 13) })]);
     expect(JSON.stringify(list.body)).not.toContain(made.body.token);
@@ -191,10 +191,10 @@ describe("personal access tokens", () => {
     await get("/api/v1/me/sessions", full).expect(403);
     await get("/api/v1/me", full).expect(200);
     await request(a.getHttpServer()).post("/api/v1/tokens").set("authorization", `Bearer ${full}`).send({ name: "evil", scope: "full" }).expect(403);
-    await get("/api/v1/skills", "qd_pat_wrong").expect(401);
+    await get("/api/v1/skills", "qs_pat_wrong").expect(401);
     await get("/api/v1/skills", "not-a-token").expect(401);
     // A bad token on a public route does not get in the way of public use.
-    await get("/healthz", "qd_pat_wrong").expect(200);
+    await get("/healthz", "qs_pat_wrong").expect(200);
   });
 
   it("stop working when they expire", async () => {

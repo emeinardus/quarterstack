@@ -1,6 +1,6 @@
 # Language
 
-English is the main language of Quarterdeck: code, commit messages, command line, API error messages and documentation. The documentation is also available in German.
+English is the main language of Quarterstack: code, commit messages, command line, API error messages and documentation. The documentation is also available in German.
 
 ## Web interface
 

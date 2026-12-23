@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
-import type { NotificationService, SnippetId, SnippetService, StandupHistoryService, StandupService } from "@quarterdeck/core";
+import type { NotificationService, SnippetId, SnippetService, StandupHistoryService, StandupService } from "@quarterstack/core";
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";

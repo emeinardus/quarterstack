@@ -1,10 +1,10 @@
 # Cloud-Verbrauch
 
-Quarterdeck zeigt, wie viel ihrer Kontingente deine Cloud-Konten verbrauchen, und warnt bei 80 % und 95 %. **Im Kern ist kein Anbieter eingebaut.** Jedes Konto arbeitet über ein *Anbieter-Plugin*, und du legst Konten für alles an, was du nutzt: einen Hoster, einen Datenbankdienst, einen Objektspeicher, einen eigenen Server.
+Quarterstack zeigt, wie viel ihrer Kontingente deine Cloud-Konten verbrauchen, und warnt bei 80 % und 95 %. **Im Kern ist kein Anbieter eingebaut.** Jedes Konto arbeitet über ein *Anbieter-Plugin*, und du legst Konten für alles an, was du nutzt: einen Hoster, einen Datenbankdienst, einen Objektspeicher, einen eigenen Server.
 
 ## In der Web-App
 
-*Mehr → Cloud-Verbrauch*. Konto hinzufügen: Anbieter-Plugin wählen, dem Konto einen Namen geben, optional einen **Bereich** (deine eigenen Gruppen; Konten werden danach gruppiert), die Felder des Plugins und den Tag, an dem der Abrechnungszeitraum beginnt. Quarterdeck **prüft die Verbindung vor dem Speichern**. Jedes Konto zeigt seine Zahlen als Balken (gelb ab 80 %, rot ab 95 %), die Zeit des letzten Abrufs und, falls der letzte Abruf scheiterte, den Grund. Ein fehlgeschlagener Abruf behält die letzten guten Zahlen.
+*Mehr → Cloud-Verbrauch*. Konto hinzufügen: Anbieter-Plugin wählen, dem Konto einen Namen geben, optional einen **Bereich** (deine eigenen Gruppen; Konten werden danach gruppiert), die Felder des Plugins und den Tag, an dem der Abrechnungszeitraum beginnt. Quarterstack **prüft die Verbindung vor dem Speichern**. Jedes Konto zeigt seine Zahlen als Balken (gelb ab 80 %, rot ab 95 %), die Zeit des letzten Abrufs und, falls der letzte Abruf scheiterte, den Grund. Ein fehlgeschlagener Abruf behält die letzten guten Zahlen.
 
 Du kannst je Zahl ein **eigenes Limit** setzen (es gilt vor dem Limit, das ein Anbieter meldet), ein Konto pausieren, sofort aktualisieren oder entfernen (die gespeicherten Zugangsdaten werden mitgelöscht).
 
@@ -45,10 +45,10 @@ Ein Plugin setzt `UsageProvider` um (`packages/core/src/ports/usage.ts`):
 | `test(credentials)` | prüft den Zugang, liefert `{ok: true, accountLabel?, plan?}` oder `{ok: false, error}` |
 | `fetchUsage(credentials, period)` | liefert `{approximate, plan?, metrics: [{key, label, unit, value, limit?, breakdown?}]}` für den Abrechnungszeitraum |
 
-Das Plugin liegt in einem npm-Paket oder einer Datei, die `usageProviders` (ein Array) oder einen Default-Export liefert, und steht in `QD_PLUGINS` (Paketnamen oder absolute Dateipfade, kommagetrennt). **Ein Plugin ist Code, der auf deinem Server mit Zugriff auf die Zugangsdaten seiner Konten läuft: Installiere nur Plugins, denen du vertraust.** Ein Plugin, das sich nicht laden lässt, verhindert den Start, damit ein Tippfehler nicht unbemerkt bleibt. Die Ausgabe eines Plugins wird geprüft: Nur endliche Zahlen und kurze Texte bleiben erhalten; Aufrufe brechen nach 20 Sekunden ab.
+Das Plugin liegt in einem npm-Paket oder einer Datei, die `usageProviders` (ein Array) oder einen Default-Export liefert, und steht in `QS_PLUGINS` (Paketnamen oder absolute Dateipfade, kommagetrennt). **Ein Plugin ist Code, der auf deinem Server mit Zugriff auf die Zugangsdaten seiner Konten läuft: Installiere nur Plugins, denen du vertraust.** Ein Plugin, das sich nicht laden lässt, verhindert den Start, damit ein Tippfehler nicht unbemerkt bleibt. Die Ausgabe eines Plugins wird geprüft: Nur endliche Zahlen und kurze Texte bleiben erhalten; Aufrufe brechen nach 20 Sekunden ab.
 
 ```js
-// /opt/qd/mein-hoster.mjs
+// /opt/qs/mein-hoster.mjs
 export const usageProviders = [{
   id: "mein-hoster",
   displayName: "Mein Hoster",
@@ -60,7 +60,7 @@ export const usageProviders = [{
 }];
 ```
 
-`QD_PLUGINS=/opt/qd/mein-hoster.mjs`
+`QS_PLUGINS=/opt/qs/mein-hoster.mjs`
 
 ## Stand
 

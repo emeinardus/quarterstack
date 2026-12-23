@@ -17,7 +17,7 @@ pnpm docs:generate    # regenerate docs/{de,en}/configuration.md
 | `packages/core` | domain, use cases and ports — no infrastructure, no vendor |
 | `packages/db` | Kysely repositories and migrations (PostgreSQL, SQLite) |
 | `apps/api` | NestJS API, sign-in providers, setup mode, server and serverless entries |
-| `apps/cli` | `qd`; wizard plugins in `src/setup` |
+| `apps/cli` | `qs`; wizard plugins in `src/setup` |
 | `apps/web` | React web app (PWA, mobile first) |
 | `deploy` | Dockerfiles, Compose, optional platform templates (`deploy/vercel`) |
 | `docs/adr` | architecture decisions |
@@ -33,6 +33,6 @@ pnpm docs:generate    # regenerate docs/{de,en}/configuration.md
 ## Publishing a version
 
 1. Set the version in `packages/config/src/version.ts` and give `CHANGELOG.md` a section `## [x.y.z]`.
-2. Push the tag `vx.y.z`. The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qd.cjs`, `quarterdeck-web.zip`, `quarterdeck-serverless.zip` and `SHA256SUMS`.
+2. Push the tag `vx.y.z`. The workflow *release* refuses a tag that does not match and publishes the container images and a GitHub release with `qs.cjs`, `quarterstack-web.zip`, `quarterstack-serverless.zip` and `SHA256SUMS`.
 
 Instances with a [deployment repository](own-repository.md) get a pull request within a day. A tag with a suffix such as `v1.5.0-rc.1` becomes a pre-release that is proposed to nobody. Every push to `main` replaces the files of the `edge` pre-release. `pnpm bundle:release` builds the same files in `dist/release`.

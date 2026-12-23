@@ -2,25 +2,25 @@
 
 [English](../en/database.md)
 
-Quarterdeck speichert alles in einer Datenbank. Du wählst sie mit `DATABASE_URL`, im Einrichtungsassistenten oder in der Konfiguration. Beide Assistenten nehmen jeden `postgres://`-Link.
+Quarterstack speichert alles in einer Datenbank. Du wählst sie mit `DATABASE_URL`, im Einrichtungsassistenten oder in der Konfiguration. Beide Assistenten nehmen jeden `postgres://`-Link.
 
 ## SQLite (Standard)
 
 Eine Datei neben der Konfiguration. Es muss nichts laufen. Sie braucht eine dauerhafte Festplatte und geht deshalb nicht auf Serverless-Plattformen.
 
-## PostgreSQL neben Quarterdeck
+## PostgreSQL neben Quarterstack
 
-`docker compose --profile postgres up -d` startet einen PostgreSQL-Container neben der App. Ändere vor dem ersten Start das Passwort in `deploy/compose/compose.yaml`. Link: `postgres://quarterdeck:<Passwort>@postgres:5432/quarterdeck`.
+`docker compose --profile postgres up -d` startet einen PostgreSQL-Container neben der App. Ändere vor dem ersten Start das Passwort in `deploy/compose/compose.yaml`. Link: `postgres://quarterstack:<Passwort>@postgres:5432/quarterstack`.
 
 ## PostgreSQL auf deinem eigenen Server
 
 Kopiere `deploy/compose/database.yaml` auf den Server und starte:
 
 ```bash
-QD_DB_PASSWORD=<lang und zufällig> QD_DB_BIND=<private Adresse> docker compose -f database.yaml up -d
+QS_DB_PASSWORD=<lang und zufällig> QS_DB_BIND=<private Adresse> docker compose -f database.yaml up -d
 ```
 
-Link: `postgres://quarterdeck:<Passwort>@<private Adresse>:5432/quarterdeck` (Sonderzeichen im Passwort als `%XX` schreiben). Die Vorlage verschlüsselt nicht: Verbinde über ein privates Netz oder ein VPN und öffne den Port nicht ins Internet. Ohne `QD_DB_BIND` hört die Datenbank nur auf dem Server selbst.
+Link: `postgres://quarterstack:<Passwort>@<private Adresse>:5432/quarterstack` (Sonderzeichen im Passwort als `%XX` schreiben). Die Vorlage verschlüsselt nicht: Verbinde über ein privates Netz oder ein VPN und öffne den Port nicht ins Internet. Ohne `QS_DB_BIND` hört die Datenbank nur auf dem Server selbst.
 
 ## Ein Anbieter
 
@@ -39,7 +39,7 @@ Supabase und Amazon signieren das Serverzertifikat selbst, deshalb scheitert `ss
 postgres://user:password@host:5432/database?sslmode=verify-full&sslrootcert=/data/ca.crt
 ```
 
-Mit Docker legst du die Datei ins Daten-Volume: `docker compose cp ca.crt quarterdeck:/data/ca.crt`. Auf einer Plattform ohne Dateien (zum Beispiel Vercel) geht das noch nicht; `?sslmode=no-verify` verschlüsselt, prüft aber nicht, wer antwortet.
+Mit Docker legst du die Datei ins Daten-Volume: `docker compose cp ca.crt quarterstack:/data/ca.crt`. Auf einer Plattform ohne Dateien (zum Beispiel Vercel) geht das noch nicht; `?sslmode=no-verify` verschlüsselt, prüft aber nicht, wer antwortet.
 
 Ein Link ohne `sslmode` ist **unverschlüsselt**. Die Assistenten sagen das bei einem öffentlichen Host.
 

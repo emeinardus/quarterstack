@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PersonExport } from "@quarterdeck/db";
+import type { PersonExport } from "@quarterstack/db";
 import { strToU8, zipSync, type Zippable } from "fflate";
 
 type Row = Record<string, unknown>;
 type Language = "en" | "de";
 
 const README: Record<Language, string> = {
-  en: `Your data from Quarterdeck
+  en: `Your data from Quarterstack
 
 data.json      everything, one list per kind (projects, tasks, notes, bookmarks, snippets, days of the standup, ...)
 notes/         every note as a Markdown file; opens in Obsidian, VS Code or any editor
@@ -15,7 +15,7 @@ bookmarks.csv  all bookmarks for a spreadsheet
 
 Not included: passwords, tokens and credentials. The files of your skills are in your skills repository on GitHub.
 `,
-  de: `Deine Daten aus Quarterdeck
+  de: `Deine Daten aus Quarterstack
 
 data.json      alles, je Art eine Liste (Projekte, Aufgaben, Notizen, Lesezeichen, Snippets, Standup-Tage, ...)
 notes/         jede Notiz als Markdown-Datei; lässt sich mit Obsidian, VS Code oder jedem Editor öffnen
@@ -55,7 +55,7 @@ export function personZip(data: PersonExport, options: { version: string; at: Da
 
   const files: Zippable = {
     "README.txt": strToU8(README[options.language].replaceAll("\n", "\r\n")),
-    "data.json": strToU8(JSON.stringify({ quarterdeck: "personal-export", format: 1, version: options.version, createdAt: options.at.toISOString(), ...data }, null, 2)),
+    "data.json": strToU8(JSON.stringify({ quarterstack: "personal-export", format: 1, version: options.version, createdAt: options.at.toISOString(), ...data }, null, 2)),
     "tasks.csv": csv(
       ["project", "title", "status", "priority", "due", "description", "created", "updated"],
       rows("tasks").map((t) => [projects.get(t.project_id), t.title, t.status, t.priority, t.due_date, t.description, t.created_at, t.updated_at]),

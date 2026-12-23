@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GitHubRepoGone, GitHubReviewRefused, GitHubReviewRejected, GitHubTokenRejected, DomainError } from "@quarterdeck/core";
+import { GitHubRepoGone, GitHubReviewRefused, GitHubReviewRejected, GitHubTokenRejected, DomainError } from "@quarterstack/core";
 import { FetchReviewClient } from "../src/github/review-client";
 
 const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" }, ...init });

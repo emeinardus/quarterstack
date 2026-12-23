@@ -182,7 +182,7 @@ async function closeAndReopenWithoutSecret() {
 
 describe("plugins", () => {
   it("loads providers from a file, and refuses mistakes", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "qd-plugin-"));
+    const dir = mkdtempSync(join(tmpdir(), "qs-plugin-"));
     const file = join(dir, "plugin.mjs");
     writeFileSync(file, `export const usageProviders = [{ id: "demo", displayName: "Demo", fields: [], test: async () => ({ ok: true }), fetchUsage: async () => ({ approximate: false, metrics: [{ key: "x", label: "X", unit: "", value: 1 }] }) }];`);
     const loaded = await loadUsagePlugins([file]);

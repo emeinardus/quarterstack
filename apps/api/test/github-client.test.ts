@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DomainError, GitHubRepoGone, GitHubTokenRejected } from "@quarterdeck/core";
+import { DomainError, GitHubRepoGone, GitHubTokenRejected } from "@quarterstack/core";
 import { FetchGitHubClient } from "../src/github/client";
 
 const apiRepo = (n: number) => ({ id: n, full_name: `o/r${n}`, name: `r${n}`, private: n % 2 === 0, archived: false, default_branch: "trunk", description: null, owner: { login: "o", type: "Organization" } });

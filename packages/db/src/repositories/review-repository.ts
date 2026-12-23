@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReviewReport, ReviewRule, ReviewRuleId, ReviewRuleRepository, ReviewRun, ReviewRunFilter, ReviewRunId, ReviewRunPatch, ReviewRunRepository, ReviewRunStatus, SkillId, TrackedRepoId, UserId } from "@quarterdeck/core";
+import type { ReviewReport, ReviewRule, ReviewRuleId, ReviewRuleRepository, ReviewRun, ReviewRunFilter, ReviewRunId, ReviewRunPatch, ReviewRunRepository, ReviewRunStatus, SkillId, TrackedRepoId, UserId } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { ReviewRulesTable, ReviewRunsTable } from "../schema";

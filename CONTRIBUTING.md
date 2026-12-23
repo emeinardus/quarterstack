@@ -4,11 +4,11 @@ Thank you for wanting to help. Contributions come in as **pull requests**; only 
 
 1. For anything larger than a fix, open an issue first, so that nobody works for nothing.
 2. Fork the repository and make a branch in your fork.
-3. Open a pull request against `main`. The checks `test` and `docker` have to pass.
+3. Open a pull request against `main`. The checks `test`, `docker` and `agreement` have to pass.
 
 ## Rules
 
-- Sign off every commit (`git commit -s`, [Developer Certificate of Origin](https://developercertificate.org)).
+- Accept the [contributor agreement](CLA.md) by ticking its box in the pull request. You keep the rights to your work; the project may also be offered under other licenses.
 - Use Conventional Commits (`feat:`, `fix:`, `chore:` …).
 - Code, comments and file names are in English; every source file starts with `// SPDX-License-Identifier: AGPL-3.0-only`.
 - `pnpm build && pnpm test` must pass. Repository tests must pass on SQLite and PostgreSQL.

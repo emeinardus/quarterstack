@@ -18,14 +18,14 @@
 
 ## Restart
 
-The button **Restart now** appears only when something starts the server again: the Docker image sets `QD_SUPERVISED=1` (Docker brings a stopped container back with its `restart` policy). Anywhere else (a bare `node` process, systemd without `Restart=`), restart the server yourself, or set `QD_SUPERVISED=1` once your process manager restarts it. The page reloads when the server answers again.
+The button **Restart now** appears only when something starts the server again: the Docker image sets `QS_SUPERVISED=1` (Docker brings a stopped container back with its `restart` policy). Anywhere else (a bare `node` process, systemd without `Restart=`), restart the server yourself, or set `QS_SUPERVISED=1` once your process manager restarts it. The page reloads when the server answers again.
 
 ## What cannot be changed here
 
 | Case | Why |
 | --- | --- |
 | `DATABASE_URL`, `SESSION_SECRET`, `ENCRYPTION_KEY`, `ENCRYPTION_KEY_PREVIOUS` (shown as *locked*) | A wrong value locks everyone out or makes stored tokens unreadable. Change them in the file as described in the [configuration](configuration.md); move a database with [export and import](backup-and-move.md). |
-| `QD_PLUGINS`, `REVIEW_CLAUDE_BIN` (shown as *locked*) | They name programs the server runs. Whoever may do that has access to the server itself: change them in the file or the environment. |
+| `QS_PLUGINS`, `REVIEW_CLAUDE_BIN` (shown as *locked*) | They name programs the server runs. Whoever may do that has access to the server itself: change them in the file or the environment. |
 | Keys set by the platform: process environment or `KEY_FILE` secrets (shown as *from the platform*) | They win over the file, so a change here would have no effect. Change them where they are set. |
 | Serverless platforms such as Vercel | The platform owns the environment; the page only shows. |
 | Keys marked *planned* | They have no effect yet and are not listed. |

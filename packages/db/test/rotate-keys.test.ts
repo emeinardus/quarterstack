@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "kysely";
-import { AesGcmCrypto, ulid } from "@quarterdeck/core";
+import { AesGcmCrypto, ulid } from "@quarterstack/core";
 import { createDb, ENCRYPTED_COLUMNS, migrateToLatest, rotateKeys } from "../src";
 
 const key = (n: number) => Buffer.alloc(32, n).toString("base64");

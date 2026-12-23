@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ExternalIdentity } from "@quarterdeck/core";
+import type { ExternalIdentity } from "@quarterstack/core";
 import { GITHUB_COM, type GitHubUrls } from "../github/urls";
 
 /** An external sign-in method. The core only sees the resulting ExternalIdentity. */
@@ -44,7 +44,7 @@ export class GitHubLoginProvider implements LoginProvider {
     });
     const token = (await tokenRes.json()) as { access_token?: string; error_description?: string };
     if (!token.access_token) throw new Error(token.error_description ?? "GitHub did not return a token");
-    const headers = { authorization: `Bearer ${token.access_token}`, accept: "application/vnd.github+json", "user-agent": "quarterdeck" };
+    const headers = { authorization: `Bearer ${token.access_token}`, accept: "application/vnd.github+json", "user-agent": "quarterstack" };
     const user = (await (await this.http(`${this.urls.api}/user`, { headers })).json()) as { id: number; login: string; name: string | null };
     const emails = (await (await this.http(`${this.urls.api}/user/emails`, { headers })).json()) as { email: string; primary: boolean; verified: boolean }[];
     const primary = Array.isArray(emails) ? (emails.find((e) => e.primary && e.verified) ?? emails.find((e) => e.verified)) : undefined;

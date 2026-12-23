@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { invalid, type GitHubConnectionInfo, type GitHubService, type UserId } from "@quarterdeck/core";
+import { invalid, type GitHubConnectionInfo, type GitHubService, type UserId } from "@quarterstack/core";
 import { newFlow, type FlowState } from "../auth/flow-cookie";
 import type { GitHubOAuth } from "./oauth";
 

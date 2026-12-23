@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { updateEnvFile } from "@quarterdeck/config";
+import { updateEnvFile } from "@quarterstack/config";
 import { z } from "zod";
 import { t } from "../../setup/i18n";
 import { backend } from "../adapter";
@@ -11,13 +11,13 @@ export const BACKEND_SCRIPT = `#!/bin/sh
 # Puts the backend online. Called by the Deploy workflow; exit code 0 means it worked.
 # Afterwards the workflow checks that the new version answers under backend.url.
 #
-#   QD_VERSION     the version, e.g. 1.4.0
-#   QD_IMAGE       container image of this version (listens on port 8080)
-#   QD_FUNCTIONS   folder with the backend for function platforms: api/index.js exports a Node handler (req, res)
-#   QD_ENV_FILE    file with the complete configuration as KEY=value, secrets included
+#   QS_VERSION     the version, e.g. 1.4.0
+#   QS_IMAGE       container image of this version (listens on port 8080)
+#   QS_FUNCTIONS   folder with the backend for function platforms: api/index.js exports a Node handler (req, res)
+#   QS_ENV_FILE    file with the complete configuration as KEY=value, secrets included
 #                  (values with special characters are in double quotes)
-#   QD_ENV_JSON    the same as a JSON object
-#   QD_SITE        folder with the web app, only with frontend.type: backend
+#   QS_ENV_JSON    the same as a JSON object
+#   QS_SITE        folder with the web app, only with frontend.type: backend
 #
 # Every repository secret is there under its own name, so tokens of your platform are too.
 set -eu
@@ -28,15 +28,15 @@ exit 1
 # Examples, one is enough:
 #
 # Fly.io (secret FLY_API_TOKEN)
-#   jq -r 'to_entries[] | "\\(.key)=\\(.value)"' "$QD_ENV_JSON" | flyctl secrets import --app my-app --stage
-#   flyctl deploy --app my-app --image "$QD_IMAGE"
+#   jq -r 'to_entries[] | "\\(.key)=\\(.value)"' "$QS_ENV_JSON" | flyctl secrets import --app my-app --stage
+#   flyctl deploy --app my-app --image "$QS_IMAGE"
 #
 # Azure Container Apps (signed in with az login)
-#   az containerapp update --name my-app --resource-group my-group --image "$QD_IMAGE"
+#   az containerapp update --name my-app --resource-group my-group --image "$QS_IMAGE"
 #
 # Kubernetes (secret with a kubeconfig)
-#   jq '{apiVersion: "v1", kind: "Secret", metadata: {name: "quarterdeck"}, stringData: .}' "$QD_ENV_JSON" | kubectl apply -f -
-#   kubectl set image deployment/quarterdeck quarterdeck="$QD_IMAGE"
+#   jq '{apiVersion: "v1", kind: "Secret", metadata: {name: "quarterstack"}, stringData: .}' "$QS_ENV_JSON" | kubectl apply -f -
+#   kubectl set image deployment/quarterstack quarterstack="$QS_IMAGE"
 `;
 
 /** The way to every system that has no file of its own here: a script in the person's repository. */
@@ -55,14 +55,14 @@ export const script = backend({
   async deploy({ spec, env, image, release, secrets, check, functionBundle, site }) {
     check(new Set());
     const dir = workFolder();
-    const envFile = join(dir, "quarterdeck.env");
+    const envFile = join(dir, "quarterstack.env");
     writeFileSync(envFile, updateEnvFile("", env), { mode: 0o600 });
-    const envJson = join(dir, "quarterdeck.json");
+    const envJson = join(dir, "quarterstack.json");
     writeFileSync(envJson, JSON.stringify(env), { mode: 0o600 });
     chmodSync(dir, 0o700);
     writeFiles(join(dir, "functions"), await functionBundle());
     if (site) writeFiles(join(dir, "site"), site);
-    await runScript(spec.run, secrets, { QD_VERSION: release.version, QD_IMAGE: image, QD_FUNCTIONS: join(dir, "functions"), QD_ENV_FILE: envFile, QD_ENV_JSON: envJson, ...(site && { QD_SITE: join(dir, "site") }) });
+    await runScript(spec.run, secrets, { QS_VERSION: release.version, QS_IMAGE: image, QS_FUNCTIONS: join(dir, "functions"), QS_ENV_FILE: envFile, QS_ENV_JSON: envJson, ...(site && { QS_SITE: join(dir, "site") }) });
     return {};
   },
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomUUID } from "node:crypto";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from "@nestjs/common";
-import { DomainError, type AreaId, type ProjectService, type GitHubConnectionId, type GitHubDataService, type GitHubService, type IssueState, type ProjectId, type PullRequestState, type TrackedRepoId } from "@quarterdeck/core";
+import { DomainError, type AreaId, type ProjectService, type GitHubConnectionId, type GitHubDataService, type GitHubService, type IssueState, type ProjectId, type PullRequestState, type TrackedRepoId } from "@quarterstack/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { FLOW_COOKIE, sealFlow } from "../auth/flow-cookie";

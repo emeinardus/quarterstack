@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bookmark, BookmarkId, BookmarkRepository, Page, PageRequest, UserId } from "@quarterdeck/core";
+import type { Bookmark, BookmarkId, BookmarkRepository, Page, PageRequest, UserId } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { BookmarksTable } from "../schema";

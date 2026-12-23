@@ -1,6 +1,6 @@
 # GitHub connection
 
-Connect one or more GitHub accounts, choose which repositories Quarterdeck tracks and assign them to your projects. Quarterdeck **reads** the repositories themselves and their pull requests and issues. It writes only when you create a release (see [Releases](releases.md)), post a review (see [Claude reviews](reviews.md)) or change a [skill](skills.md), and only there into the repository you chose for skills.
+Connect one or more GitHub accounts, choose which repositories Quarterstack tracks and assign them to your projects. Quarterstack **reads** the repositories themselves and their pull requests and issues. It writes only when you create a release (see [Releases](releases.md)), post a review (see [Claude reviews](reviews.md)) or change a [skill](skills.md), and only there into the repository you chose for skills.
 
 ## 1. Create an OAuth app at GitHub
 
@@ -8,32 +8,32 @@ At GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*.
 
 | Field | Value |
 | --- | --- |
-| Homepage URL | your `QD_PUBLIC_URL` |
+| Homepage URL | your `QS_PUBLIC_URL` |
 | Callback URL (Redirect URI) | `<API address>/v1/auth/github/callback` (the same address as for GitHub sign-in) |
 
 The quickest way: an admin opens the **GitHub** page, which shows the values to enter on GitHub, takes the client id and secret, saves them and restarts the server. Or set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` yourself (see [Configuration](configuration.md)). Without them nothing can be connected. One OAuth app serves sign-in and the GitHub connection.
 
 ## 2. Permissions
 
-Quarterdeck asks GitHub for the permissions in `GITHUB_SCOPES`. The default is `repo`, which is what GitHub requires to list **private** repositories. GitHub's `repo` permission is broad (it also allows writing); Quarterdeck only reads, except for releases, reviews and your skills repository (see [Releases](releases.md), [Claude reviews](reviews.md), [Skills](skills.md)). If you only need public repositories, set `GITHUB_SCOPES=public_repo`.
+Quarterstack asks GitHub for the permissions in `GITHUB_SCOPES`. The default is `repo`, which is what GitHub requires to list **private** repositories. GitHub's `repo` permission is broad (it also allows writing); Quarterstack only reads, except for releases, reviews and your skills repository (see [Releases](releases.md), [Claude reviews](reviews.md), [Skills](skills.md)). If you only need public repositories, set `GITHUB_SCOPES=public_repo`.
 
 `GITHUB_AUTH_MODE=oauth` (default) uses the OAuth app above.
 
 ### Alternative: a GitHub App
 
-A GitHub App is the narrower choice: you pick per account which repositories it may see, its rights are fine-grained, and its tokens last 8 hours (Quarterdeck renews them by itself for up to 6 months without use). Create it at *Settings → Developer settings → GitHub Apps → New GitHub App*:
+A GitHub App is the narrower choice: you pick per account which repositories it may see, its rights are fine-grained, and its tokens last 8 hours (Quarterstack renews them by itself for up to 6 months without use). Create it at *Settings → Developer settings → GitHub Apps → New GitHub App*:
 
 | Field | Value |
 | --- | --- |
-| Homepage URL | your `QD_PUBLIC_URL` |
+| Homepage URL | your `QS_PUBLIC_URL` |
 | Callback URL | `<API address>/v1/auth/github/callback` |
 | Expire user authorization tokens | on (default) |
 | Webhook | optional: URL `<API address>/v1/webhooks/github`, secret = `GITHUB_WEBHOOK_SECRET`; otherwise untick *Active* |
-| Repository permissions | *Metadata*: read, *Issues*: read, *Pull requests*: read and write (to post reviews), *Contents*: read and write (for releases and [skills](skills.md); read is enough without them), *Administration*: read and write (only to create a skills repository from Quarterdeck) |
+| Repository permissions | *Metadata*: read, *Issues*: read, *Pull requests*: read and write (to post reviews), *Contents*: read and write (for releases and [skills](skills.md); read is enough without them), *Administration*: read and write (only to create a skills repository from Quarterstack) |
 | Account permissions | *Email addresses*: read (only for sign-in with GitHub) |
 | Events (with webhook) | Issues, Pull request, Repository |
 
-Then set `GITHUB_AUTH_MODE=app`, `GITHUB_CLIENT_ID` (the app's *Client ID*, not the App ID), `GITHUB_CLIENT_SECRET` and, optionally, `GITHUB_APP_SLUG` (from `github.com/apps/<name>`). **Install the app** on your account or organization and choose the repositories; only those are listed in Quarterdeck. With the short name set, the GitHub page links to the installation. A private key is not needed. After switching from an OAuth app, connect the accounts again.
+Then set `GITHUB_AUTH_MODE=app`, `GITHUB_CLIENT_ID` (the app's *Client ID*, not the App ID), `GITHUB_CLIENT_SECRET` and, optionally, `GITHUB_APP_SLUG` (from `github.com/apps/<name>`). **Install the app** on your account or organization and choose the repositories; only those are listed in Quarterstack. With the short name set, the GitHub page links to the installation. A private key is not needed. After switching from an OAuth app, connect the accounts again.
 
 This mode is tested against a stand-in for GitHub, not yet against a real GitHub App.
 
@@ -64,7 +64,7 @@ Pull requests are *open*, *closed* or *merged*; drafts are marked. Issues do not
 
 ## 5. Live updates with webhooks (optional)
 
-Without a webhook the data is as fresh as the last refresh. With one, GitHub sends every change to Quarterdeck as it happens.
+Without a webhook the data is as fresh as the last refresh. With one, GitHub sends every change to Quarterstack as it happens.
 
 1. Make sure `GITHUB_WEBHOOK_SECRET` is set (the setup generates it). Without it webhooks are refused with `404`.
 2. At GitHub: *repository → Settings → Webhooks → Add webhook*, or per organization under *Organization → Settings → Webhooks*.
@@ -73,7 +73,7 @@ Without a webhook the data is as fresh as the last refresh. With one, GitHub sen
 | --- | --- |
 | Payload URL | `<API address>/v1/webhooks/github` (also shown in the web app under *More → GitHub → Live updates*) |
 | Content type | `application/json` |
-| Secret | the value of `GITHUB_WEBHOOK_SECRET`: look it up in `quarterdeck.env` or your platform's variables. The web app never shows a stored secret; there an admin can press *Make a new secret*, which asks for the password, shows the new value once and counts after a restart. Webhooks set up before need the new one too. |
+| Secret | the value of `GITHUB_WEBHOOK_SECRET`: look it up in `quarterstack.env` or your platform's variables. The web app never shows a stored secret; there an admin can press *Make a new secret*, which asks for the password, shows the new value once and counts after a restart. Webhooks set up before need the new one too. |
 | Events | *Let me select individual events*: **Issues**, **Pull requests**, **Repositories** |
 
 3. GitHub sends a *ping*; in GitHub's *Recent deliveries* it should show a green check.
@@ -87,16 +87,16 @@ What happens:
 
 The address must be reachable from the internet. On a local installation use a tunnel, or leave webhooks off and refresh by hand.
 
-**Security.** Quarterdeck checks GitHub's signature (HMAC-SHA256 over the exact request body) with `GITHUB_WEBHOOK_SECRET` before it reads anything else. A missing or wrong signature is answered with `401` and nothing is stored. Payloads over 1 MB are refused.
+**Security.** Quarterstack checks GitHub's signature (HMAC-SHA256 over the exact request body) with `GITHUB_WEBHOOK_SECRET` before it reads anything else. A missing or wrong signature is answered with `401` and nothing is stored. Payloads over 1 MB are refused.
 
-**Notifications.** With a webhook in place Quarterdeck can also notify you: see [Notifications](notifications.md).
+**Notifications.** With a webhook in place Quarterstack can also notify you: see [Notifications](notifications.md).
 
 ## What is stored, and where
 
 - The token is encrypted with `ENCRYPTION_KEY` (AES-256-GCM) before it is saved. It is never returned by the API, never shown in the web app and never written to logs.
 - It is decrypted only for the moment a request to GitHub is made.
 - *Disconnect* deletes it. To also withdraw the permission at GitHub, remove the app under *GitHub → Settings → Applications*.
-- Per repository Quarterdeck stores the name, owner, visibility (private or public), archived flag and default branch, plus your project assignment.
+- Per repository Quarterstack stores the name, owner, visibility (private or public), archived flag and default branch, plus your project assignment.
 - Per pull request and issue: number, title, author name, state, branch names (pull requests), labels, assignee names, link and dates. **Not** stored: descriptions, comments, diffs or code. Removing a repository or disconnecting the account deletes its copied pull requests and issues.
 
 ## GitHub Enterprise Server
@@ -108,10 +108,10 @@ Set `GITHUB_URL` (web address) and `GITHUB_API_URL` (usually `<address>/api/v3`)
 | Message | Meaning |
 | --- | --- |
 | GitHub rejected the token, connect the account again | The token was revoked or is no longer valid. Use *Connect with GitHub* again. |
-| The GitHub token has expired | GitHub told Quarterdeck when the token ends (typical for GitHub Apps). Connect again. |
+| The GitHub token has expired | GitHub told Quarterstack when the token ends (typical for GitHub Apps). Connect again. |
 | GitHub refused the request (rate limit reached) | Wait a little and retry. |
 | the repository no longer exists or this account lost access to it | Renamed, deleted or access lost. Remove it, or select it again under its new name. |
-| the webhook signature does not match | The secret at GitHub differs from `GITHUB_WEBHOOK_SECRET`, or something between GitHub and Quarterdeck changes the request body. Check the secret; set the content type to `application/json`. |
+| the webhook signature does not match | The secret at GitHub differs from `GITHUB_WEBHOOK_SECRET`, or something between GitHub and Quarterstack changes the request body. Check the secret; set the content type to `application/json`. |
 | GitHub webhooks are not switched on | `GITHUB_WEBHOOK_SECRET` is missing in the instance's configuration. |
 | GitHub could not be reached | Network problem or wrong `GITHUB_API_URL`. |
 | state mismatch | The sign-in took longer than 10 minutes or was started in another browser. Start again. |

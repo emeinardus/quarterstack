@@ -10,7 +10,7 @@ import type {
   PreferenceRepository,
   StoredPreference,
   UserId,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { NotificationsTable } from "../schema";

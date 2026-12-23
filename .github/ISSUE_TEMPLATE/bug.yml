@@ -19,7 +19,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: From `qd --version` or the address /api/v1/meta of your instance.
+      description: From `qs --version` or the address /api/v1/meta of your instance.
     validations:
       required: true
   - type: input

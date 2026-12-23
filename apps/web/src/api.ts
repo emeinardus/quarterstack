@@ -20,7 +20,7 @@ export class ApiError extends Error {
 
 /**
  * The web bundle carries no build-time environment. /config.json on its own origin says where the API is
- * (written by the web container from QD_API_URL, or served by the all-in-one server); the API's /v1/meta
+ * (written by the web container from QS_API_URL, or served by the all-in-one server); the API's /v1/meta
  * then describes the instance.
  */
 export async function loadRuntimeConfig(): Promise<RuntimeConfig> {

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Example data for a fresh instance, used by `qd demo`.
+// Example data for a fresh instance, used by `qs demo`.
 
 /** Everything the demo makes starts with this, so it can be found and removed again. */
 export const DEMO_PREFIX = "Demo: ";
 
-/** One request to the Quarterdeck API; the path starts after /api/v1. */
+/** One request to the Quarterstack API; the path starts after /api/v1. */
 export type DemoCall = <T>(path: string, options?: { method?: "POST" | "DELETE"; body?: unknown }) => Promise<T>;
 
 interface Item {
@@ -20,8 +20,8 @@ const PROJECTS = [
   { name: "Home server", area: "Side projects", description: "A small server at home for backups and experiments.", tasks: [["Choose the hardware", "done", "low"], ["Set up nightly backups", "open", "medium"]] },
 ] as const;
 const NOTES = [
-  { title: "Welcome to Quarterdeck", body: "This is demo data. Notes are Markdown and can link to each other, like [[Demo: Release checklist]].\n\n- Projects hold tasks\n- Notes hold what you learn\n- The inbox catches everything else" },
-  { title: "Release checklist", body: "1. Tests green\n2. Notes written\n3. Tag and publish\n\nBack to [[Demo: Welcome to Quarterdeck]]." },
+  { title: "Welcome to Quarterstack", body: "This is demo data. Notes are Markdown and can link to each other, like [[Demo: Release checklist]].\n\n- Projects hold tasks\n- Notes hold what you learn\n- The inbox catches everything else" },
+  { title: "Release checklist", body: "1. Tests green\n2. Notes written\n3. Tag and publish\n\nBack to [[Demo: Welcome to Quarterstack]]." },
 ];
 
 function day(offset: number): string {

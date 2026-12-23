@@ -1,24 +1,24 @@
 # Push-Nachrichten
 
-Quarterdeck kann **Push-Nachrichten** an deine Browser und Handys schicken, damit eine Benachrichtigung dich auch erreicht, wenn die App zu ist. Push ist ein dritter Kanal neben *In der App* und *Per E-Mail* (siehe [Benachrichtigungen](notifications.md)). Er ist **standardmäßig aus**.
+Quarterstack kann **Push-Nachrichten** an deine Browser und Handys schicken, damit eine Benachrichtigung dich auch erreicht, wenn die App zu ist. Push ist ein dritter Kanal neben *In der App* und *Per E-Mail* (siehe [Benachrichtigungen](notifications.md)). Er ist **standardmäßig aus**.
 
 ## Einschalten (wer die Instanz betreibt)
 
 Push braucht ein **VAPID-Schlüsselpaar**: Der Server signiert seine Nachrichten mit dem privaten Schlüssel, Browser bekommen den öffentlichen.
 
-- **Mit dem Wizard:** `qd setup` fragt „Push-Nachrichten an Browser schicken?“; der Browser-Wizard schaltet es immer ein. Niemand bekommt eine Nachricht, bevor er sie auf einem Gerät erlaubt. Beide erzeugen die Schlüssel und schreiben `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in `quarterdeck.env`.
-- **Von Hand:** `qd vapid` gibt die drei Zeilen aus. Trage sie in `quarterdeck.env` oder in die Variablen deiner Plattform ein (der private Schlüssel ist ein Geheimnis; nimm `VAPID_PRIVATE_KEY_FILE`, wenn du Geheimnisse in Dateien hältst).
+- **Mit dem Wizard:** `qs setup` fragt „Push-Nachrichten an Browser schicken?“; der Browser-Wizard schaltet es immer ein. Niemand bekommt eine Nachricht, bevor er sie auf einem Gerät erlaubt. Beide erzeugen die Schlüssel und schreiben `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in `quarterstack.env`.
+- **Von Hand:** `qs vapid` gibt die drei Zeilen aus. Trage sie in `quarterstack.env` oder in die Variablen deiner Plattform ein (der private Schlüssel ist ein Geheimnis; nimm `VAPID_PRIVATE_KEY_FILE`, wenn du Geheimnisse in Dateien hältst).
 
 Weitere Schlüssel (siehe [Konfiguration](configuration.md)):
 
 | Schlüssel | Bedeutung |
 | --- | --- |
-| `VAPID_SUBJECT` | Kontakt für die Push-Dienste, `mailto:du@example.org` oder eine https-Adresse. Standard: `QD_PUBLIC_URL`. |
+| `VAPID_SUBJECT` | Kontakt für die Push-Dienste, `mailto:du@example.org` oder eine https-Adresse. Standard: `QS_PUBLIC_URL`. |
 | `WEB_PUSH_ENDPOINT_HOSTS` | Push-Dienste, an die der Server senden darf. Standard: Google (Chrome, Android), Mozilla (Firefox), Apple (Safari) und Microsoft (Edge). `*` erlaubt jeden öffentlichen https-Dienst, etwa einen eigenen UnifiedPush-Server. |
 
 Ändere die Schlüssel später nicht: Jedes Gerät müsste sich neu anmelden.
 
-Der Browser erlaubt Push nur auf einer **https**-Adresse (`localhost` zählt mit). Auf iPhone und iPad füge Quarterdeck zuerst zum Home-Bildschirm hinzu.
+Der Browser erlaubt Push nur auf einer **https**-Adresse (`localhost` zählt mit). Auf iPhone und iPad füge Quarterstack zuerst zum Home-Bildschirm hinzu.
 
 ## Einschalten (jede Person, jedes Gerät)
 

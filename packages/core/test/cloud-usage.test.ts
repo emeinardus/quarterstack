@@ -42,7 +42,7 @@ function setup() {
       return { approximate: false, plan: "pro", metrics: [{ key: "bw", label: "Bandwidth", unit: "GB", value, limit: 100 }, { key: "bad", label: "Bad", unit: "", value: Number.NaN }] };
     },
   };
-  const service = new CloudUsageService(repo, { findById: async () => ({ id: "a1", ownerId: owner, name: "Work", slug: "work" }) } as never, new UsageProviderRegistry().register(provider), new AesGcmCrypto(KEY), { notify: async (_u, n) => void sent.push(n) }, { now: () => now }, { syncIntervalMinutes: 60, language: "en", webUrl: "https://qd.example" });
+  const service = new CloudUsageService(repo, { findById: async () => ({ id: "a1", ownerId: owner, name: "Work", slug: "work" }) } as never, new UsageProviderRegistry().register(provider), new AesGcmCrypto(KEY), { notify: async (_u, n) => void sent.push(n) }, { now: () => now }, { syncIntervalMinutes: 60, language: "en", webUrl: "https://qs.example" });
   return { service, repo, sent, calls, set: (v: number) => (value = v), fail: (m: string | null) => (failWith = m), advance: (min: number) => (now = new Date(now.getTime() + min * 60_000)), now: () => now };
 }
 
@@ -115,7 +115,7 @@ describe("fetching and warnings", () => {
     await t.service.sync(owner, a.id as CloudAccountId);
     await t.service.sync(owner, a.id as CloudAccountId);
     expect(t.sent).toHaveLength(1);
-    expect(t.sent[0]).toMatchObject({ category: "usage_warning", title: "Work: Bandwidth at 80%", link: "https://qd.example/cloud" });
+    expect(t.sent[0]).toMatchObject({ category: "usage_warning", title: "Work: Bandwidth at 80%", link: "https://qs.example/cloud" });
     t.set(96);
     await t.service.sync(owner, a.id as CloudAccountId);
     expect(t.sent).toHaveLength(2);

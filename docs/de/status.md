@@ -1,13 +1,13 @@
 # Funktionsstand
 
-Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktioniert.
+Quarterstack ist in früher Entwicklung. Diese Seite zeigt, was heute funktioniert.
 
 | Funktion | Stand |
 | --- | --- |
 | Zentrale Konfiguration mit Prüfung, `_FILE`-Secrets, maskierten Secrets | funktioniert |
-| Setup-Modus mit Setup-Code und Assistent im Browser; `qd setup` im Terminal, auch ohne Fragen (`--non-interactive`) | funktioniert |
+| Setup-Modus mit Setup-Code und Assistent im Browser; `qs setup` im Terminal, auch ohne Fragen (`--non-interactive`) | funktioniert |
 | Server (Docker, Node), Container-Plattformen, Serverless-Einstieg mit Vercel-Vorlage | funktioniert |
-| `qd setup`-Ziele: eigener Server, andere Plattform, Betriebs-Repository; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert |
+| `qs setup`-Ziele: eigener Server, andere Plattform, Betriebs-Repository; Datenbanken: SQLite, PostgreSQL, Neon | funktioniert |
 | Betriebs-Repository mit frei wählbaren Orten. Backend: eigener Server über SSH, Vercel, jedes System per Skript. Web-App: mit dem Backend, SFTP, FTPS, GitHub Pages, Skript. Updates als Pull Request | funktioniert; der eigene Server wird mit jedem Stand ausprobiert, die Pakete laufen auf Vercel; einmal komplett mit Vercel, Neon und echtem Webspace eingerichtet |
 | SQLite und PostgreSQL | funktioniert |
 | Anmeldung: E-Mail und Passwort, OpenID Connect, GitHub; Sitzungen; CSRF-Schutz | funktioniert |
@@ -24,12 +24,12 @@ Quarterdeck ist in früher Entwicklung. Diese Seite zeigt, was heute funktionier
 | Tagesüberblick: Zusammenfassung zu deiner Zeit und Zeitzone, einmal pro Tag, Posteingang oder E-Mail | funktioniert |
 | Automatisches Aktualisieren ohne Webhooks | geplant |
 | Snippets, Fokus-Block, Standup, offline lesen und erfassen, Graph einer Notiz ([Alltag](daily-work.md)) | funktioniert |
-| Skills-Manager: gespeichert in einem GitHub-Repository, das du wählst oder anlegst (bisher nur gegen einen GitHub-Nachbau erprobt), Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qd skills`), Zugriffstoken | funktioniert |
+| Skills-Manager: gespeichert in einem GitHub-Repository, das du wählst oder anlegst (bisher nur gegen einen GitHub-Nachbau erprobt), Claude-Format, Versionen mit Vergleich und Wiederherstellung, ZIP-Import und -Export, Projekte, Kommandozeile (`qs skills`), Zugriffstoken | funktioniert |
 | Releases: Übersicht der beobachteten Repositories, Versionsvorschlag aus Conventional Commits, Notes von GitHub, Entwurf oder Veröffentlichung mit Sicherheitsprüfungen | funktioniert |
 | Claude-Reviews: Regeln je Repository und Branch, eigene Skills als Review-Anweisung, Lauf im Wegwerf-Container oder lokal, Claude nur lesend, auf Wunsch als eine Review gepostet (genehmigt und mergt nie) | funktioniert; braucht einen dauerhaft laufenden Server. Im veröffentlichten Image braucht es zusätzliche Einrichtung ([Reviews](reviews.md)), bisher nur mit Attrappen erprobt |
-| Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QD_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; optionale Plugins für Vercel, Neon und Cloudflare (noch nicht mit echten Konten geprüft) |
-| Export und Import aller Daten (`qd db export/import`): Sicherungen, SQLite zu PostgreSQL und zurück | funktioniert |
-| Beispieldaten: `qd demo load` und `qd demo remove` | funktioniert |
+| Cloud-Verbrauch: Konten mit verschlüsselten Zugangsdaten, Anbieter-Plugins (JSON-Endpunkt, manuell, eigene über `QS_PLUGINS`), Warnungen bei 80 % und 95 %, gruppiert nach deinen Bereichen | funktioniert; optionale Plugins für Vercel, Neon und Cloudflare (noch nicht mit echten Konten geprüft) |
+| Export und Import aller Daten (`qs db export/import`): Sicherungen, SQLite zu PostgreSQL und zurück | funktioniert |
+| Beispieldaten: `qs demo load` und `qs demo remove` | funktioniert |
 | Einstellungsseite: Schlüssel und Secrets im Browser ändern (Admins), vor dem Schreiben geprüft, Verlauf, Neustart | funktioniert; Secrets lassen sich ersetzen, nie lesen |
 
 Schlüssel mit Status *geplant* in der [Konfiguration](configuration.md) werden schon geprüft, wirken aber noch nicht.

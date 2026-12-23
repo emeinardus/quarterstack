@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readClaudeResult, REVIEW_REPORT_SCHEMA, safeText, type ReviewJob } from "@quarterdeck/core";
+import { readClaudeResult, REVIEW_REPORT_SCHEMA, safeText, type ReviewJob } from "@quarterstack/core";
 import { claudeArgs } from "../src/review/claude-args";
 import { DockerRunner, LocalRunner, OffRunner } from "../src/review/runners";
 import type { Proc, ProcResult } from "../src/review/process";
 import { reviewRunnerFor } from "../src/review/setup";
-import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
+import { configSchema, generateInstanceSecrets } from "@quarterstack/config";
 
 const made: string[] = [];
 afterEach(async () => {
@@ -74,7 +74,7 @@ describe("claudeArgs", () => {
 });
 
 describe("DockerRunner", () => {
-  const opts = { oauthToken: TOKEN, image: "quarterdeck-runner:1", network: null };
+  const opts = { oauthToken: TOKEN, image: "quarterstack-runner:1", network: null };
 
   it("runs a throwaway, locked-down container and keeps the token out of the arguments", async () => {
     const calls: { file: string; args: string[]; env: NodeJS.ProcessEnv }[] = [];
@@ -82,18 +82,18 @@ describe("DockerRunner", () => {
       calls.push({ file, args, env: o.env });
       return result({ stdout: okJson({ summary: "ok", findings: [] }) });
     };
-    const out = await new DockerRunner({ ...opts, network: "qd-claude-only" }, proc).run(job());
+    const out = await new DockerRunner({ ...opts, network: "qs-claude-only" }, proc).run(job());
     expect(out).toEqual({ kind: "ok", output: { summary: "ok", findings: [] } });
     const { file, args, env } = calls[0]!;
     expect(file).toBe("docker");
     const text = args.join(" ");
     expect(text).not.toContain(TOKEN);
-    expect(args).toEqual(expect.arrayContaining(["run", "--rm", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "256", "--network", "qd-claude-only", "--user", "1000:1000"]));
+    expect(args).toEqual(expect.arrayContaining(["run", "--rm", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "256", "--network", "qs-claude-only", "--user", "1000:1000"]));
     expect(args).toContain("/tmp/checkout:/work:ro");
-    expect(args.some((a) => /^\/.*:\/qd:ro$/.test(a))).toBe(true);
+    expect(args.some((a) => /^\/.*:\/qs:ro$/.test(a))).toBe(true);
     expect(args[args.indexOf("-e") + 1]).toBe("HOME=/home/runner");
     expect(args).toContain("CLAUDE_CODE_OAUTH_TOKEN");
-    expect(args.indexOf("quarterdeck-runner:1")).toBeLessThan(args.indexOf("claude"));
+    expect(args.indexOf("quarterstack-runner:1")).toBeLessThan(args.indexOf("claude"));
     expect(args).not.toContain("-v/var/run/docker.sock");
     expect(text).not.toContain("docker.sock");
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(TOKEN);
@@ -128,7 +128,7 @@ describe("DockerRunner", () => {
     };
     const out = await new DockerRunner(opts, proc).run(job({ timeoutMs: 120_000 }));
     expect(out).toMatchObject({ kind: "failed", reason: expect.stringContaining("2 minutes") });
-    expect(calls.some((c) => c[0] === "kill" && c[1]!.startsWith("qd-review-"))).toBe(true);
+    expect(calls.some((c) => c[0] === "kill" && c[1]!.startsWith("qs-review-"))).toBe(true);
   });
 
   it("refuses to run without a token or with a strange image name, and reports its status", async () => {
@@ -139,11 +139,11 @@ describe("DockerRunner", () => {
     const inside = new DockerRunner({ ...opts, inContainer: true }, async () => result({ stdout: "27.0\n" }));
     expect(await inside.status()).toMatchObject({ ready: false, detail: expect.stringContaining("REVIEW_WORK_DIR") });
     expect(await inside.run(job())).toMatchObject({ kind: "failed", reason: expect.stringContaining("REVIEW_WORK_DIR") });
-    const shared = mkdtempSync(join(tmpdir(), "qd-shared-"));
+    const shared = mkdtempSync(join(tmpdir(), "qs-shared-"));
     let mounts: string[] = [];
     const mounted = new DockerRunner({ ...opts, inContainer: true, workDir: shared }, async (_f, args) => ((mounts = args.filter((_a, i) => args[i - 1] === "-v")), result({ stdout: okJson({}) })));
     await mounted.run(job());
-    expect(mounts.find((m) => m.endsWith(":/qd:ro"))).toContain(shared);
+    expect(mounts.find((m) => m.endsWith(":/qs:ro"))).toContain(shared);
     const noDocker = await new DockerRunner(opts, async () => result({ startError: "ENOENT", code: null })).status();
     expect(noDocker.detail).toContain("Docker is not available");
     const noImage = await new DockerRunner(opts, async (_f, args) => (args[0] === "version" ? result({ stdout: "27.0\n" }) : result({ code: 1 }))).status();
@@ -155,7 +155,7 @@ describe("DockerRunner", () => {
 
 /** A stand-in for `claude`: prints what the test asks for and records how it was called. */
 async function fakeClaude(script: string) {
-  const dir = await mkdtemp(join(tmpdir(), "qd-fake-"));
+  const dir = await mkdtemp(join(tmpdir(), "qs-fake-"));
   made.push(dir);
   const bin = join(dir, "claude");
   await writeFile(bin, `#!/bin/sh\n${script}\n`);
@@ -165,7 +165,7 @@ async function fakeClaude(script: string) {
 
 describe("LocalRunner with a program standing in for claude", () => {
   it("runs in the checkout with a clean environment and reads the report", async () => {
-    const work = await mkdtemp(join(tmpdir(), "qd-work-"));
+    const work = await mkdtemp(join(tmpdir(), "qs-work-"));
     made.push(work);
     const { bin } = await fakeClaude(`if [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi
 pwd > "${work}/pwd.txt"
@@ -180,7 +180,7 @@ echo '{"is_error":false,"subtype":"success","structured_output":{"summary":"fine
   });
 
   it("does not hand the server's environment to the program", async () => {
-    const work = await mkdtemp(join(tmpdir(), "qd-work-"));
+    const work = await mkdtemp(join(tmpdir(), "qs-work-"));
     made.push(work);
     const out = join(work, "..", `env-${Date.now()}.txt`);
     made.push(out);
@@ -198,7 +198,7 @@ echo '{"is_error":false,"subtype":"success","structured_output":{"summary":"fine
   });
 
   it("passes the system prompt as a file and the prompt as text", async () => {
-    const work = await mkdtemp(join(tmpdir(), "qd-work-"));
+    const work = await mkdtemp(join(tmpdir(), "qs-work-"));
     made.push(work);
     const rec = join(work, "..", `args-${Date.now()}.txt`);
     made.push(rec);
@@ -214,7 +214,7 @@ echo '{"structured_output":{"summary":"x","findings":[]}}'`);
   });
 
   it("reports a reached limit, a crash, junk and a missing program", async () => {
-    const work = await mkdtemp(join(tmpdir(), "qd-work-"));
+    const work = await mkdtemp(join(tmpdir(), "qs-work-"));
     made.push(work);
     const limit = await fakeClaude(`echo '{"is_error":true,"result":"Claude AI usage limit reached|1900000000"}'`);
     expect(await new LocalRunner({ oauthToken: TOKEN, bin: limit.bin }).run(job({ workDir: work }))).toEqual({ kind: "rate_limited", resetAt: new Date(1_900_000_000_000) });
@@ -228,7 +228,7 @@ echo '{"structured_output":{"summary":"x","findings":[]}}'`);
   });
 
   it("stops a program that takes too long", async () => {
-    const work = await mkdtemp(join(tmpdir(), "qd-work-"));
+    const work = await mkdtemp(join(tmpdir(), "qs-work-"));
     made.push(work);
     const slow = await fakeClaude(`sleep 30`);
     const started = Date.now();
@@ -239,7 +239,7 @@ echo '{"structured_output":{"summary":"x","findings":[]}}'`);
 });
 
 describe("choosing the runner", () => {
-  const config = (extra: Record<string, unknown>) => configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", ...generateInstanceSecrets(), ...extra });
+  const config = (extra: Record<string, unknown>) => configSchema.parse({ QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", ...generateInstanceSecrets(), ...extra });
   it("follows REVIEW_RUNNER", async () => {
     expect(reviewRunnerFor(config({}))).toBeInstanceOf(OffRunner);
     expect(reviewRunnerFor(config({ REVIEW_RUNNER: "docker", CLAUDE_CODE_OAUTH_TOKEN: TOKEN }))).toBeInstanceOf(DockerRunner);

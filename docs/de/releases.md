@@ -1,6 +1,6 @@
 # Releases
 
-Quarterdeck zeigt dir für jedes beobachtete Repository, was seit dem letzten Release passiert ist, schlägt die nächste Version vor, hilft bei den Release Notes und legt das Release auf GitHub als **Entwurf** oder **veröffentlicht** an. In Quarterdeck wird nichts gespeichert: GitHub ist die Quelle der Wahrheit.
+Quarterstack zeigt dir für jedes beobachtete Repository, was seit dem letzten Release passiert ist, schlägt die nächste Version vor, hilft bei den Release Notes und legt das Release auf GitHub als **Entwurf** oder **veröffentlicht** an. In Quarterstack wird nichts gespeichert: GitHub ist die Quelle der Wahrheit.
 
 ## In der Web-App
 
@@ -11,7 +11,7 @@ Quarterdeck zeigt dir für jedes beobachtete Repository, was seit dem letzten Re
 - **Entwürfe**, die auf GitHub liegen, jeweils mit dem Knopf *Veröffentlichen*.
 - **Release vorbereiten** öffnet das Formular: Tag/Version, Ziel-Branch (Standard: der Standard-Branch des Repositorys), Titel (leer = Tag), Release Notes, *Vorabversion*, *als neuestes markieren*.
 - **Notes von GitHub erzeugen** füllt die Notes mit den gemergten Pull Requests seit dem vorigen Release (die GitHub-Funktion *generate notes*). Den Text kannst du bearbeiten.
-- **Als Entwurf speichern** legt einen Entwurf auf GitHub an; **Veröffentlichen** legt den Tag und das veröffentlichte Release an. **Auf GitHub passiert nichts, bevor du einen der beiden Knöpfe drückst.** Vor dem Veröffentlichen fragt Quarterdeck nach.
+- **Als Entwurf speichern** legt einen Entwurf auf GitHub an; **Veröffentlichen** legt den Tag und das veröffentlichte Release an. **Auf GitHub passiert nichts, bevor du einen der beiden Knöpfe drückst.** Vor dem Veröffentlichen fragt Quarterstack nach.
 
 Filter: nach Konto oder Organisation und *nur mit neuen Commits*. Archivierte Repositories werden ausgelassen.
 
@@ -29,7 +29,7 @@ Die größte Erhöhung gewinnt. Das Präfix des letzten Tags bleibt erhalten (`v
 
 ## Sicherheitsprüfungen
 
-Bevor etwas geschrieben wird, prüft Quarterdeck, dass
+Bevor etwas geschrieben wird, prüft Quarterstack, dass
 
 - der **Tag frei** ist: kein Tag mit diesem Namen und kein Release (auch kein Entwurf) dafür;
 - der **Ziel-Branch existiert**;
@@ -43,7 +43,7 @@ Das Veröffentlichen braucht einen **`Idempotency-Key`**-Header (die Web-App sen
 
 ## GitHub-Rechte
 
-Ein Release anzulegen braucht **Schreibrechte**: bei der OAuth-App den Scope `repo` (der Standard von `GITHUB_SCOPES`) und eine Schreibrolle im Repository, bei einer GitHub App *Contents: Read and write*. Ohne sie sagt Quarterdeck das (`403`) und ändert nichts. Die einzigen Anfragen, die auf GitHub etwas ändern, sind:
+Ein Release anzulegen braucht **Schreibrechte**: bei der OAuth-App den Scope `repo` (der Standard von `GITHUB_SCOPES`) und eine Schreibrolle im Repository, bei einer GitHub App *Contents: Read and write*. Ohne sie sagt Quarterstack das (`403`) und ändert nichts. Die einzigen Anfragen, die auf GitHub etwas ändern, sind:
 
 | Anfrage | Wann |
 | --- | --- |

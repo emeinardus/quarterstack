@@ -102,9 +102,9 @@ describe("offline data belongs to one person", () => {
   });
 
   it("removes what earlier versions stored for everybody", async () => {
-    stores.set("qd-data-v1", new Map([["/api/v1/notes", "{}"]]));
+    stores.set("qs-data-v1", new Map([["/api/v1/notes", "{}"]]));
     await adaReads();
-    expect(stores.has("qd-data-v1")).toBe(false);
+    expect(stores.has("qs-data-v1")).toBe(false);
   });
 
   it("a sign-out without a network is finished later", async () => {

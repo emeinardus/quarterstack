@@ -19,13 +19,13 @@ describe.skipIf(!url)("a lost PostgreSQL connection", () => {
 
   it("does not end the process, idle or in use; the next query works", async () => {
     const lost: Error[] = [];
-    const db = createDb(named("qd-lost"), { onConnectionLost: (e) => lost.push(e) });
+    const db = createDb(named("qs-lost"), { onConnectionLost: (e) => lost.push(e) });
     await sql`select 1`.execute(db.kysely);
-    await kill("qd-lost");
+    await kill("qs-lost");
     expect(lost).toHaveLength(1);
     const busy = sql`select pg_sleep(5)`.execute(db.kysely).catch((e) => e);
     await new Promise((r) => setTimeout(r, 200));
-    await kill("qd-lost");
+    await kill("qs-lost");
     expect(await busy).toBeInstanceOf(Error);
     expect((await sql<{ n: number }>`select 1 as n`.execute(db.kysely)).rows).toEqual([{ n: 1 }]);
     await db.close();

@@ -75,7 +75,7 @@ async function migratePostgres(db: Db): Promise<MigrationResultSet> {
   const all = Object.entries(await provider(db).getMigrations());
   const applied = await appliedOnPostgres(db);
   const unknown = [...applied].filter((name) => !all.some(([n]) => n === name));
-  if (unknown.length) throw new Error(`The database was used by a newer version of Quarterdeck (${unknown.at(-1)}). Use that version or restore a backup from before.`);
+  if (unknown.length) throw new Error(`The database was used by a newer version of Quarterstack (${unknown.at(-1)}). Use that version or restore a backup from before.`);
   if (all.every(([name]) => applied.has(name))) return { results: [] };
 
   const results: MigrationResult[] = [];
@@ -83,7 +83,7 @@ async function migratePostgres(db: Db): Promise<MigrationResultSet> {
     // An instance that is stopped in the middle must not block the others for long.
     await sql`set local idle_in_transaction_session_timeout = '20s'`.execute(trx);
     await sql`set local lock_timeout = '20s'`.execute(trx);
-    await sql`select pg_advisory_xact_lock(hashtext('quarterdeck:migrate'))`.execute(trx);
+    await sql`select pg_advisory_xact_lock(hashtext('quarterstack:migrate'))`.execute(trx);
     await sql`create table if not exists kysely_migration (name varchar(255) not null primary key, timestamp varchar(255) not null)`.execute(trx);
     await sql`create table if not exists kysely_migration_lock (id varchar(255) not null primary key, is_locked integer not null default 0)`.execute(trx);
     await sql`insert into kysely_migration_lock (id, is_locked) values ('migration_lock', 0) on conflict do nothing`.execute(trx);

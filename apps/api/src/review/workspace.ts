@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { chmod, lstat, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, normalize, sep } from "node:path";
-import { ReviewFailure, type ReviewWorkspace, type ReviewWorkspaces, type WorkspaceRequest } from "@quarterdeck/core";
+import { ReviewFailure, type ReviewWorkspace, type ReviewWorkspaces, type WorkspaceRequest } from "@quarterstack/core";
 import { GITHUB_COM, type GitHubUrls } from "../github/urls";
 
 const GIT_TIMEOUT_MS = 5 * 60_000;
@@ -11,7 +11,7 @@ const MAX_TREE_BYTES = 1_500_000_000;
 const MAX_ENTRIES = 300_000;
 
 /** Names that make Claude Code load settings, hooks, MCP servers or instructions from a directory it works in. */
-const LOADED_BY_CLAUDE = [/^\.claude/i, /^\.mcp(\.json)?$/i, /^claude(\.local)?\.md$/i, /^\.quarterdeck$/i];
+const LOADED_BY_CLAUDE = [/^\.claude/i, /^\.mcp(\.json)?$/i, /^claude(\.local)?\.md$/i, /^\.quarterstack$/i];
 
 export const isLoadedByClaude = (name: string) => LOADED_BY_CLAUDE.some((re) => re.test(name));
 
@@ -70,11 +70,11 @@ const run: Exec = (file, args, options) =>
     execFile(file, args, options, (err) => (err ? reject(err) : resolve()));
   });
 
-/** Files that go next to the checkout; a path may not leave `.quarterdeck/skill`. */
+/** Files that go next to the checkout; a path may not leave `.quarterstack/skill`. */
 export function skillTarget(root: string, path: string): string | null {
   const clean = normalize(path).replace(/^([/\\])+/, "");
   if (clean === "" || clean === "." || clean.startsWith("..") || clean.includes(`..${sep}`) || clean.includes("\0")) return null;
-  return join(root, ".quarterdeck", "skill", clean);
+  return join(root, ".quarterstack", "skill", clean);
 }
 
 /**
@@ -85,7 +85,7 @@ export function skillTarget(root: string, path: string): string | null {
 export class GitReviewWorkspaces implements ReviewWorkspaces {
   constructor(
     private readonly urls: GitHubUrls = GITHUB_COM,
-    private readonly baseDir: string = join(tmpdir(), "quarterdeck-review"),
+    private readonly baseDir: string = join(tmpdir(), "quarterstack-review"),
     private readonly git: string = "git",
     private readonly exec: Exec = run,
   ) {}
@@ -122,7 +122,7 @@ export class GitReviewWorkspaces implements ReviewWorkspaces {
         throw new ReviewFailure("The code of the pull request could not be fetched from GitHub (does the connection have read access to the repository?).");
       }
       await sanitizeTree(dir);
-      const q = join(dir, ".quarterdeck");
+      const q = join(dir, ".quarterstack");
       await mkdir(q, { recursive: true });
       await writeFile(join(q, "pr.diff"), req.diff);
       await writeFile(join(q, "pr.json"), JSON.stringify(req.meta, null, 2));
@@ -143,7 +143,7 @@ export class GitReviewWorkspaces implements ReviewWorkspaces {
 
 /** Makes the files that were added after cleaning readable for the runner's user, without touching anything else. */
 async function sanitizeTreeKeeping(dir: string) {
-  const q = join(dir, ".quarterdeck");
+  const q = join(dir, ".quarterstack");
   const walk = async (d: string) => {
     await chmod(d, 0o755).catch(() => undefined);
     for (const name of await readdir(d)) {

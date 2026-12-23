@@ -1,13 +1,13 @@
 # Status
 
-Quarterdeck is in early development. This page lists what works today.
+Quarterstack is in early development. This page lists what works today.
 
 | Feature | Status |
 | --- | --- |
 | Central configuration with validation, `_FILE` secrets, secret masking | works |
-| Setup mode with setup code and browser wizard; `qd setup` in the terminal, also without questions (`--non-interactive`) | works |
+| Setup mode with setup code and browser wizard; `qs setup` in the terminal, also without questions (`--non-interactive`) | works |
 | Server (Docker, Node), container platforms, serverless entry with Vercel template | works |
-| `qd setup` targets: own server, other platform, deployment repository; databases: SQLite, PostgreSQL, Neon | works |
+| `qs setup` targets: own server, other platform, deployment repository; databases: SQLite, PostgreSQL, Neon | works |
 | Deployment repository with places of your choice. Backend: own server over SSH, Vercel, any system by script. Web app: with the backend, SFTP, FTPS, GitHub Pages, script. Updates as pull requests | works; the server place is tried with every build, the bundles run on Vercel; set up once end to end with Vercel, Neon and real web space |
 | SQLite and PostgreSQL | works |
 | Sign-in: e-mail and password, OpenID Connect, GitHub; sessions; CSRF protection | works |
@@ -24,12 +24,12 @@ Quarterdeck is in early development. This page lists what works today.
 | Daily digest: summary at your time and time zone, once per day, inbox or e-mail | works |
 | Automatic refresh without webhooks | planned |
 | Snippets, focus block, standup, offline reading and capture, graph of a note ([daily work](daily-work.md)) | works |
-| Skills manager: stored in a GitHub repository you choose or create (tried against a stand-in for GitHub only), Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qd skills`), access tokens | works |
+| Skills manager: stored in a GitHub repository you choose or create (tried against a stand-in for GitHub only), Claude format, versions with compare and restore, ZIP import and export, projects, command line (`qs skills`), access tokens | works |
 | Releases: overview of tracked repositories, version suggestion from Conventional Commits, notes from GitHub, draft or publish with safety checks | works |
 | Claude reviews: rules per repository and branch, your own skills as review instructions, runs in a throwaway container or locally, read-only Claude, posted as one review on request (never approves or merges) | works; needs a long-running server. In the published image it needs extra setup ([reviews](reviews.md)), tried with stand-ins only |
-| Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QD_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; optional Vercel, Neon and Cloudflare plugins (not yet verified with real accounts) |
-| Export and import of all data (`qd db export/import`): backups, SQLite to PostgreSQL and back | works |
-| Demo data: `qd demo load` and `qd demo remove` | works |
+| Cloud usage: accounts with encrypted credentials, provider plugins (JSON endpoint, manual, your own via `QS_PLUGINS`), warnings at 80 % and 95 %, grouped by your areas | works; optional Vercel, Neon and Cloudflare plugins (not yet verified with real accounts) |
+| Export and import of all data (`qs db export/import`): backups, SQLite to PostgreSQL and back | works |
+| Demo data: `qs demo load` and `qs demo remove` | works |
 | Settings page: change keys and secrets in the browser (admins), validated before writing, history, restart | works; secrets can be replaced, never read |
 
 Keys marked *planned* in the [configuration](configuration.md) are validated already but have no effect yet.

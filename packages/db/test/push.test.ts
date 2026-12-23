@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NotificationService, PushService, endpointFingerprint, refuseEndpoint, ulid, type PushPayload, type PushResult, type PushSender, type PushTarget, type User, type UserId } from "@quarterdeck/core";
+import { NotificationService, PushService, endpointFingerprint, refuseEndpoint, ulid, type PushPayload, type PushResult, type PushSender, type PushTarget, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlUserRepository, type Db } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

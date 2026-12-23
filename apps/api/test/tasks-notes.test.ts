@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
-import type { Db } from "@quarterdeck/db";
+import type { Db } from "@quarterstack/db";
 import { agent, readyApp } from "./helpers";
 
 describe("tasks, notes and search API", () => {

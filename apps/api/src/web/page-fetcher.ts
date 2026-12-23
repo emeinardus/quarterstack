@@ -3,7 +3,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
-import type { PageFetcher } from "@quarterdeck/core";
+import type { PageFetcher } from "@quarterstack/core";
 
 const MAX_BYTES = 256 * 1024;
 const MAX_REDIRECTS = 3;
@@ -67,7 +67,7 @@ export class WebPageFetcher implements PageFetcher {
   }
 
   private get(u: URL): Promise<{ status: number; location: string | null; contentType: string; body: string }> {
-    return safeGet(u, { allowPrivateHosts: !!this.options.allowPrivateHosts, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", userAgent: "Quarterdeck-bookmark-fetcher/1", stopAtLimit: true, subject: "the page" });
+    return safeGet(u, { allowPrivateHosts: !!this.options.allowPrivateHosts, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", userAgent: "Quarterstack-bookmark-fetcher/1", stopAtLimit: true, subject: "the page" });
   }
 }
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { GitHubTokenRejected, type GitHubClient, type GitHubService, type UserId } from "@quarterdeck/core";
+import { GitHubTokenRejected, type GitHubClient, type GitHubService, type UserId } from "@quarterstack/core";
 import type { INestApplication } from "@nestjs/common";
 import { GitHubSkillHost } from "../src/github/skill-host";
 import { GITHUB } from "../src/tokens";
@@ -40,7 +40,7 @@ export class FakeGitHost {
     return r;
   }
 
-  /** A commit made outside Quarterdeck. null removes a file. */
+  /** A commit made outside Quarterstack. null removes a file. */
   push(name: string, files: Record<string, string | Buffer | { link: string } | null>, message = "outside") {
     const r = this.repos.get(name)!;
     const tree: Tree = new Map(r.head ? this.treeOf(r.head) : []);

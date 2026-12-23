@@ -1,6 +1,6 @@
 # Wissen: Inbox, Tagesnotizen, Links, Tags, Lesezeichen
 
-Das ist der „Second Brain“-Teil von Quarterdeck, in der Web-App unter **Wissen**. Alles hier gehört der angemeldeten Person; andere Nutzer sehen es nie. Einfache Notizen, Aufgaben und die Suche stehen in [Aufgaben, Notizen und Suche](tasks-notes-search.md).
+Das ist der „Second Brain“-Teil von Quarterstack, in der Web-App unter **Wissen**. Alles hier gehört der angemeldeten Person; andere Nutzer sehen es nie. Einfache Notizen, Aufgaben und die Suche stehen in [Aufgaben, Notizen und Suche](tasks-notes-search.md).
 
 ## Inbox
 
@@ -34,7 +34,7 @@ Schreibe `[[Titel]]` oder `[[Titel|angezeigter Text]]` in eine Notiz, um auf ein
 - **Umbenennen** einer Notiz schreibt `[[Alter Titel]]` in deinen anderen Notizen auf den neuen Titel um, aber nur, wenn keine andere Notiz mehr den alten Titel trägt. Code-Stellen bleiben unberührt.
 - Links in Code, Codeblöcken und gewöhnlichen Markdown-Links werden ignoriert. Eine Notiz behält höchstens 200 verschiedene Links.
 
-**Zur Graph-Ansicht:** Quarterdeck zeichnet keinen Graphen. Links und Rückverweise erscheinen als Listen an jeder Notiz; das reicht zum Folgen und Finden von Zusammenhängen, ist aber keine Karte aller Notizen.
+**Zur Graph-Ansicht:** Quarterstack zeichnet keinen Graphen. Links und Rückverweise erscheinen als Listen an jeder Notiz; das reicht zum Folgen und Finden von Zusammenhängen, ist aber keine Karte aller Notizen.
 
 ## Tags
 
@@ -70,7 +70,7 @@ Einstellungen (siehe [Konfiguration](configuration.md)):
 
 ## Vom Handy teilen
 
-Ist die Web-App installiert (PWA), erscheint Quarterdeck im Teilen-Menü des Handys. Wer eine Seite teilt, landet in *Erfassen* mit Titel, Text und Adresse schon als *Gedanke* ausgefüllt; ein Tipp speichert in die Inbox. Browser ohne Unterstützung für Share Targets zeigen es nicht an.
+Ist die Web-App installiert (PWA), erscheint Quarterstack im Teilen-Menü des Handys. Wer eine Seite teilt, landet in *Erfassen* mit Titel, Text und Adresse schon als *Gedanke* ausgefüllt; ein Tipp speichert in die Inbox. Browser ohne Unterstützung für Share Targets zeigen es nicht an.
 
 ## Suche
 

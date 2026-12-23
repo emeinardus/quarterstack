@@ -2,31 +2,31 @@
 import { timingSafeEqual } from "node:crypto";
 import { CanActivate, ExecutionContext, HttpException, Inject, Injectable, SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { ApiTokenScope, ApiTokenService, AuthService, PublicApiToken, PublicUser, Session } from "@quarterdeck/core";
+import type { ApiTokenScope, ApiTokenService, AuthService, PublicApiToken, PublicUser, Session } from "@quarterstack/core";
 import type { Request } from "express";
 import { API_TOKENS, AUTH, SIGNIN_SETTINGS } from "../tokens";
 import { CSRF_COOKIE, CSRF_HEADER, readCookie, SESSION_COOKIE } from "./cookies";
 
-export const PUBLIC = "qd:public";
+export const PUBLIC = "qs:public";
 /** Marks a route that works without a session (login, register, meta, health). */
 export const Public = () => SetMetadata(PUBLIC, true);
 
-const SESSION_ONLY = "qd:session-only";
+const SESSION_ONLY = "qs:session-only";
 /** Marks what only a signed-in browser may do, never an access token: sign-in, account, tokens, settings. */
 export const SessionOnly = () => SetMetadata(SESSION_ONLY, true);
 
-const TOKEN_SCOPE = "qd:token-scope";
+const TOKEN_SCOPE = "qs:token-scope";
 /** Opens routes to tokens of a narrow scope. Without it only "full" tokens get in. */
 export const TokenScope = (scope: ApiTokenScope) => SetMetadata(TOKEN_SCOPE, scope);
 
-const RECENT = "qd:recent-confirmation";
+const RECENT = "qs:recent-confirmation";
 /** The person must have signed in or given the password in this session a short while ago. Implies @SessionOnly. */
 export const RecentConfirmation = () => SetMetadata(RECENT, true);
 export const CONFIRMATION_MINUTES = 10;
 
 export interface AuthedRequest extends Request {
   /** `session` is set for browser sign-ins, `token` for personal access tokens; never both. */
-  qd?: { user: PublicUser; session: Session | null; token?: PublicApiToken };
+  qs?: { user: PublicUser; session: Session | null; token?: PublicApiToken };
 }
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -53,7 +53,7 @@ export class AuthGuard implements CanActivate {
     if (bearer !== null) {
       // A token never rides on cookies, so there is nothing for CSRF to protect and no cookie is looked at.
       const found = await this.tokens.authenticate(bearer);
-      if (found) req.qd = { user: found.user, session: null, token: found.token };
+      if (found) req.qs = { user: found.user, session: null, token: found.token };
       if (isPublic) return true;
       if (!found) throw new HttpException({ error: "Unauthorized", message: "the token is unknown, expired or was revoked" }, 401);
       // Decided by what the route is, not by how its path was written: paths are matched more loosely than they look.
@@ -65,7 +65,7 @@ export class AuthGuard implements CanActivate {
     // Sign-in and sign-out have no CSRF token yet, so another site must be recognised by its origin.
     if (!SAFE.has(req.method) && !this.sameSite(req)) throw new HttpException({ error: "Forbidden", message: "this request came from another website" }, 403);
     const found = await this.auth.authenticate(readCookie(req, SESSION_COOKIE));
-    if (found) req.qd = found;
+    if (found) req.qs = found;
     if (isPublic) return true;
     if (!found) throw new HttpException({ error: "Unauthorized", message: "sign in first" }, 401);
     if (!SAFE.has(req.method)) {
@@ -101,6 +101,6 @@ export function bearerToken(req: Request): string | null {
 }
 
 export function currentUser(req: AuthedRequest): PublicUser {
-  if (!req.qd) throw new HttpException({ error: "Unauthorized" }, 401);
-  return req.qd.user;
+  if (!req.qs) throw new HttpException({ error: "Unauthorized" }, 401);
+  return req.qs.user;
 }

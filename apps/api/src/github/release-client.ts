@@ -9,7 +9,7 @@ import {
   type ReleaseClient,
   type RemoteCommit,
   type RemoteRelease,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import { GITHUB_COM, type GitHubUrls } from "./urls";
 
 type Fetch = typeof fetch;
@@ -149,7 +149,7 @@ export class FetchReleaseClient implements ReleaseClient {
           authorization: `Bearer ${token}`,
           accept: "application/vnd.github+json",
           "x-github-api-version": "2022-11-28",
-          "user-agent": "quarterdeck",
+          "user-agent": "quarterstack",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),

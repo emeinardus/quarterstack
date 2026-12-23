@@ -65,7 +65,7 @@ export function Tokens({ apiUrl }: { apiUrl: string }) {
   return (
     <div className="stack">
       <h1>{t("Access tokens", "Zugriffstoken")}</h1>
-      <p className="muted" style={{ margin: 0 }}>{t("For the command line:", "Für die Kommandozeile:")} <span className="mono">qd login --url {location.origin} --token …</span>. {t("A token is shown only once; only a hash is stored.", "Ein Token zeigt sich nur einmal; gespeichert wird nur ein Hash.")}</p>
+      <p className="muted" style={{ margin: 0 }}>{t("For the command line:", "Für die Kommandozeile:")} <span className="mono">qs login --url {location.origin} --token …</span>. {t("A token is shown only once; only a hash is stored.", "Ein Token zeigt sich nur einmal; gespeichert wird nur ein Hash.")}</p>
       {error && <div className="error" role="alert">{error}</div>}
       {fresh && (
         <div className="card editor stack" role="status">
@@ -81,7 +81,7 @@ export function Tokens({ apiUrl }: { apiUrl: string }) {
         <strong>{t("New token", "Neuer Token")}</strong>
         <input aria-label={t("Name", "Name")} placeholder={t("for example laptop", "z. B. Laptop")} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <select aria-label={t("Permission", "Berechtigung")} value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value as AccessToken["scope"] })}>
-          <option value="skills">{t("Skills only (recommended for qd skills)", "Nur Skills (empfohlen für qd skills)")}</option>
+          <option value="skills">{t("Skills only (recommended for qs skills)", "Nur Skills (empfohlen für qs skills)")}</option>
           <option value="full">{t("Everything except account and token management", "Alles außer Konto und Token-Verwaltung")}</option>
         </select>
         <input aria-label={t("Valid for days", "Gültig für Tage")} inputMode="numeric" placeholder={t("Valid for days (empty = no limit)", "Gültig für Tage (leer = unbegrenzt)")} value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value.replace(/\D/g, "") })} />

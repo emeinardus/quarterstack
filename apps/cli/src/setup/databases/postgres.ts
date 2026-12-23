@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isUnencryptedRemote } from "@quarterdeck/db";
+import { isUnencryptedRemote } from "@quarterstack/db";
 import { t } from "../i18n";
 import type { DatabaseOption } from "../types";
 

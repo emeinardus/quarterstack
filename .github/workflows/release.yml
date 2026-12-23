@@ -2,7 +2,7 @@
 name: release
 
 # When a version tag such as v0.1.0 is pushed: publishes the container images and a GitHub release with the bundles
-# for qd deploy. The tag has to match packages/config/src/version.ts, and CHANGELOG.md needs a section for it.
+# for qs deploy. The tag has to match packages/config/src/version.ts, and CHANGELOG.md needs a section for it.
 on:
   push:
     tags: ["v*"]
@@ -17,11 +17,11 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: quarterdeck
+          - name: quarterstack
             file: deploy/docker/Dockerfile
-          - name: quarterdeck-web
+          - name: quarterstack-web
             file: deploy/docker/web.Dockerfile
-          - name: quarterdeck-runner
+          - name: quarterstack-runner
             file: docker/runner/Dockerfile
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -36,7 +36,7 @@ jobs:
       - id: version
         run: node scripts/build-version.mjs >> "$GITHUB_OUTPUT"
         env:
-          QD_RELEASE_VERSION: ${{ github.ref_name }}
+          QS_RELEASE_VERSION: ${{ github.ref_name }}
       - id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
@@ -52,7 +52,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: QD_BUILD_VERSION=${{ steps.version.outputs.version }}
+          build-args: QS_BUILD_VERSION=${{ steps.version.outputs.version }}
 
   bundles:
     runs-on: ubuntu-latest
@@ -70,7 +70,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm bundle:release
         env:
-          QD_RELEASE_VERSION: ${{ github.ref_name }}
+          QS_RELEASE_VERSION: ${{ github.ref_name }}
       - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
       - run: gh release create "$GITHUB_REF_NAME" dist/release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $PRERELEASE
         env:

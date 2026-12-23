@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Builds the files of a release into dist/release. Run after `pnpm build` (or use `pnpm bundle:release`).
-//   QD_RELEASE_VERSION=1.4.0 for a tag; without it the version is <source version>-edge.<commit>.
+//   QS_RELEASE_VERSION=1.4.0 for a tag; without it the version is <source version>-edge.<commit>.
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -35,7 +35,7 @@ const bundle = async (entry, external) => {
     legalComments: "eof",
     logLevel: "warning",
     logOverride: { "require-resolve-not-external": "silent" },
-    define: { __QD_VERSION__: JSON.stringify(version) },
+    define: { __QS_VERSION__: JSON.stringify(version) },
     external: ["better-sqlite3", "pg-native", ...external],
     write: false,
   });
@@ -43,21 +43,21 @@ const bundle = async (entry, external) => {
 };
 
 // The command line, which also is the setup wizard and the deployment program. ssh2 works without its optional native parts.
-write("qd.cjs", await bundle("apps/cli/dist/main.js", ["cpu-features", "*.node"]));
+write("qs.cjs", await bundle("apps/cli/dist/main.js", ["cpu-features", "*.node"]));
 
 // The web app. Its address of the API is written into config.json when it is deployed.
-write("quarterdeck-web.zip", zip(tree(join(root, "apps/web/dist"))));
+write("quarterstack-web.zip", zip(tree(join(root, "apps/web/dist"))));
 
 // The backend for platforms that run Node functions. Only the password hashing is native and comes from npm.
 const api = JSON.parse(readFileSync(join(root, "apps/api/package.json"), "utf8"));
 const argon2 = require(require.resolve("@node-rs/argon2/package.json", { paths: [join(root, "apps/api")] })).version;
 const optional = ["@nestjs/microservices", "@nestjs/websockets", "class-validator", "class-transformer"]; // Nest asks for them only when they are used
 write(
-  "quarterdeck-serverless.zip",
+  "quarterstack-serverless.zip",
   zip({
     ...tree(join(root, "deploy/serverless")),
-    "lib/quarterdeck.js": await bundle("apps/api/dist/serverless.js", ["@node-rs/argon2", ...optional.flatMap((n) => [n, `${n}/*`])]),
-    "package.json": `${JSON.stringify({ name: "quarterdeck-serverless", version, private: true, license: "AGPL-3.0-only", engines: api.engines, dependencies: { "@node-rs/argon2": argon2 } }, null, 2)}\n`,
+    "lib/quarterstack.js": await bundle("apps/api/dist/serverless.js", ["@node-rs/argon2", ...optional.flatMap((n) => [n, `${n}/*`])]),
+    "package.json": `${JSON.stringify({ name: "quarterstack-serverless", version, private: true, license: "AGPL-3.0-only", engines: api.engines, dependencies: { "@node-rs/argon2": argon2 } }, null, 2)}\n`,
     LICENSE: readFileSync(join(root, "LICENSE")),
   }),
 );

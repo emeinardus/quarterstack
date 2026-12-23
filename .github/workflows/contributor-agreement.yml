@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# A pull request by somebody else needs the ticked box for the contributor agreement (CLA.md).
+name: Contributor agreement
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  agreement:
+    if: github.event.pull_request.user.login != github.repository_owner && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s' "$BODY" | grep -qiE '^[[:space:]]*- \[x\] I have read and accept the \[contributor agreement\]'; then
+            echo "Accepted."
+          else
+            echo "::error::Please tick the box for the contributor agreement (CLA.md) in the description of this pull request."
+            exit 1
+          fi

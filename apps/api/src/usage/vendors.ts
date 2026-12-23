@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Ready-made providers for some services. They are optional: nothing is set up until a person adds an account,
 // and the core knows none of them. Each calls only the one fixed address of its service and follows no redirects.
-import type { UsageMetric, UsageProvider, UsageReport } from "@quarterdeck/core";
+import type { UsageMetric, UsageProvider, UsageReport } from "@quarterstack/core";
 
 type Fetch = typeof fetch;
 type Period = { from: Date; to: Date };
@@ -11,7 +11,7 @@ const MAX_PROJECTS = 20;
 async function call(http: Fetch, url: string, token: string, init: { method?: string; body?: string } = {}): Promise<string> {
   let res: Response;
   try {
-    res = await http(url, { ...init, redirect: "error", signal: AbortSignal.timeout(15_000), headers: { authorization: `Bearer ${token}`, accept: "application/json", "content-type": "application/json", "user-agent": "Quarterdeck-usage/1" } });
+    res = await http(url, { ...init, redirect: "error", signal: AbortSignal.timeout(15_000), headers: { authorization: `Bearer ${token}`, accept: "application/json", "content-type": "application/json", "user-agent": "Quarterstack-usage/1" } });
   } catch {
     throw new Error("the service could not be reached");
   }

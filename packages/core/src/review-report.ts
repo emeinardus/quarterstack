@@ -8,7 +8,7 @@ const TEXT_MAX = 4000;
 const TITLE_MAX = 200;
 const PATH_MAX = 500;
 
-/** The schema Claude has to answer with (`claude -p --json-schema`). Quarterdeck checks the answer again itself. */
+/** The schema Claude has to answer with (`claude -p --json-schema`). Quarterstack checks the answer again itself. */
 export const REVIEW_REPORT_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -174,7 +174,7 @@ export function buildReviewPayload(report: ReviewReport, commentable: Commentabl
     else outside.push(f);
   }
   const blockers = report.findings.filter((f) => f.severity === "blocker").length;
-  const lines = [`## Review by Quarterdeck (Claude)`, "", report.summary];
+  const lines = [`## Review by Quarterstack (Claude)`, "", report.summary];
   if (outside.length > 0) {
     lines.push("", "### Further findings");
     for (const f of outside) lines.push(`- ${heading(f)}${f.path ? ` ${where(f)}` : ""}: ${f.text.replace(/\n+/g, " ")}`);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The version of a build: QD_RELEASE_VERSION=v1.4.0 for a tag, otherwise <source version>-edge.<commit>.
+// The version of a build: QS_RELEASE_VERSION=v1.4.0 for a tag, otherwise <source version>-edge.<commit>.
 // Run directly it prints version=... for GITHUB_OUTPUT. Needs no installed packages.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const source = /SOURCE_VERSION = "([^"]+)"/.exec(readFileSync(join(root, "packages/config/src/version.ts"), "utf8"))[1];
-const wanted = process.env.QD_RELEASE_VERSION?.replace(/^v/, "");
+const wanted = process.env.QS_RELEASE_VERSION?.replace(/^v/, "");
 if (wanted && wanted !== source && !wanted.startsWith(`${source}-`)) {
   console.error(`The tag says ${wanted}, packages/config/src/version.ts says ${source}. Change one of them.`);
   process.exit(1);

@@ -4,7 +4,7 @@ Everything about your own account is under **More → Account**.
 
 ## Profile
 
-- **Name** and **time zone** (an IANA name such as `Europe/Berlin`). Due dates, the daily digest and the standup go by it. After you create your account, Quarterdeck asks once whether you are where your device says; one click sets the zone. The browser needs no permission to see your position for that, and nothing but the name of the zone is sent.
+- **Name** and **time zone** (an IANA name such as `Europe/Berlin`). Due dates, the daily digest and the standup go by it. After you create your account, Quarterstack asks once whether you are where your device says; one click sets the zone. The browser needs no permission to see your position for that, and nothing but the name of the zone is sent.
 - **E-mail address.** Changing it asks for your current password. Accounts without a password get their address from the sign-in provider and cannot change it here.
 - **Language** is chosen under **More → Language** and saved with the account, so it applies on every device after sign-in. See [Language](language.md).
 
@@ -19,7 +19,7 @@ Changing it needs the current password and at least 12 characters. All other dev
 How the link reaches you depends on the instance:
 
 - With e-mail configured (`MAIL_DRIVER` `smtp`, `resend` or `postmark`), it is sent to your address.
-- With `MAIL_DRIVER=log` nothing is sent. Whoever runs the instance creates the link with `qd user reset-link <e-mail>` and hands it to you. It needs the same configuration as the server (`quarterdeck.env`), for Docker: `docker compose run --rm quarterdeck qd user reset-link <e-mail>`.
+- With `MAIL_DRIVER=log` nothing is sent. Whoever runs the instance creates the link with `qs user reset-link <e-mail>` and hands it to you. It needs the same configuration as the server (`quarterstack.env`), for Docker: `docker compose run --rm quarterstack qs user reset-link <e-mail>`.
 
 An account that only uses GitHub or OpenID Connect can set a password this way too, if `local` is part of `AUTH_METHODS`.
 
@@ -35,7 +35,7 @@ The list shows every session with its browser and sign-in time. **Sign out** end
 - `notes/`: every note as a Markdown file with its title, project and tags at the top; opens in Obsidian or any editor.
 - `tasks.csv` and `bookmarks.csv` for a spreadsheet.
 
-Passwords, tokens and credentials are not included. The files of your skills are in your skills repository. To move a whole instance with all its accounts, use [`qd db export`](backup-and-move.md).
+Passwords, tokens and credentials are not included. The files of your skills are in your skills repository. To move a whole instance with all its accounts, use [`qs db export`](backup-and-move.md).
 
 ## Delete account
 

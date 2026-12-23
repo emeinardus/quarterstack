@@ -2,7 +2,7 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { guardReport, readClaudeResult, type ReviewJob, type ReviewOutcome, type ReviewRunner, type RunnerStatus } from "@quarterdeck/core";
+import { guardReport, readClaudeResult, type ReviewJob, type ReviewOutcome, type ReviewRunner, type RunnerStatus } from "@quarterstack/core";
 import { claudeArgs } from "./claude-args";
 import { spawnProc, type Proc } from "./process";
 
@@ -16,7 +16,7 @@ export class OffRunner implements ReviewRunner {
   }
 }
 
-const NEEDS_WORK_DIR = "Quarterdeck runs in a container: set REVIEW_WORK_DIR to a directory of the host that is mounted under the same path (see the documentation on reviews).";
+const NEEDS_WORK_DIR = "Quarterstack runs in a container: set REVIEW_WORK_DIR to a directory of the host that is mounted under the same path (see the documentation on reviews).";
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 const SAFE_IMAGE = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}$/;
 
@@ -31,7 +31,7 @@ export interface DockerOptions extends RunnerOptions {
   network: string | null;
   /** REVIEW_WORK_DIR: where checkouts and prompts are written. */
   workDir?: string | null;
-  /** Quarterdeck itself runs in a container: the Docker daemon then looks for mounted directories on its host, not in here. */
+  /** Quarterstack itself runs in a container: the Docker daemon then looks for mounted directories on its host, not in here. */
   inContainer?: boolean;
   docker?: string;
   memory?: string;
@@ -48,7 +48,7 @@ function outcomeOf(r: Awaited<ReturnType<Proc>>, timeoutMs: number, token: strin
 
 /** Writes the system prompt where only this review can read it, outside of the checkout. */
 async function withPromptFile<T>(job: ReviewJob, fn: (dir: string, file: string) => Promise<T>, base: string = tmpdir()): Promise<T> {
-  const dir = await mkdtemp(join(base, "qd-prompt-"));
+  const dir = await mkdtemp(join(base, "qs-prompt-"));
   try {
     const file = join(dir, "system.md");
     await writeFile(file, job.systemPrompt, { mode: 0o644 });
@@ -91,7 +91,7 @@ export class DockerRunner implements ReviewRunner {
 
   /** The `docker run` arguments, for tests and for reading. The token is named, not given: docker reads it from its own environment. */
   dockerArgs(job: ReviewJob, name: string, promptDir: string, promptFile: string): string[] {
-    const inner = claudeArgs(job, "/qd/system.md");
+    const inner = claudeArgs(job, "/qs/system.md");
     void promptFile;
     return [
       "run",
@@ -127,7 +127,7 @@ export class DockerRunner implements ReviewRunner {
       "-v",
       `${job.workDir}:/work:ro`,
       "-v",
-      `${promptDir}:/qd:ro`,
+      `${promptDir}:/qs:ro`,
       "-w",
       "/work",
       this.options.image,
@@ -141,7 +141,7 @@ export class DockerRunner implements ReviewRunner {
     if (!SAFE_IMAGE.test(this.options.image)) return { kind: "failed", reason: "REVIEW_RUNNER_IMAGE is not a valid image name." };
     // Docker would mount an empty directory and Claude would review nothing.
     if (this.options.inContainer && !this.options.workDir) return { kind: "failed", reason: NEEDS_WORK_DIR };
-    const name = `qd-review-${job.runId.toLowerCase()}`;
+    const name = `qs-review-${job.runId.toLowerCase()}`;
     if (!SAFE_NAME.test(name)) return { kind: "failed", reason: "The review could not be started." };
     return withPromptFile(job, async (dir, file) => {
       const r = await this.proc(this.docker, this.dockerArgs(job, name, dir, file), {
@@ -178,7 +178,7 @@ export class LocalRunner implements ReviewRunner {
 
   async status(): Promise<RunnerStatus> {
     if (!this.options.oauthToken) return { kind: "local", ready: false, detail: "CLAUDE_CODE_OAUTH_TOKEN is not set. Create one with `claude setup-token`.", version: null };
-    const home = await mkdtemp(join(tmpdir(), "qd-home-"));
+    const home = await mkdtemp(join(tmpdir(), "qs-home-"));
     try {
       const v = await this.proc(this.options.bin, ["--version"], { env: this.env(home), timeoutMs: 15_000 });
       if (v.startError || v.code !== 0) return { kind: "local", ready: false, detail: `The program ${this.options.bin} could not be started. Install Claude Code or set REVIEW_CLAUDE_BIN.`, version: null };
@@ -190,7 +190,7 @@ export class LocalRunner implements ReviewRunner {
 
   async run(job: ReviewJob): Promise<ReviewOutcome> {
     if (!this.options.oauthToken) return { kind: "failed", reason: "CLAUDE_CODE_OAUTH_TOKEN is not set." };
-    const home = await mkdtemp(join(tmpdir(), "qd-home-"));
+    const home = await mkdtemp(join(tmpdir(), "qs-home-"));
     try {
       return await withPromptFile(job, async (_dir, file) => {
         const r = await this.proc(this.options.bin, claudeArgs(job, file), { cwd: job.workDir, env: this.env(home), timeoutMs: job.timeoutMs });

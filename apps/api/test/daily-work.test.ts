@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { NotificationService } from "@quarterdeck/core";
+import type { NotificationService } from "@quarterstack/core";
 import { describe, expect, it } from "vitest";
 import { NOTIFICATIONS } from "../src/tokens";
 import { agent, readyApp } from "./helpers";
@@ -16,8 +16,8 @@ describe("snippets, focus block and standup", () => {
     await other.register("other@example.org");
     expect((await other.get("/api/v1/snippets").expect(200)).body.items).toEqual([]);
     await other.del(`/api/v1/snippets/${made.id}`).expect(404);
-    await ana.patch(`/api/v1/snippets/${made.id}`, { title: "logs", command: "docker logs -f qd" }).expect(200);
-    expect((await ana.get("/api/v1/snippets")).body.items[0].command).toBe("docker logs -f qd");
+    await ana.patch(`/api/v1/snippets/${made.id}`, { title: "logs", command: "docker logs -f qs" }).expect(200);
+    expect((await ana.get("/api/v1/snippets")).body.items[0].command).toBe("docker logs -f qs");
     await ana.del(`/api/v1/snippets/${made.id}`).expect(204);
     await app.close();
   });

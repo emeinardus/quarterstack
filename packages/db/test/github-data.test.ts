@@ -16,7 +16,7 @@ import {
   type RemoteRepo,
   type User,
   type UserId,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import {
   createDb,
   migrateToLatest,

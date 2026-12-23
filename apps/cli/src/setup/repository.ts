@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { blake2b } from "blakejs";
 import nacl from "tweetnacl";
-import { INSTANCE_KEYS, SECRET_KEYS } from "@quarterdeck/config";
+import { INSTANCE_KEYS, SECRET_KEYS } from "@quarterstack/config";
 import { githubHeaders } from "../deploy/release";
 import type { RepositorySpec } from "../deploy/repository-files";
 import { repositoryFiles } from "../deploy/repository-files";
@@ -85,7 +85,7 @@ export async function askRepository(iv: Interview, fetch: Fetch, gh: GhProgram, 
       if (known.missing.length) {
         const again = await iv.confirm({
           id: "gh.rights",
-          help: t(`One right is still missing: ${known.missing.join(", ")}. With it Quarterdeck can create the workflows that deploy it.\nThe gh program now asks GitHub for it; confirm it in the browser.`, `Ein Recht fehlt noch: ${known.missing.join(", ")}. Damit kann Quarterdeck die Workflows anlegen, die es veröffentlichen.\nDas Programm gh fragt GitHub jetzt danach; bestätige es im Browser.`),
+          help: t(`One right is still missing: ${known.missing.join(", ")}. With it Quarterstack can create the workflows that deploy it.\nThe gh program now asks GitHub for it; confirm it in the browser.`, `Ein Recht fehlt noch: ${known.missing.join(", ")}. Damit kann Quarterstack die Workflows anlegen, die es veröffentlichen.\nDas Programm gh fragt GitHub jetzt danach; bestätige es im Browser.`),
           q: t("Continue?", "Weiter?"),
           def: true,
         });
@@ -103,7 +103,7 @@ export async function askRepository(iv: Interview, fetch: Fetch, gh: GhProgram, 
   if (!who) {
     token = await iv.secret({
       id: "gh.token",
-      help: t("Create a token (the rights are preselected, one day is enough). It is used only now and saved nowhere:", "Lege ein Token an (die Rechte sind vorausgewählt, ein Tag genügt). Es wird nur jetzt benutzt und nirgends gespeichert:") + "\nhttps://github.com/settings/tokens/new?scopes=repo,workflow&description=Quarterdeck%20setup",
+      help: t("Create a token (the rights are preselected, one day is enough). It is used only now and saved nowhere:", "Lege ein Token an (die Rechte sind vorausgewählt, ein Tag genügt). Es wird nur jetzt benutzt und nirgends gespeichert:") + "\nhttps://github.com/settings/tokens/new?scopes=repo,workflow&description=Quarterstack%20setup",
       q: t("GitHub token", "Token von GitHub"),
       check: async (v) => {
         const a = await iv.once("gh.tokenaccount", v, () => account(v), (x) => !!x && !x.missing.length);
@@ -125,7 +125,7 @@ export async function askRepository(iv: Interview, fetch: Fetch, gh: GhProgram, 
       id: "gh.repo",
       help: t("A new, private repository is created for your instance. It contains no program code, only which version runs where.", "Für deine Instanz wird ein neues, privates Repository angelegt. Es enthält keinen Programmcode, nur welche Version wo läuft."),
       q: t("Name of the repository", "Name des Repositorys"),
-      def: "quarterdeck-instance",
+      def: "quarterstack-instance",
       check: (v) => (/^([\w.-]+\/)?[\w.-]+$/.test(v) ? null : t("Letters, digits, - _ and . are allowed.", "Erlaubt sind Buchstaben, Ziffern, - _ und .")),
     });
     repo = name.includes("/") ? name : `${login}/${name}`;
@@ -133,12 +133,12 @@ export async function askRepository(iv: Interview, fetch: Fetch, gh: GhProgram, 
       const found = await call("GET", `/repos/${repo}`);
       if (found.status === 404) return "free" as const;
       await readJson(found, t("Looking at the repository", "Repository ansehen"));
-      return (await call("GET", `/repos/${repo}/contents/quarterdeck.yaml`)).ok ? ("instance" as const) : ("other" as const);
+      return (await call("GET", `/repos/${repo}/contents/quarterstack.yaml`)).ok ? ("instance" as const) : ("other" as const);
     }, (s) => s === "free");
     if (state === "free") break;
     const what = await iv.choose({
       id: "gh.existing",
-      help: state === "instance" ? t(`${repo} exists already and belongs to a Quarterdeck.`, `${repo} gibt es schon, und es gehört zu einem Quarterdeck.`) : t(`${repo} exists already.`, `${repo} gibt es schon.`),
+      help: state === "instance" ? t(`${repo} exists already and belongs to a Quarterstack.`, `${repo} gibt es schon, und es gehört zu einem Quarterstack.`) : t(`${repo} exists already.`, `${repo} gibt es schon.`),
       q: t("What should happen with it?", "Was soll damit passieren?"),
       options: [
         ...(state === "instance"
@@ -156,7 +156,7 @@ export async function askRepository(iv: Interview, fetch: Fetch, gh: GhProgram, 
     break;
   }
 
-  // 3. While Quarterdeck itself is private, the repository needs a key of its own to read it.
+  // 3. While Quarterstack itself is private, the repository needs a key of its own to read it.
   const source = sourceOption ?? defaultSource();
   const open = await iv.once("gh.source", source, async () => (await fetch(`${GITHUB}/repos/${source}`, { headers: githubHeaders() })).ok);
   let readToken: string | undefined;
@@ -195,7 +195,7 @@ export async function publish(iv: Interview, fetch: Fetch, input: PublishInput):
   const ok = async (res: Awaited<ReturnType<Fetch>>, what: string) => {
     if (!res.ok) await readJson(res, what);
   };
-  const secrets: Record<string, string> = { ...input.secrets, ...(answer.readToken && { QUARTERDECK_TOKEN: answer.readToken }) };
+  const secrets: Record<string, string> = { ...input.secrets, ...(answer.readToken && { QUARTERSTACK_TOKEN: answer.readToken }) };
   const settings: Record<string, string> = {};
   for (const [key, value] of Object.entries(values)) {
     if (!value || DERIVED_KEYS.includes(key)) continue;
@@ -212,7 +212,7 @@ export async function publish(iv: Interview, fetch: Fetch, input: PublishInput):
   if ((await call("GET", `/repos/${repo}`)).status === 404) {
     const [owner, name] = repo.split("/") as [string, string];
     await readJson(
-      await call("POST", owner.toLowerCase() === login.toLowerCase() ? "/user/repos" : `/orgs/${owner}/repos`, { name, private: !input.isPublic, auto_init: true, description: "Runs my Quarterdeck" }),
+      await call("POST", owner.toLowerCase() === login.toLowerCase() ? "/user/repos" : `/orgs/${owner}/repos`, { name, private: !input.isPublic, auto_init: true, description: "Runs my Quarterstack" }),
       t("Creating the repository", "Repository anlegen"),
     );
     iv.io.out(t(`✓ Created ${repo} (${input.isPublic ? "public" : "private"}).`, `✓ ${repo} angelegt (${input.isPublic ? "öffentlich" : "privat"}).`));
@@ -241,12 +241,12 @@ export async function publish(iv: Interview, fetch: Fetch, input: PublishInput):
     const old = there.ok ? ((await there.json()) as { sha: string; content: string }) : null;
     if (old && path.startsWith("deploy-")) continue; // a script somebody filled in stays
     if (old && Buffer.from(old.content, "base64").toString("utf8") === content) {
-      if (path === "quarterdeck.yaml") await redeploy(fetch, answer); // nothing to commit, so nothing starts by itself
+      if (path === "quarterstack.yaml") await redeploy(fetch, answer); // nothing to commit, so nothing starts by itself
       continue;
     }
     await readJson(await call("PUT", `/repos/${repo}/contents/${path}`, { message: old ? `Update ${path}` : `Add ${path}`, content: Buffer.from(content).toString("base64"), ...(old && { sha: old.sha }) }), t(`Writing ${path}`, `${path} schreiben`));
   }
-  iv.io.out(t("✓ Wrote quarterdeck.yaml and the workflows.", "✓ quarterdeck.yaml und Workflows geschrieben."));
+  iv.io.out(t("✓ Wrote quarterstack.yaml and the workflows.", "✓ quarterstack.yaml und Workflows geschrieben."));
 }
 
 const defaultBranch = async (call: ReturnType<typeof github>, repo: string) => ((await readJson(await call("GET", `/repos/${repo}`), "GitHub")) as { default_branch: string }).default_branch;

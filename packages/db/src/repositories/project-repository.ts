@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AreaId, Page, PageRequest, Project, ProjectFilter, ProjectId, ProjectRepository, ProjectStatus, UserId } from "@quarterdeck/core";
+import type { AreaId, Page, PageRequest, Project, ProjectFilter, ProjectId, ProjectRepository, ProjectStatus, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 import type { Selectable } from "kysely";
 import type { ProjectsTable } from "../schema";

@@ -1,6 +1,6 @@
 # Skills
 
-A skill is a folder with a `SKILL.md` and, if you like, more files (scripts, references, templates). Quarterdeck keeps skills in the Claude skill format in a **GitHub repository of yours**, keeps versions, and lets you edit them in the browser or pull and push them from the command line.
+A skill is a folder with a `SKILL.md` and, if you like, more files (scripts, references, templates). Quarterstack keeps skills in the Claude skill format in a **GitHub repository of yours**, keeps versions, and lets you edit them in the browser or pull and push them from the command line.
 
 ## The repository
 
@@ -11,9 +11,9 @@ The skills manager starts with choosing a repository. Without one nothing can be
 
 From then on:
 
-- **The repository is the source.** Every change in Quarterdeck first becomes a commit on the default branch, authored by the connected account. If the commit fails, nothing changes in Quarterdeck either.
-- **Changes on GitHub are taken over** when you open the *Skills* page, press *Refresh*, save something, or use `qd skills list` and `qd skills pull`. Reviews use the state taken over last.
-- **Folders.** Every folder with a `SKILL.md` is a skill, wherever it is in the repository (also `.claude/skills/…`). New skills go where most of them already are, otherwise to `skills/<name>/`. Quarterdeck does not touch other files of the repository. Hidden files and links in a skill's folder stay there but are not shown.
+- **The repository is the source.** Every change in Quarterstack first becomes a commit on the default branch, authored by the connected account. If the commit fails, nothing changes in Quarterstack either.
+- **Changes on GitHub are taken over** when you open the *Skills* page, press *Refresh*, save something, or use `qs skills list` and `qs skills pull`. Reviews use the state taken over last.
+- **Folders.** Every folder with a `SKILL.md` is a skill, wherever it is in the repository (also `.claude/skills/…`). New skills go where most of them already are, otherwise to `skills/<name>/`. Quarterstack does not touch other files of the repository. Hidden files and links in a skill's folder stay there but are not shown.
 - **Renaming** renames the folder too if it was called like the skill. **Deleting** deletes the folder; the history on GitHub keeps it.
 - **Changed at the same time?** If the skill has changed on GitHub since you opened it, your change is refused with a note instead of overwriting the other one.
 - **Folders that cannot be used** (invalid `SKILL.md`, too large, a name used twice) are listed with the reason. If the skill was valid before, its last valid state stays usable.
@@ -36,7 +36,7 @@ description: Say what the skill does and when it should be used.
 Instructions in Markdown …
 ```
 
-The name and the description are **read from `SKILL.md`** and never typed twice. Quarterdeck checks them every time you save, import or push:
+The name and the description are **read from `SKILL.md`** and never typed twice. Quarterstack checks them every time you save, import or push:
 
 | Rule | Result |
 | --- | --- |
@@ -50,7 +50,7 @@ Errors stop the save and name the file; warnings are shown and the skill is save
 
 ## Limits
 
-One file at most 1 MiB, one skill at most 8 MiB and 100 files, at most 50 versions per skill (the oldest are removed in Quarterdeck, not on GitHub), at most 200 skills per repository, a ZIP at most 12 MiB. The API accepts bodies up to 12 MB on `/api/v1/skills`; every other endpoint stays at 1 MB.
+One file at most 1 MiB, one skill at most 8 MiB and 100 files, at most 50 versions per skill (the oldest are removed in Quarterstack, not on GitHub), at most 200 skills per repository, a ZIP at most 12 MiB. The API accepts bodies up to 12 MB on `/api/v1/skills`; every other endpoint stays at 1 MB.
 
 ## Versions
 
@@ -69,23 +69,23 @@ Export gives a ZIP with one folder named after the skill, `SKILL.md` inside. Imp
 
 ## The working copy, and what never happens
 
-The database holds a working copy of the skills and their latest versions, so that search, reviews and the web app need not ask GitHub every time. There is no other place to store them (no files, no S3). If you disconnect the GitHub account, the copy stays readable until you choose a repository again. Quarterdeck never runs anything from a skill. Skills are private to their owner.
+The database holds a working copy of the skills and their latest versions, so that search, reviews and the web app need not ask GitHub every time. There is no other place to store them (no files, no S3). If you disconnect the GitHub account, the copy stays readable until you choose a repository again. Quarterstack never runs anything from a skill. Skills are private to their owner.
 
 ## Command line
 
 Create a token under *More → Access tokens* (scope **skills** is enough), then:
 
 ```
-qd login --url https://your-quarterdeck --token qd_pat_…
-qd skills list
-qd skills pull my-skill --to ./my-skill        # [--version 3] [--force]
-qd skills push ./my-skill                      # new skill, or a new version  [--no-replace]
-qd skills check ./my-skill                     # offline check against the rules above
-qd logout
+qs login --url https://your-quarterstack --token qs_pat_…
+qs skills list
+qs skills pull my-skill --to ./my-skill        # [--version 3] [--force]
+qs skills push ./my-skill                      # new skill, or a new version  [--no-replace]
+qs skills check ./my-skill                     # offline check against the rules above
+qs logout
 ```
 
-`qd login` checks the token and saves address and token in `~/.config/quarterdeck/credentials.json` (mode 600; `QD_CREDENTIALS` or `XDG_CONFIG_HOME` change the place). `QD_URL` and `QD_TOKEN` in the environment take precedence, which suits scripts and CI. `pull` refuses to write outside the target folder and writes files without the execute bit. `push` leaves out hidden files and links and says so.
+`qs login` checks the token and saves address and token in `~/.config/quarterstack/credentials.json` (mode 600; `QS_CREDENTIALS` or `XDG_CONFIG_HOME` change the place). `QS_URL` and `QS_TOKEN` in the environment take precedence, which suits scripts and CI. `pull` refuses to write outside the target folder and writes files without the execute bit. `push` leaves out hidden files and links and says so.
 
 ## Access tokens
 
-Personal access tokens look like `qd_pat_…`. Only a hash is stored; the token is shown once. A person may have 20 tokens, each with a name, a scope and an optional expiry (1–3,650 days). *Skills* reaches only `/api/v1/skills…`; *Everything* reaches all of your data. **No token can ever** create or delete tokens, sign in or out, or manage sessions; that needs the browser. Tokens need no CSRF header (they are not cookies). The list shows the first characters, the last use and the expiry; revoking takes effect immediately.
+Personal access tokens look like `qs_pat_…`. Only a hash is stored; the token is shown once. A person may have 20 tokens, each with a name, a scope and an optional expiry (1–3,650 days). *Skills* reaches only `/api/v1/skills…`; *Everything* reaches all of your data. **No token can ever** create or delete tokens, sign in or out, or manage sessions; that needs the browser. Tokens need no CSRF header (they are not cookies). The list shows the first characters, the last use and the expiry; revoking takes effect immediately.

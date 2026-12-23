@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from "node:crypto";
-import { CONFIG_KEYS, SECRET_KEYS } from "@quarterdeck/config";
+import { CONFIG_KEYS, SECRET_KEYS } from "@quarterstack/config";
 import { z } from "zod";
 import { t } from "../../setup/i18n";
 import { backend, need, type Answers, type AskContext, type BackendContext, type BackendResult, type DnsRecord } from "../adapter";
@@ -34,7 +34,7 @@ async function askVercel({ iv, fetch }: AskContext): Promise<Answers> {
   let accounts: Account[] = [];
   const token = await iv.secret({
     id: "vercel.token",
-    help: t("Quarterdeck signs in to Vercel with a token. Create one, with access to your account (Full Account): https://vercel.com/account/tokens", "Quarterdeck meldet sich bei Vercel mit einem Token an. Lege eins an, mit Zugriff auf dein Konto (Full Account): https://vercel.com/account/tokens"),
+    help: t("Quarterstack signs in to Vercel with a token. Create one, with access to your account (Full Account): https://vercel.com/account/tokens", "Quarterstack meldet sich bei Vercel mit einem Token an. Lege eins an, mit Zugriff auf dein Konto (Full Account): https://vercel.com/account/tokens"),
     q: t("Vercel token", "Token von Vercel"),
     check: async (v) => {
       const found = await iv.once("vercel.accounts", v, async (): Promise<Account[] | null> => {
@@ -56,7 +56,7 @@ async function askVercel({ iv, fetch }: AskContext): Promise<Answers> {
     id: "vercel.project",
     help: t("Vercel keeps things in projects. This one is created for you.", "Vercel ordnet alles in Projekten. Dieses wird für dich angelegt."),
     q: t("Name of the Vercel project", "Name des Vercel-Projekts"),
-    def: "quarterdeck",
+    def: "quarterstack",
     clean: (v) => v.toLowerCase(),
     check: async (v) => {
       if (!/^[a-z0-9][a-z0-9._-]{0,99}$/.test(v)) return t("Only lower-case letters, digits, - _ and .", "Nur Kleinbuchstaben, Ziffern, - _ und .");
@@ -147,7 +147,7 @@ async function deployVercel({ spec, env, secrets, http, out, check, wait, functi
   out(`Vercel: set ${vars.length} variables.`);
   const notes: string[] = [];
   const leftover = [...present].filter((k) => CONFIG_KEYS.includes(k) && !SECRET_KEYS.has(k) && !(k in env));
-  if (leftover.length) notes.push(`Set on Vercel, but not in quarterdeck.yaml: ${leftover.join(", ")}. Delete them there if they are no longer wanted.`);
+  if (leftover.length) notes.push(`Set on Vercel, but not in quarterstack.yaml: ${leftover.join(", ")}. Delete them there if they are no longer wanted.`);
 
   // 3. The files
   const files: { file: string; sha: string; size: number }[] = [];

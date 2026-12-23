@@ -12,7 +12,7 @@ async function main() {
     // The code is the only secret printed on purpose: it unlocks the wizard once.
     log.warn(`Setup-Code: ${setupCode}  (open the instance in your browser and enter this code)`);
   } else {
-    log.info({ version: VERSION, port }, "Quarterdeck started");
+    log.info({ version: VERSION, port }, "Quarterstack started");
   }
 }
 

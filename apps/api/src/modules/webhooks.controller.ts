@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Controller, HttpCode, HttpException, Inject, Post, Req, type RawBodyRequest } from "@nestjs/common";
-import { DomainError, type GitHubWebhookService } from "@quarterdeck/core";
+import { DomainError, type GitHubWebhookService } from "@quarterstack/core";
 import type { Request } from "express";
 import { ZodError } from "zod";
 import { parseWebhook, signatureMatches } from "../github/webhook-payload";

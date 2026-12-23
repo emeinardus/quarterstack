@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ProjectId, Snippet, SnippetId, SnippetRepository, UserId } from "@quarterdeck/core";
+import type { ProjectId, Snippet, SnippetId, SnippetRepository, UserId } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { SnippetsTable } from "../schema";

@@ -17,15 +17,15 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: qd
-          POSTGRES_PASSWORD: qd
-          POSTGRES_DB: qd_test
+          POSTGRES_USER: qs
+          POSTGRES_PASSWORD: qs
+          POSTGRES_DB: qs_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U qd" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U qs" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       # The repository suite runs on SQLite always and on PostgreSQL here.
-      TEST_POSTGRES_URL: postgres://qd:qd@localhost:5432/qd_test
+      TEST_POSTGRES_URL: postgres://qs:qs@localhost:5432/qs_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -41,14 +41,14 @@ jobs:
       - name: Serverless entry starts without require(esm)
         run: |
           node --no-experimental-require-module scripts/smoke-serverless.cjs
-          env QD_PUBLIC_URL=http://localhost:8080 DATABASE_URL="$TEST_POSTGRES_URL" \
+          env QS_PUBLIC_URL=http://localhost:8080 DATABASE_URL="$TEST_POSTGRES_URL" \
             SESSION_SECRET=ci-only-session-secret-0123456789abcdef ENCRYPTION_KEY="$(head -c32 /dev/urandom | base64)" \
             node --no-experimental-require-module scripts/smoke-serverless.cjs
       - name: The serverless bundle of a release starts on its own
         run: |
           pnpm bundle:release
-          dir="$(mktemp -d)" && unzip -q dist/release/quarterdeck-serverless.zip -d "$dir" && (cd "$dir" && npm install --omit=dev --no-audit --no-fund)
-          env QD_PUBLIC_URL=http://localhost:8080 DATABASE_URL="$TEST_POSTGRES_URL" \
+          dir="$(mktemp -d)" && unzip -q dist/release/quarterstack-serverless.zip -d "$dir" && (cd "$dir" && npm install --omit=dev --no-audit --no-fund)
+          env QS_PUBLIC_URL=http://localhost:8080 DATABASE_URL="$TEST_POSTGRES_URL" \
             SESSION_SECRET=ci-only-session-secret-0123456789abcdef ENCRYPTION_KEY="$(head -c32 /dev/urandom | base64)" \
             node scripts/smoke-serverless.cjs "$dir/api/index.js"
       - name: No secrets in the web bundle
@@ -69,18 +69,18 @@ jobs:
           file: deploy/docker/Dockerfile
           push: false
           load: true
-          tags: quarterdeck:ci
+          tags: quarterstack:ci
       - name: Starts in setup mode with a setup code
         run: |
-          docker run -d --name qd -p 8080:8080 quarterdeck:ci
+          docker run -d --name qs -p 8080:8080 quarterstack:ci
           for i in $(seq 1 30); do curl -sf localhost:8080/healthz && break; sleep 1; done
           curl -sf localhost:8080/api/v1/meta | grep '"setupMode":true'
-          docker logs qd 2>&1 | grep -q "Setup-Code"
+          docker logs qs 2>&1 | grep -q "Setup-Code"
       - name: Has what Claude reviews need
-        run: docker exec qd sh -c 'git --version && docker --version'
+        run: docker exec qs sh -c 'git --version && docker --version'
 
   # Every green build of main is published as "edge": the container images, the standalone
-  # setup wizard / command line (qd.cjs), and the bundles qd deploy uploads (web app, serverless backend). Version tags are handled by release.yml.
+  # setup wizard / command line (qs.cjs), and the bundles qs deploy uploads (web app, serverless backend). Version tags are handled by release.yml.
   publish-images:
     runs-on: ubuntu-latest
     needs: [test, docker]
@@ -91,11 +91,11 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: quarterdeck
+          - name: quarterstack
             file: deploy/docker/Dockerfile
-          - name: quarterdeck-web
+          - name: quarterstack-web
             file: deploy/docker/web.Dockerfile
-          - name: quarterdeck-runner
+          - name: quarterstack-runner
             file: docker/runner/Dockerfile
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -110,7 +110,7 @@ jobs:
       - id: version
         run: node scripts/build-version.mjs >> "$GITHUB_OUTPUT"
         env:
-          QD_RELEASE_VERSION: ""
+          QS_RELEASE_VERSION: ""
       - id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
@@ -123,7 +123,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: QD_BUILD_VERSION=${{ steps.version.outputs.version }}
+          build-args: QS_BUILD_VERSION=${{ steps.version.outputs.version }}
 
   # After the images: whoever deploys the bundles also finds the image of the same version.
   publish-bundles:
@@ -143,7 +143,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm bundle:release
-      - run: node dist/release/qd.cjs --version
+      - run: node dist/release/qs.cjs --version
       - name: Publish the files on the rolling "edge" pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -154,7 +154,7 @@ jobs:
           # The source code GitHub shows with the files is then the one they were built from.
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/edge" -f sha="$GITHUB_SHA" -F force=true >/dev/null || echo "::warning::The tag edge could not be moved."
 
-  # What people do with a build: deploy it with qd, here over SSH to this machine with Docker, from the published files.
+  # What people do with a build: deploy it with qs, here over SSH to this machine with Docker, from the published files.
   try-deployment:
     runs-on: ubuntu-latest
     needs: publish-bundles
@@ -170,21 +170,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download edge --repo "$GITHUB_REPOSITORY" --pattern qd.cjs
+          gh release download edge --repo "$GITHUB_REPOSITORY" --pattern qs.cjs
           sudo systemctl start ssh
           ssh-keygen -q -t ed25519 -N '' -f key && mkdir -p ~/.ssh && cat key.pub >> ~/.ssh/authorized_keys && chmod go-w ~ && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys
-          cat > quarterdeck.yaml <<YAML
+          cat > quarterstack.yaml <<YAML
           version: edge
           source: $GITHUB_REPOSITORY
           frontend: { type: backend, url: "http://localhost:8080" }
           backend: { type: server, url: "http://localhost:8080", host: localhost, user: $USER, https: own }
           YAML
-          node -e 'const r=n=>require("crypto").randomBytes(n).toString("base64");console.log(JSON.stringify({DATABASE_URL:"sqlite:///data/quarterdeck.db",SESSION_SECRET:r(40)+"$x",ENCRYPTION_KEY:r(32),REGISTRY_TOKEN:process.env.GH_TOKEN,QUARTERDECK_TOKEN:process.env.GH_TOKEN,BACKEND_SSH_KEY:require("fs").readFileSync("key","utf8")}))' > secrets.json
-          export QD_SECRETS="$(cat secrets.json)"
-          key="$(node qd.cjs deploy 2>&1 | grep -oE 'SHA256:[A-Za-z0-9+/]{43}' | head -n 1)"
-          sed -i "s|https: own|https: own, hostKey: \"$key\"|" quarterdeck.yaml
-          node qd.cjs deploy
-          node qd.cjs deploy
+          node -e 'const r=n=>require("crypto").randomBytes(n).toString("base64");console.log(JSON.stringify({DATABASE_URL:"sqlite:///data/quarterstack.db",SESSION_SECRET:r(40)+"$x",ENCRYPTION_KEY:r(32),REGISTRY_TOKEN:process.env.GH_TOKEN,QUARTERSTACK_TOKEN:process.env.GH_TOKEN,BACKEND_SSH_KEY:require("fs").readFileSync("key","utf8")}))' > secrets.json
+          export QS_SECRETS="$(cat secrets.json)"
+          key="$(node qs.cjs deploy 2>&1 | grep -oE 'SHA256:[A-Za-z0-9+/]{43}' | head -n 1)"
+          sed -i "s|https: own|https: own, hostKey: \"$key\"|" quarterstack.yaml
+          node qs.cjs deploy
+          node qs.cjs deploy
           curl -sf localhost:8080/readyz | grep ok
           curl -sf localhost:8080/tasks | grep 'id="root"'
-          test "$(stat -c %a ~/quarterdeck/compose.yaml)" = 600
+          test "$(stat -c %a ~/quarterstack/compose.yaml)" = 600

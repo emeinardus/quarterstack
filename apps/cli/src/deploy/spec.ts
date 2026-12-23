@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CONFIG_KEYS, configSchema, INSTANCE_KEYS, loadConfig, SECRET_KEYS } from "@quarterdeck/config";
+import { CONFIG_KEYS, configSchema, INSTANCE_KEYS, loadConfig, SECRET_KEYS } from "@quarterstack/config";
 import { parse } from "yaml";
 import { z } from "zod";
 import type { Backend, Frontend } from "./adapter";
@@ -7,8 +7,8 @@ import { BACKENDS } from "./backends";
 import { FRONTENDS, WITH_BACKEND } from "./frontends";
 
 /**
- * quarterdeck.yaml: what an operations repository says about its instance. It names a version, where the web app
- * and the backend live, and settings that are not secret. It contains no Quarterdeck code and no secret.
+ * quarterstack.yaml: what an operations repository says about its instance. It names a version, where the web app
+ * and the backend live, and settings that are not secret. It contains no Quarterstack code and no secret.
  */
 const address = z
   .string()
@@ -44,23 +44,23 @@ export type Spec = z.infer<typeof specSchema>;
 
 export class SpecError extends Error {}
 
-/** The repository releases come from, unless quarterdeck.yaml names a fork: the one the source notice points to. */
+/** The repository releases come from, unless quarterstack.yaml names a fork: the one the source notice points to. */
 export function defaultSource(): string {
-  return new URL(configSchema._def.schema.shape.QD_SOURCE_URL._def.defaultValue()).pathname.slice(1);
+  return new URL(configSchema._def.schema.shape.QS_SOURCE_URL._def.defaultValue()).pathname.slice(1);
 }
 
-/** Set by qd itself from the two addresses, so they cannot contradict them. */
-export const DERIVED_KEYS = ["QD_PUBLIC_URL", "QD_API_URL", "CORS_ORIGINS", "SCHEDULER"];
+/** Set by qs itself from the two addresses, so they cannot contradict them. */
+export const DERIVED_KEYS = ["QS_PUBLIC_URL", "QS_API_URL", "CORS_ORIGINS", "SCHEDULER"];
 
 export function parseSpec(text: string): Spec {
   let raw: unknown;
   try {
     raw = parse(text);
   } catch (err) {
-    throw new SpecError(`quarterdeck.yaml cannot be read: ${(err as Error).message}`);
+    throw new SpecError(`quarterstack.yaml cannot be read: ${(err as Error).message}`);
   }
   const r = specSchema.safeParse(raw ?? {});
-  if (!r.success) throw new SpecError(["quarterdeck.yaml is not valid:", ...r.error.issues.map((i) => `  ${i.path.join(".") || "file"}: ${i.message}`)].join("\n"));
+  if (!r.success) throw new SpecError(["quarterstack.yaml is not valid:", ...r.error.issues.map((i) => `  ${i.path.join(".") || "file"}: ${i.message}`)].join("\n"));
   const problems: string[] = [];
   if (oneAddress(r.data)) {
     if (!backendOf(r.data).servesWebApp) problems.push(`  frontend.type: a backend of type ${r.data.backend.type} cannot show the web app itself; choose another place for it.`);
@@ -69,21 +69,21 @@ export function parseSpec(text: string): Spec {
   for (const key of Object.keys(r.data.settings)) {
     if (SECRET_KEYS.has(key)) problems.push(`  settings.${key} is a secret. Remove it here (and change it, it is in the history now) and add it as the repository secret ${secretName(key)}.`);
     else if (DERIVED_KEYS.includes(key)) problems.push(`  settings.${key} follows from the addresses of frontend and backend; remove it.`);
-    else if (!CONFIG_KEYS.includes(key)) problems.push(`  settings.${key} is not a setting Quarterdeck knows.`);
+    else if (!CONFIG_KEYS.includes(key)) problems.push(`  settings.${key} is not a setting Quarterstack knows.`);
   }
-  if (problems.length) throw new SpecError(["quarterdeck.yaml is not valid:", ...problems].join("\n"));
+  if (problems.length) throw new SpecError(["quarterstack.yaml is not valid:", ...problems].join("\n"));
   return r.data;
 }
 
 /** GitHub reserves names that start with GITHUB_ for itself, so those get a prefix. */
-export const secretName = (key: string) => (key.startsWith("GITHUB_") ? `QD_${key}` : key);
+export const secretName = (key: string) => (key.startsWith("GITHUB_") ? `QS_${key}` : key);
 
 /** Every route of the API is below /api. */
 export const apiUrl = (backendUrl: string) => (new URL(backendUrl).pathname === "/" ? `${backendUrl}/api` : backendUrl);
 
-/** Secrets of a workflow run (as JSON in QD_SECRETS) or, on one's own machine, plain environment variables. */
+/** Secrets of a workflow run (as JSON in QS_SECRETS) or, on one's own machine, plain environment variables. */
 export function readSecrets(env: NodeJS.ProcessEnv): Record<string, string> {
-  const given = env.QD_SECRETS ? (JSON.parse(env.QD_SECRETS) as Record<string, string>) : {};
+  const given = env.QS_SECRETS ? (JSON.parse(env.QS_SECRETS) as Record<string, string>) : {};
   const all: Record<string, string> = {};
   for (const [k, v] of Object.entries({ ...env, ...given })) if (v) all[k] = v;
   return all;
@@ -97,13 +97,13 @@ export function backendEnv(spec: Spec, secrets: Record<string, string>): Record<
     if (v) values[key] = v;
   }
   // The licence asks for a link to the code that really runs.
-  if (spec.source !== defaultSource()) values.QD_SOURCE_URL ??= `https://github.com/${spec.source}`;
+  if (spec.source !== defaultSource()) values.QS_SOURCE_URL ??= `https://github.com/${spec.source}`;
   const place = backendOf(spec);
   return {
     ...place.defaults,
     ...values,
-    QD_PUBLIC_URL: spec.frontend.url,
-    ...(!oneAddress(spec) && { QD_API_URL: apiUrl(spec.backend.url), CORS_ORIGINS: new URL(spec.frontend.url).origin }),
+    QS_PUBLIC_URL: spec.frontend.url,
+    ...(!oneAddress(spec) && { QS_API_URL: apiUrl(spec.backend.url), CORS_ORIGINS: new URL(spec.frontend.url).origin }),
     ...(!place.keepsRunning(spec.backend) && { SCHEDULER: "off" }),
   };
 }
@@ -114,7 +114,7 @@ export const oneAddress = (spec: Spec) => spec.frontend.type === WITH_BACKEND;
 
 /** Checks the environment before anything is changed. Keys the platform already has count as given. */
 export function checkEnv(values: Record<string, string>, present: Set<string>): string[] {
-  const r = loadConfig({ env: values, envFile: "quarterdeck.env", fileExists: () => false });
+  const r = loadConfig({ env: values, envFile: "quarterstack.env", fileExists: () => false });
   if (r.status === "ok") return [];
   const missing = r.status === "setup" ? r.missing : [];
   return [

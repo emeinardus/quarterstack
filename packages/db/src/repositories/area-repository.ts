@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Selectable } from "kysely";
-import type { Area, AreaId, AreaRepository, UserId } from "@quarterdeck/core";
+import type { Area, AreaId, AreaRepository, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 import type { AreasTable } from "../schema";
 

@@ -5,7 +5,7 @@ import { t } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Where the wizard leaves the code for the page that creates the first account. */
-export const FIRST_CODE = "qd.first-code";
+export const FIRST_CODE = "qs.first-code";
 
 /** Sign-in and, while the instance allows it, sign-up. */
 export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset, onSignedIn }: { apiUrl: string; signupOpen: boolean; firstAccount: boolean; methods: { id: string; label: string }[]; passwordReset: "email" | "operator" | null; onSignedIn: (u: User) => void }) {
@@ -40,7 +40,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
   if (mode === "forgot") {
     return (
       <div className="wizard">
-        <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
+        <div className="brand"><span className="logo">q/</span>Quarterstack</div>
         <h1>{t("Forgot password", "Passwort vergessen")}</h1>
         {passwordReset === "email" && sent && <p>{t("If there is an account for this address, a link is on its way. It is valid for 30 minutes.", "Wenn es zu dieser Adresse ein Konto gibt, ist ein Link unterwegs. Er gilt 30 Minuten.")}</p>}
         {passwordReset === "email" && !sent && (
@@ -53,7 +53,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
         {passwordReset === "operator" && (
           <>
             <p>{t("This instance cannot send e-mail. Ask whoever runs it for a one-time link, created with:", "Diese Instanz verschickt keine E-Mails. Bitte die Person, die sie betreibt, um einen Einmal-Link. Er wird so erzeugt:")}</p>
-            <div className="code">qd user reset-link you@example.org</div>
+            <div className="code">qs user reset-link you@example.org</div>
           </>
         )}
         <button type="button" className="btn" onClick={() => { setMode("login"); setSent(false); setError(null); }}>{t("Back to sign in", "Zurück zur Anmeldung")}</button>
@@ -81,7 +81,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
 
   return (
     <div className="wizard">
-      <div className="brand"><span className="logo">q/</span>Quarterdeck</div>
+      <div className="brand"><span className="logo">q/</span>Quarterstack</div>
       <LanguageSwitch />
       <h1>{mode === "login" ? t("Sign in", "Anmelden") : t("Create account", "Konto anlegen")}</h1>
       {firstAccount && prefilled && <p className="muted" style={{ margin: 0 }}>{t("The last step: the first account becomes admin.", "Letzter Schritt: Das erste Konto wird Admin.")}</p>}
@@ -89,7 +89,7 @@ export function Auth({ apiUrl, signupOpen, firstAccount, methods, passwordReset,
         <div className="field">
           <label htmlFor="sc">Setup-Code</label>
           <input id="sc" className="mono" autoComplete="one-time-code" value={setupCode} onChange={(e) => setSetupCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" />
-          <span className="small muted">{t("The first account becomes admin.", "Das erste Konto wird Admin.")}{!prefilled && <> {t("The code is in the server’s log. With Docker:", "Der Code steht im Log des Servers. Mit Docker:")} <code>docker compose exec quarterdeck qd user first-code</code></>}</span>
+          <span className="small muted">{t("The first account becomes admin.", "Das erste Konto wird Admin.")}{!prefilled && <> {t("The code is in the server’s log. With Docker:", "Der Code steht im Log des Servers. Mit Docker:")} <code>docker compose exec quarterstack qs user first-code</code></>}</span>
         </div>
       )}
       {external.map((m) => (

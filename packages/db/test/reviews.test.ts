@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AesGcmCrypto, GitHubService, ProjectService, ulid, type GitHubClient, type RemoteRepo, type ReviewRule, type ReviewRuleId, type ReviewRun, type ReviewRunId, type TrackedRepoId, type User, type UserId } from "@quarterdeck/core";
+import { AesGcmCrypto, GitHubService, ProjectService, ulid, type GitHubClient, type RemoteRepo, type ReviewRule, type ReviewRuleId, type ReviewRun, type ReviewRunId, type TrackedRepoId, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlGitHubConnectionRepository, SqlProjectRepository, SqlReviewRuleRepository, SqlReviewRunRepository, SqlTrackedRepoRepository, SqlUserRepository, type Db } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

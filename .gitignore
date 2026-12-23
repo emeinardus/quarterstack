@@ -3,8 +3,8 @@ dist/
 *.tsbuildinfo
 coverage/
 .env
-quarterdeck.env
-quarterdeck.env.bak
+quarterstack.env
+quarterstack.env.bak
 data/
 .claude/settings.local.json
-quarterdeck.platform.env
+quarterstack.platform.env

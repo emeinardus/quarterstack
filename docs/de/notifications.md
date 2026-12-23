@@ -1,6 +1,6 @@
 # Benachrichtigungen
 
-Quarterdeck meldet dir, was in deinen Repositories passiert: in der App (Posteingang) und, wenn du willst, per E-Mail.
+Quarterstack meldet dir, was in deinen Repositories passiert: in der App (Posteingang) und, wenn du willst, per E-Mail.
 
 ## Worüber du benachrichtigt wirst
 
@@ -34,13 +34,13 @@ In der Konfiguration der Instanz setzen (siehe [Konfiguration](configuration.md)
 | `resend` | `MAIL_API_KEY` | [Resend](https://resend.com) |
 | `postmark` | `MAIL_API_KEY` (Server-Token) | [Postmark](https://postmarkapp.com) |
 
-Dazu `MAIL_FROM` (Absender, z. B. `Quarterdeck <qd@example.org>`; die Domain muss bei deinem Anbieter erlaubt sein) und `NOTIFICATION_LANGUAGE` (`en` Standard oder `de`; Sprache der Benachrichtigungen und E-Mails für alle, die im Konto keine gewählt haben).
+Dazu `MAIL_FROM` (Absender, z. B. `Quarterstack <qs@example.org>`; die Domain muss bei deinem Anbieter erlaubt sein) und `NOTIFICATION_LANGUAGE` (`en` Standard oder `de`; Sprache der Benachrichtigungen und E-Mails für alle, die im Konto keine gewählt haben).
 
 *Testmail an mich* auf der Benachrichtigungsseite schickt eine Nachricht an deine eigene Adresse und nennt bei einem Fehler den Grund.
 
 ## Tagesüberblick
 
-Einmal am Tag kann Quarterdeck dir eine Zusammenfassung schicken: überfällige Aufgaben, heute fällige Aufgaben, dir zugewiesene Issues und Pull Requests, offene Pull Requests anderer und wie viele Pull Requests gestern gemergt wurden. Alles stammt aus dem, was Quarterdeck schon gespeichert hat; beim Erstellen wird nichts bei GitHub abgefragt. Abschnitte ohne Einträge entfallen, und gibt es gar nichts zu melden, wird nichts gesendet.
+Einmal am Tag kann Quarterstack dir eine Zusammenfassung schicken: überfällige Aufgaben, heute fällige Aufgaben, dir zugewiesene Issues und Pull Requests, offene Pull Requests anderer und wie viele Pull Requests gestern gemergt wurden. Alles stammt aus dem, was Quarterstack schon gespeichert hat; beim Erstellen wird nichts bei GitHub abgefragt. Abschnitte ohne Einträge entfallen, und gibt es gar nichts zu melden, wird nichts gesendet.
 
 Einrichten unter *Mehr → Benachrichtigungen → Tagesüberblick*:
 

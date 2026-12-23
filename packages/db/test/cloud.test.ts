@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AesGcmCrypto, AreaService, CloudUsageService, UsageProviderRegistry, ulid, type NotificationInput, type User, type UserId, type UsageProvider } from "@quarterdeck/core";
+import { AesGcmCrypto, AreaService, CloudUsageService, UsageProviderRegistry, ulid, type NotificationInput, type User, type UserId, type UsageProvider } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlAreaRepository, SqlCloudAccountRepository, SqlUserRepository, type Db } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

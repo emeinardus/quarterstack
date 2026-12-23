@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { StandupHistoryService, ulid, type Crypto, type GitHubClient, type GitHubConnection, type StandupEntry, type TrackedRepo, type User, type UserId } from "@quarterdeck/core";
+import { StandupHistoryService, ulid, type Crypto, type GitHubClient, type GitHubConnection, type StandupEntry, type TrackedRepo, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, PERSON_TABLES, SqlDashboardRepository, SqlGitHubDataRepository, SqlProjectRepository, SqlReviewRunRepository, SqlStandupRepository, SqlTaskRepository, SqlUserRepository, TRANSFER_TABLES, type Db } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

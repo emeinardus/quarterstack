@@ -3,5 +3,5 @@
 **/*.tsbuildinfo
 .git
 data
-quarterdeck.env
-quarterdeck.platform.env
+quarterstack.env
+quarterstack.platform.env

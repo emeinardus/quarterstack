@@ -15,7 +15,7 @@ Review the changes of this pull request as a careful colleague would.
 - Maintainability: only when it will hurt soon (duplicated logic, misleading names). Do not discuss taste.
 
 ## How to work
-- Read .quarterdeck/pr.diff first, then open the files it touches to see the surrounding code. Do not review code the diff does not change unless the change breaks it.
+- Read .quarterstack/pr.diff first, then open the files it touches to see the surrounding code. Do not review code the diff does not change unless the change breaks it.
 - Report only what you are fairly sure about. Say what is wrong and what to do about it.
 - Use "blocker" for problems that must be fixed before merging, "hint" for things worth a look, "nit" for small things. Prefer fewer, better findings.
 - Point at a line of the new version of a file when you can; use no path for remarks about the pull request as a whole.
@@ -37,7 +37,7 @@ export function buildReviewPrompt(meta: { repository: string; number: number; ti
   return [
     `Review pull request #${meta.number} of ${meta.repository}: "${meta.title.replace(/\s+/g, " ").slice(0, 200)}".`,
     `It wants to merge into ${meta.base}; the reviewed commit is ${meta.sha.slice(0, 12)}.`,
-    `The checked-out files are the code at that commit. The changes are in .quarterdeck/pr.diff and the pull request's details in .quarterdeck/pr.json. Skill files, if any, are in .quarterdeck/skill/.`,
+    `The checked-out files are the code at that commit. The changes are in .quarterstack/pr.diff and the pull request's details in .quarterstack/pr.json. Skill files, if any, are in .quarterstack/skill/.`,
     `Return the report in the requested JSON format.`,
   ].join("\n");
 }

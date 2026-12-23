@@ -15,7 +15,7 @@ export function readHostKey(host: string, port: number): Promise<string> {
     client.connect({
       host,
       port,
-      username: "quarterdeck",
+      username: "quarterstack",
       readyTimeout: 20_000,
       hostVerifier: (key: Buffer) => {
         resolve(fingerprint(key));
@@ -25,12 +25,12 @@ export function readHostKey(host: string, port: number): Promise<string> {
   });
 }
 
-/** `field` is where the key belongs in quarterdeck.yaml, for the messages. */
+/** `field` is where the key belongs in quarterstack.yaml, for the messages. */
 export async function connectSsh(login: SshLogin, field: string): Promise<Client> {
   if (!login.hostKey) {
     throw new DeployError(
       `The key of ${login.host} is not known yet, so nothing was sent. It is ${await readHostKey(login.host, login.port)}.\n` +
-        `If that is the key your provider names, add it to quarterdeck.yaml as ${field}.`,
+        `If that is the key your provider names, add it to quarterstack.yaml as ${field}.`,
     );
   }
   const wanted = login.hostKey.replace(/=+$/, "");

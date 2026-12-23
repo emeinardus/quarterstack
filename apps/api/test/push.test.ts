@@ -1,7 +1,7 @@
 import { createECDH } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { generateVapidKeys } from "@quarterdeck/config";
-import type { PushPayload, PushResult, PushSender, PushTarget } from "@quarterdeck/core";
+import { generateVapidKeys } from "@quarterstack/config";
+import type { PushPayload, PushResult, PushSender, PushTarget } from "@quarterstack/core";
 import { WebPushSender, vapidSubject } from "../src/push/web-push-sender";
 import { agent, readyApp } from "./helpers";
 
@@ -131,8 +131,8 @@ describe("WebPushSender", () => {
 
 describe("vapidSubject", () => {
   it("takes the configured one or the public address without a trailing slash", () => {
-    expect(vapidSubject("mailto:a@b.c", "https://qd.example.org/")).toBe("mailto:a@b.c");
-    expect(vapidSubject(undefined, "https://qd.example.org/")).toBe("https://qd.example.org");
-    expect(vapidSubject("  ", "https://qd.example.org")).toBe("https://qd.example.org");
+    expect(vapidSubject("mailto:a@b.c", "https://qs.example.org/")).toBe("mailto:a@b.c");
+    expect(vapidSubject(undefined, "https://qs.example.org/")).toBe("https://qs.example.org");
+    expect(vapidSubject("  ", "https://qs.example.org")).toBe("https://qs.example.org");
   });
 });

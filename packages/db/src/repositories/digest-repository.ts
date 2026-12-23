@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DigestRepository, DigestSettings, UserId, Weekday } from "@quarterdeck/core";
+import type { DigestRepository, DigestSettings, UserId, Weekday } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { DigestSettingsTable } from "../schema";

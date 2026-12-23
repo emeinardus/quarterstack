@@ -6,7 +6,7 @@ const trip = (s: string) => toMarkdown(toDocument(s));
 describe("notes between Markdown and the editor", () => {
   it.each([
     "# Titel\n\nText mit **fett**, *kursiv*, `code` und ~~weg~~.",
-    "Siehe [[Andere Notiz]] und [[Titel|Text]] #tag/x #qd",
+    "Siehe [[Andere Notiz]] und [[Titel|Text]] #tag/x #qs",
     "- a\n- b\n  - c\n\n1. eins\n2. zwei",
     "- [ ] offen\n- [x] fertig\n  - [ ] darunter",
     "> Zitat\n> weiter",

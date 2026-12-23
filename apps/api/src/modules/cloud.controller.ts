@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { timingSafeEqual } from "node:crypto";
 import { Body, Controller, Delete, Get, HttpCode, HttpException, Inject, Param, Patch, Post, Req } from "@nestjs/common";
-import { DomainError, type CloudAccountId, type CloudUsageService } from "@quarterdeck/core";
+import { DomainError, type CloudAccountId, type CloudUsageService } from "@quarterstack/core";
 import type { Request } from "express";
 import { z } from "zod";
 import { Public } from "../http/auth.guard";

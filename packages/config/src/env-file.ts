@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Minimal parser and writer for quarterdeck.env (dotenv syntax).
+// Minimal parser and writer for quarterstack.env (dotenv syntax).
 
 export type EnvMap = Record<string, string>;
 

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "kysely";
-import { ProjectService, ulid, type User, type UserId } from "@quarterdeck/core";
+import { ProjectService, ulid, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, migrationStatus, sqlitePath, SqlProjectRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 // Every dialect runs the same suite. PostgreSQL runs when TEST_POSTGRES_URL is set (CI service container).

@@ -140,7 +140,7 @@ export function Account({ apiUrl }: { apiUrl: string }) {
         <h2>{t("Export your data", "Daten exportieren")}</h2>
         <p className="small muted" style={{ margin: 0 }}>{t("One zip file with everything of yours: projects, tasks, notes (also as Markdown files), inbox, bookmarks, snippets, standup days, reviews and settings. Passwords, tokens and credentials are not included.", "Eine ZIP-Datei mit allem, was dir gehört: Projekte, Aufgaben, Notizen (auch als Markdown-Dateien), Inbox, Lesezeichen, Snippets, Standup-Tage, Reviews und Einstellungen. Passwörter, Tokens und Zugangsdaten sind nicht enthalten.")}</p>
         <a className="btn" style={{ alignSelf: "flex-start" }} href={`${apiUrl}/v1/me/export?language=${lang}`} download>{t("Download zip", "ZIP herunterladen")}</a>
-        {profile.role === "admin" && <p className="small muted" style={{ margin: 0 }}>{t("To move the whole instance with all accounts:", "Um die ganze Instanz mit allen Konten umzuziehen:")} <code>qd db export</code></p>}
+        {profile.role === "admin" && <p className="small muted" style={{ margin: 0 }}>{t("To move the whole instance with all accounts:", "Um die ganze Instanz mit allen Konten umzuziehen:")} <code>qs db export</code></p>}
       </section>
 
       <form className="card stack" style={{ padding: 16 }} onSubmit={deleteAccount}>

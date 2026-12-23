@@ -7,7 +7,7 @@ import type { Notifier } from "../domain/notification";
 import type { GitHubConnectionRepository, GitHubDataRepository, TrackedRepoRepository } from "../ports/repositories";
 import { texts, type Language } from "./mail-templates";
 
-/** What a verified GitHub webhook told us, already reduced to Quarterdeck's own shapes. */
+/** What a verified GitHub webhook told us, already reduced to Quarterstack's own shapes. */
 export type WebhookChange =
   | { kind: "pull_request"; githubRepoId: string; private?: boolean; pull: RemotePullRequest; action?: string }
   | { kind: "issue"; githubRepoId: string; private?: boolean; issue: RemoteIssue; action?: string }

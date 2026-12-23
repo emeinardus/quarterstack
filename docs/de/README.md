@@ -1,11 +1,11 @@
-# Quarterdeck-Dokumentation (Deutsch)
+# Quarterstack-Dokumentation (Deutsch)
 
 [English version](../en/README.md)
 
 | Seite | Inhalt |
 | --- | --- |
 | [Funktionsstand](status.md) | Was heute funktioniert und was geplant ist |
-| [Schnellstart](getting-started.md) | Quarterdeck mit Docker in wenigen Minuten starten |
+| [Schnellstart](getting-started.md) | Quarterstack mit Docker in wenigen Minuten starten |
 | [Einrichtungsassistent](setup-wizard.md) | Erster Start, Setup-Code, was der Assistent schreibt |
 | [Konfiguration](configuration.md) | Jeder Konfigurationsschlüssel (generiert) |
 | [Übersicht und Navigation](overview.md) | Startseite, Seitenleiste, ⌘K-Suche und -Befehle |
@@ -16,7 +16,7 @@
 | [GitHub-Verbindung](github.md) | OAuth-App, Konten verbinden, Repositories wählen, Projekten zuordnen |
 | [Wissen](knowledge.md) | Inbox, Tagesnotizen, `[[Links]]`, Tags, Lesezeichen, Teilen vom Handy |
 | [Alltag](daily-work.md) | Snippets, Fokus-Block, Standup, offline arbeiten, Graph |
-| [Skills](skills.md) | Skills in einem GitHub-Repository von dir, Claude-Format, Versionen, ZIP, Zugriffstoken, `qd skills` |
+| [Skills](skills.md) | Skills in einem GitHub-Repository von dir, Claude-Format, Versionen, ZIP, Zugriffstoken, `qs skills` |
 | [Benachrichtigungen](notifications.md) | Posteingang, E-Mail-Regeln, Mail-Treiber, Versandprotokoll, Tagesüberblick |
 | [Sprache](language.md) | Englisch und Deutsch, wie die Sprache gewählt wird |
 | [Einstellungsseite](settings.md) | Schlüssel und Secrets im Browser ändern, Neustart |
@@ -29,7 +29,7 @@
 | [Releases](releases.md) | Versionsvorschlag, Notes, Entwurf oder Veröffentlichung auf GitHub |
 | [Claude-Reviews](reviews.md) | Pull Requests mit dem eigenen Claude-Abo prüfen, Regeln, Runner, Sicherheit |
 | [Cloud-Verbrauch](cloud-usage.md) | Konten, Anbieter-Plugins, Warnungen, eigenes Plugin schreiben |
-| [Kommandozeile (qd)](cli.md) | Alle `qd`-Befehle |
+| [Kommandozeile (qs)](cli.md) | Alle `qs`-Befehle |
 | [HTTP-API](api.md) | Endpunkte der API v1 |
 | [Sicherheit](security.md) | Secrets, Cookies, CSRF, Verschlüsselung |
 | [Entwicklung](development.md) | Aufbau des Repositorys, Tests, Architektur |

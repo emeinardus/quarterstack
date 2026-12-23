@@ -17,7 +17,7 @@ export interface AvailableRepo extends RemoteRepo {
   trackedId: TrackedRepoId | null;
 }
 
-/** Connects GitHub accounts and lets a person choose which repositories Quarterdeck tracks. */
+/** Connects GitHub accounts and lets a person choose which repositories Quarterstack tracks. */
 export class GitHubService {
   constructor(
     private readonly connections: GitHubConnectionRepository,

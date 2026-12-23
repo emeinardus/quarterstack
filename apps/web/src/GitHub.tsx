@@ -222,7 +222,7 @@ function WebhookHelp({ apiUrl, admin, webhook }: { apiUrl: string; admin: boolea
                 {shown || (
                   <>
                     <span>
-                      {t("the value of", "der Wert von")} <code>GITHUB_WEBHOOK_SECRET</code>. {t("It is on the server only (quarterdeck.env or your platform’s variables) and never shown here.", "Er steht nur auf dem Server (quarterdeck.env oder die Variablen deiner Plattform) und wird hier nie angezeigt.")}{" "}
+                      {t("the value of", "der Wert von")} <code>GITHUB_WEBHOOK_SECRET</code>. {t("It is on the server only (quarterstack.env or your platform’s variables) and never shown here.", "Er steht nur auf dem Server (quarterstack.env oder die Variablen deiner Plattform) und wird hier nie angezeigt.")}{" "}
                       {admin ? t("If you cannot look it up there, make a new one:", "Wenn du dort nicht nachsehen kannst, erzeuge einen neuen:") : t("Ask an admin of this instance for it.", "Frag einen Admin dieser Instanz danach.")}
                     </span>
                     {make && <div>{make}</div>}

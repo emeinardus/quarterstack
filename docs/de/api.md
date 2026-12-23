@@ -55,11 +55,11 @@ Alle Pfade beginnen mit `/api/v1`. Fehler kommen als `application/problem+json` 
 | `POST /skills/{id}/duplicate`, `DELETE /skills/{id}` | angemeldet oder Token | Kopie unter neuem Namen `{name}`; Löschen samt allen Versionen |
 | `GET /skills/{id}/versions`, `/compare?from=&to=`, `/diff?path=&from=&to=` | angemeldet oder Token | Versionsliste, Dateiänderungen, Zeilenunterschiede |
 | `POST /skills/{id}/restore` | angemeldet oder Token | `{version}` → kopiert sie als neue aktuelle Version |
-| `GET /skills/{id}/bundle?version=` | angemeldet oder Token | alle Dateien auf einmal (`encoding` utf8 oder base64), von `qd skills pull` genutzt |
+| `GET /skills/{id}/bundle?version=` | angemeldet oder Token | alle Dateien auf einmal (`encoding` utf8 oder base64), von `qs skills pull` genutzt |
 | `GET /skills/{id}/export?version=` | angemeldet oder Token | ZIP-Download |
 | `PUT /skills/{id}/projects` | angemeldet oder Token | `{projectIds}` Projekten zuordnen |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **nur Browser-Sitzung** | Zugriffstoken: anlegen `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (Token einmal sichtbar); die Liste enthält nie das Token |
-| `GET /settings`, `PUT /settings {set?, clear?}`, `POST /settings/restart` | **nur Browser-Sitzung, nur Admin** | Konfiguration: Schlüssel auflisten (Secrets nur als gesetzt oder nicht), nach Prüfung der ganzen Datei ändern, Neustart bei `QD_SUPERVISED=1` ([Einstellungen](settings.md)) |
+| `GET /settings`, `PUT /settings {set?, clear?}`, `POST /settings/restart` | **nur Browser-Sitzung, nur Admin** | Konfiguration: Schlüssel auflisten (Secrets nur als gesetzt oder nicht), nach Prüfung der ganzen Datei ändern, Neustart bei `QS_SUPERVISED=1` ([Einstellungen](settings.md)) |
 | `GET /releases/overview?connection=&org=&pending=true` | angemeldet | Status von bis zu 40 beobachteten Repositories (einige gleichzeitig gelesen): `{items: [Status], truncated}`; ein Repository, das scheitert, hat `error` gesetzt, statt den Aufruf scheitern zu lassen; `pending=true` lässt die ohne neue Commits weg |
 | `GET /releases/repos/{id}` | angemeldet | `{latest, drafts, recent, commitsSince, commitsTruncated, commits: [{sha, subject}], suggestion: {version, bump, counts, reason}, …}` für ein beobachtetes Repository |
 | `POST /releases/repos/{id}/notes` | angemeldet | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` aus GitHubs generate-notes; ohne `previousTagName` dient das vorige Release als Grundlage |
@@ -108,7 +108,7 @@ Außerhalb von `/api/v1`: `GET /healthz` (Prozess läuft), `GET /readyz` (Datenb
 Die Web-App braucht nichts außer dieser API, ein anderes Backend kann also an ihre Stelle treten. So prüfst du eines:
 
 ```sh
-QD_PASSWORD=… qd conformance https://backend.example.org/api --email check@example.org
+QS_PASSWORD=… qs conformance https://backend.example.org/api --email check@example.org
 ```
 
 Der Lauf meldet sich mit E-Mail und Passwort an und prüft Antworten, Statuscodes und Fehler von: Meta, Anmeldung, Bereiche, Projekte, Aufgaben, Übersicht, Notizen, Suche, Inbox und Zugriffstoken. Er legt Daten an (ein Bereich bleibt zurück, die API kann Bereiche nicht löschen), also eine Testinstanz verwenden. **Noch nicht** abgedeckt: GitHub, Releases, Reviews, Cloud-Verbrauch, Digest, Benachrichtigungen, Lesezeichen, Skills außer der Liste, Konto-Änderungen und Einstellungen.

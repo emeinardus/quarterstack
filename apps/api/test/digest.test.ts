@@ -2,9 +2,9 @@ import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { DigestService, GitHubClient, MailMessage, PasswordHasher, RemoteRepo } from "@quarterdeck/core";
+import { configSchema, generateInstanceSecrets } from "@quarterstack/config";
+import { createDb, migrateToLatest } from "@quarterstack/db";
+import type { DigestService, GitHubClient, MailMessage, PasswordHasher, RemoteRepo } from "@quarterstack/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { GitHubOAuth } from "../src/github/oauth";
@@ -34,7 +34,7 @@ afterEach(async () => {
 async function build(env: Record<string, string> = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
-  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", NOTIFICATION_LANGUAGE: "de", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), GITHUB_WEBHOOK_SECRET: WH, ...env });
+  const config = configSchema.parse({ QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", NOTIFICATION_LANGUAGE: "de", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), GITHUB_WEBHOOK_SECRET: WH, ...env });
   app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher, githubClient: github, githubOAuth: oauth, mailer: { send: async (m) => (mailed.push(m), { id: "1" }) } });
   await app.init();
   return app;

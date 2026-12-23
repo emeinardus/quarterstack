@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Crypto } from "@quarterdeck/core";
+import type { Crypto } from "@quarterstack/core";
 import type { Db } from "./connection";
 
 /** Every column pair that holds an encrypted value. A new one belongs here; a test compares with the schema. */

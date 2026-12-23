@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import type { INestApplication } from "@nestjs/common";
-import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { ExternalIdentity, PasswordHasher } from "@quarterdeck/core";
+import { configSchema, generateInstanceSecrets } from "@quarterstack/config";
+import { createDb, migrateToLatest } from "@quarterstack/db";
+import type { ExternalIdentity, PasswordHasher } from "@quarterstack/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { setupCodeOf } from "./helpers";
@@ -31,7 +31,7 @@ afterEach(async () => app?.close());
 async function build(env: Record<string, string>, providers: LoginProvider[]) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
-  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:5173", QD_API_URL: "http://localhost:8080/api", DATABASE_URL: "sqlite::memory:", ...generateInstanceSecrets(), ...env });
+  const config = configSchema.parse({ QS_PUBLIC_URL: "http://localhost:5173", QS_API_URL: "http://localhost:8080/api", DATABASE_URL: "sqlite::memory:", ...generateInstanceSecrets(), ...env });
   app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher: fakeHasher, loginProviders: providers });
   await app.init();
   return app;

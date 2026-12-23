@@ -23,7 +23,7 @@ const REPO_NAME = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
 const OWNER_NAME = /^[A-Za-z0-9-]{1,39}$/;
 const README = `# Skills
 
-Skills in the Claude format, one folder each under \`${SKILLS_FOLDER}/\` with a \`SKILL.md\`. Edited here or in Quarterdeck; both see the same files.
+Skills in the Claude format, one folder each under \`${SKILLS_FOLDER}/\` with a \`SKILL.md\`. Edited here or in Quarterstack; both see the same files.
 `;
 
 /** Git's hash of a file, to tell without downloading whether the working copy has it already. */
@@ -97,7 +97,7 @@ export class SkillStorageService {
     return { connected: true, storage: shown, unsaved: skills.filter((s) => s.path === null).length };
   }
 
-  /** Makes an existing repository the storage, takes over its skills and adds the ones only Quarterdeck has. */
+  /** Makes an existing repository the storage, takes over its skills and adds the ones only Quarterstack has. */
   async connect(owner: UserId, input: { connectionId: GitHubConnectionId; fullName: string }): Promise<SkillStorageView> {
     const name = input.fullName.trim();
     if (!FULL_NAME.test(name)) throw invalid("fullName", "not a repository name (owner/name)");
@@ -115,7 +115,7 @@ export class SkillStorageService {
     if (organization && !OWNER_NAME.test(organization)) throw invalid("organization", "not the name of an organization");
     const connection = await this.connection(owner, input.connectionId);
     const target = organization && organization.toLowerCase() !== connection.login.toLowerCase() ? organization : null;
-    const repo = await this.access.call(() => this.host.createRepository(this.access.token(connection), { organization: target, name, private: input.private, description: "Skills, managed with Quarterdeck" }));
+    const repo = await this.access.call(() => this.host.createRepository(this.access.token(connection), { organization: target, name, private: input.private, description: "Skills, managed with Quarterstack" }));
     return this.use(owner, connection, repo);
   }
 
@@ -372,7 +372,7 @@ export class SkillStorageService {
     }
     for (const [rel, e] of oldAt) {
       if (to !== from) {
-        // What Quarterdeck does not show (hidden files, links) moves along untouched.
+        // What Quarterstack does not show (hidden files, links) moves along untouched.
         if (!paths.has(rel) && !visible(e, from!)) changes.push({ path: `${to}/${rel}`, sha: e.sha, mode: e.mode });
         changes.push({ path: e.path, remove: true });
       } else if (!paths.has(rel) && visible(e, from!)) changes.push({ path: e.path, remove: true });

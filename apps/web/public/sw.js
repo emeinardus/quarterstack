@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Service worker: keeps the app itself for offline use (never the API, the app handles that), shows web push messages.
-const CACHE = "qd-shell-v3";
+const CACHE = "qs-shell-v3";
 /** The page and the scripts and styles it names: the first visit loaded them before this worker was in place. */
 async function precache() {
   const cache = await caches.open(CACHE);
@@ -14,7 +14,7 @@ self.addEventListener("install", (e) => {
   e.waitUntil(precache());
   self.skipWaiting();
 });
-self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("qd-shell-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("qs-shell-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
@@ -47,7 +47,7 @@ self.addEventListener("push", (e) => {
   const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
   const link = typeof data.link === "string" && /^https?:\/\//i.test(data.link) ? data.link.slice(0, 1000) : "/notifications";
   e.waitUntil(
-    self.registration.showNotification(text(data.title, 120) || "Quarterdeck", {
+    self.registration.showNotification(text(data.title, 120) || "Quarterstack", {
       body: text(data.body, 200),
       tag: text(data.tag, 80) || undefined,
       icon: "/icon.svg",

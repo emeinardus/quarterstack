@@ -7,8 +7,8 @@ import { unzipSync } from "fflate";
 export type Http = typeof globalThis.fetch;
 export type Files = Record<string, Uint8Array>;
 
-export const WEB_BUNDLE = "quarterdeck-web.zip";
-export const SERVERLESS_BUNDLE = "quarterdeck-serverless.zip";
+export const WEB_BUNDLE = "quarterstack-web.zip";
+export const SERVERLESS_BUNDLE = "quarterstack-serverless.zip";
 
 export class DeployError extends Error {}
 
@@ -34,7 +34,7 @@ export interface GitHubAccess {
 export const sha256 = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
 
 export function githubHeaders(token?: string, accept = "application/vnd.github+json"): Record<string, string> {
-  return { accept, "user-agent": "quarterdeck", "x-github-api-version": "2022-11-28", ...(token && { authorization: `Bearer ${token}` }) };
+  return { accept, "user-agent": "quarterstack", "x-github-api-version": "2022-11-28", ...(token && { authorization: `Bearer ${token}` }) };
 }
 
 export const tagOf = (version: string) => (version === "edge" ? "edge" : `v${version}`);
@@ -65,9 +65,9 @@ function open(read: (name: string) => Promise<Uint8Array>): Promise<Release> {
 export async function fetchRelease(source: string, version: string, { http, token, api = "https://api.github.com" }: GitHubAccess): Promise<Release> {
   const tag = tagOf(version);
   const res = await http(`${api}/repos/${source}/releases/tags/${tag}`, { headers: githubHeaders(token) });
-  if (res.status === 401) throw new DeployError("GitHub does not accept the token in QUARTERDECK_TOKEN. It may have expired; create a new one and save it under the same name.");
+  if (res.status === 401) throw new DeployError("GitHub does not accept the token in QUARTERSTACK_TOKEN. It may have expired; create a new one and save it under the same name.");
   if (res.status === 404) {
-    throw new DeployError(`Version ${version} was not found in ${source}. If that repository is private, the secret QUARTERDECK_TOKEN needs a token that may read it.`);
+    throw new DeployError(`Version ${version} was not found in ${source}. If that repository is private, the secret QUARTERSTACK_TOKEN needs a token that may read it.`);
   }
   if (!res.ok) throw new DeployError(`Reading the release ${tag} of ${source} failed (HTTP ${res.status}).`);
   const { assets } = (await res.json()) as { assets: { name: string; url: string }[] };

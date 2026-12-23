@@ -1,4 +1,4 @@
-# Quarterdeck
+# Quarterstack
 
 A self-hosted developer dashboard: projects and tasks, GitHub pull requests, reviews and releases from all your organisations, a second brain, a skills manager in Claude's skill format, optional Claude Code reviews with your own subscription, and cloud usage tracking for the providers you use. Mobile first, runs in any browser, installable as a PWA.
 
@@ -8,10 +8,10 @@ Nothing is tailored to one person or vendor: you choose where the backend runs, 
 
 ## Set it up
 
-The setup wizard asks one question at a time and puts Quarterdeck where you want it: on a server of your own, on Vercel with your web space, or on this computer with Docker. You need Node.js 22. Download `qd.cjs` from the [releases](https://github.com/emeinardus/quarterdeck/releases), then:
+The setup wizard asks one question at a time and puts Quarterstack where you want it: on a server of your own, on Vercel with your web space, or on this computer with Docker. You need Node.js 22. Download `qs.cjs` from the [releases](https://github.com/emeinardus/quarterstack/releases), then:
 
 ```bash
-node qd.cjs setup
+node qs.cjs setup
 ```
 
 More: [Setup wizard](docs/en/setup-wizard.md) · [Your own deployment repository](docs/en/own-repository.md), which also brings updates as pull requests.
@@ -19,22 +19,22 @@ More: [Setup wizard](docs/en/setup-wizard.md) · [Your own deployment repository
 ### With Docker and the source code
 
 ```bash
-git clone https://github.com/emeinardus/quarterdeck
-cd quarterdeck/deploy/compose
+git clone https://github.com/emeinardus/quarterstack
+cd quarterstack/deploy/compose
 docker compose up -d
-docker compose logs quarterdeck | grep "Setup-Code"
+docker compose logs quarterstack | grep "Setup-Code"
 ```
 
-Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterdeck.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterdeck qd setup`, then `docker compose restart quarterdeck`.
+Open http://localhost:8080, enter the setup code and follow the wizard. It writes `quarterstack.env` into the data volume and restarts the instance. Without a browser: `docker compose run --rm quarterstack qs setup`, then `docker compose restart quarterstack`.
 
-Afterwards: change settings under *More → Settings*, back up with `qd db export`, and fill the instance with example data to look around (`qd login`, then `qd demo load`; see [command line](docs/en/cli.md)).
+Afterwards: change settings under *More → Settings*, back up with `qs db export`, and fill the instance with example data to look around (`qs login`, then `qs demo load`; see [command line](docs/en/cli.md)).
 
 ## Configuration
 
-Everything the instance needs lives in **one place**: `quarterdeck.env` (see [`quarterdeck.env.example`](quarterdeck.env.example)), or the platform's environment variables on serverless hosts. `KEY_FILE` secrets are supported. The server validates everything at start and reports every problem at once:
+Everything the instance needs lives in **one place**: `quarterstack.env` (see [`quarterstack.env.example`](quarterstack.env.example)), or the platform's environment variables on serverless hosts. `KEY_FILE` secrets are supported. The server validates everything at start and reports every problem at once:
 
 ```bash
-qd config check --connect
+qs config check --connect
 ```
 
 ## Development
@@ -56,11 +56,13 @@ pnpm dev:web        # web app on :5173 with API proxy
 | `packages/db` | Kysely repositories and migrations for PostgreSQL and SQLite |
 | `apps/api` | NestJS API, setup mode, server and serverless entries |
 | `deploy` | Docker images and optional platform templates (e.g. `deploy/vercel`) |
-| `apps/cli` | `qd` command line |
+| `apps/cli` | `qs` command line |
 | `apps/web` | React web app (PWA, mobile first) |
 
 ## License
 
 [GNU Affero General Public License v3.0 only](LICENSE). If you run a modified version for others over a network, you must offer them its source code.
 
-Contributions are welcome as pull requests: [Contributing](CONTRIBUTING.md).
+The license covers the code, not the name: please give a product of your own that is based on it a different name and logo. You need Quarterstack under other terms? [Ask](https://github.com/emeinardus).
+
+Contributions are welcome as pull requests: [Contributing](CONTRIBUTING.md), [contributor agreement](CLA.md).

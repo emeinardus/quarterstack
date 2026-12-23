@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from "@nestjs/common";
-import { invalid, type GitHubConnectionId, type ProjectId, type SkillFile, type SkillId, type SkillService, type SkillStorageService } from "@quarterdeck/core";
+import { invalid, type GitHubConnectionId, type ProjectId, type SkillFile, type SkillId, type SkillService, type SkillStorageService } from "@quarterstack/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { currentUser, SessionOnly, TokenScope, type AuthedRequest } from "../http/auth.guard";
@@ -96,7 +96,7 @@ export class SkillsController {
     return this.skills.validate(parse(z.object({ files: Files }), body).files.map(decode));
   }
 
-  /** Creates the skill or, with `replace` (default), adds a version to the skill of the same name. Used by `qd skills push`. */
+  /** Creates the skill or, with `replace` (default), adds a version to the skill of the same name. Used by `qs skills push`. */
   @Post("push")
   @HttpCode(200)
   push(@Req() req: AuthedRequest, @Body() body: unknown) {

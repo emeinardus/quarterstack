@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Selectable } from "kysely";
-import type { Session, SessionId, SessionRepository, UserId } from "@quarterdeck/core";
+import type { Session, SessionId, SessionRepository, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 import type { SessionsTable } from "../schema";
 

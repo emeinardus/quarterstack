@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomUUID } from "node:crypto";
-import type { Mailer, MailMessage } from "@quarterdeck/core";
+import type { Mailer, MailMessage } from "@quarterstack/core";
 import nodemailer from "nodemailer";
 import type { AppLogger } from "../logger";
 

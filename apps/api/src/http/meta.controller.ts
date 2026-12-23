@@ -29,7 +29,7 @@ export function publicMeta(runtime: Runtime) {
       signup: c.SIGNUP_MODE !== "closed",
     },
     drivers: { database: runtime.db.dialect, queue: c.QUEUE_DRIVER, mail: c.MAIL_DRIVER, storage: c.STORAGE_DRIVER, githubAuth: c.GITHUB_AUTH_MODE },
-    sourceUrl: c.QD_SOURCE_URL,
+    sourceUrl: c.QS_SOURCE_URL,
   };
 }
 

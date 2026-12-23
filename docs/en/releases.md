@@ -1,6 +1,6 @@
 # Releases
 
-Quarterdeck shows, for every repository you track, what has happened since the last release, suggests the next version, helps with the release notes and creates the release on GitHub as a **draft** or **published**. Nothing is stored in Quarterdeck: GitHub is the source of truth.
+Quarterstack shows, for every repository you track, what has happened since the last release, suggests the next version, helps with the release notes and creates the release on GitHub as a **draft** or **published**. Nothing is stored in Quarterstack: GitHub is the source of truth.
 
 ## In the web app
 
@@ -29,7 +29,7 @@ The biggest bump wins. The prefix of the last tag is kept (`v1.2.3` → `v1.3.0`
 
 ## Safety checks
 
-Before anything is written, Quarterdeck checks that
+Before anything is written, Quarterstack checks that
 
 - the **tag is free**: no tag with that name and no release (not even a draft) for it;
 - the **target branch exists**;
@@ -43,7 +43,7 @@ Publishing needs an **`Idempotency-Key`** header (the web app sends one per subm
 
 ## GitHub permissions
 
-Creating a release needs **write access**: with the OAuth app, the `repo` scope (the default of `GITHUB_SCOPES`) and a write role on the repository; with a GitHub App, *Contents: read and write*. Without it Quarterdeck says so (`403`) and changes nothing. The only requests that change anything on GitHub are:
+Creating a release needs **write access**: with the OAuth app, the `repo` scope (the default of `GITHUB_SCOPES`) and a write role on the repository; with a GitHub App, *Contents: read and write*. Without it Quarterstack says so (`403`) and changes nothing. The only requests that change anything on GitHub are:
 
 | Request | When |
 | --- | --- |

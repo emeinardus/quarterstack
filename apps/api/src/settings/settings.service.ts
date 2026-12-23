@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync, accessSync, constants } from "node:fs";
 import { dirname, join } from "node:path";
-import { CONFIG_DOCS, GROUP_TITLES, loadConfig, parseEnvFile, SECRET_KEYS, updateEnvFile, type ConfigGroup, type EnvMap, type ValueSource } from "@quarterdeck/config";
-import { DomainError, ulid, type PublicUser } from "@quarterdeck/core";
-import type { Db } from "@quarterdeck/db";
+import { CONFIG_DOCS, GROUP_TITLES, loadConfig, parseEnvFile, SECRET_KEYS, updateEnvFile, type ConfigGroup, type EnvMap, type ValueSource } from "@quarterstack/config";
+import { DomainError, ulid, type PublicUser } from "@quarterstack/core";
+import type { Db } from "@quarterstack/db";
 
 /** Keys that are never changed from the browser: losing them locks people out or makes stored tokens unreadable, or they name code the server runs. */
-export const LOCKED_KEYS = new Set(["QD_PLUGINS", "REVIEW_CLAUDE_BIN", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY", "ENCRYPTION_KEY_PREVIOUS"]);
+export const LOCKED_KEYS = new Set(["QS_PLUGINS", "REVIEW_CLAUDE_BIN", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY", "ENCRYPTION_KEY_PREVIOUS"]);
 
 export type SettingState = "editable" | "locked" | "platform" | "planned";
 
@@ -177,7 +177,7 @@ export class SettingsService {
 
     // Atomic replace, keeping the owner-only mode of the file.
     const mode = existsSync(this.envFile) ? statSync(this.envFile).mode & 0o777 : 0o600;
-    const tmp = join(dirname(this.envFile), `.quarterdeck.env.${process.pid}.tmp`);
+    const tmp = join(dirname(this.envFile), `.quarterstack.env.${process.pid}.tmp`);
     writeFileSync(tmp, next, { mode });
     chmodSync(tmp, mode);
     renameSync(tmp, this.envFile);
@@ -193,6 +193,6 @@ export class SettingsService {
   assertCanRestart(user: PublicUser) {
     this.admin(user);
     if (this.options.platformOwnsEnv) throw new DomainError("conflict", "restart the instance on your platform");
-    if (!this.options.supervised) throw new DomainError("conflict", "nothing would start the server again; restart it yourself (QD_SUPERVISED is off)");
+    if (!this.options.supervised) throw new DomainError("conflict", "nothing would start the server again; restart it yourself (QS_SUPERVISED is off)");
   }
 }

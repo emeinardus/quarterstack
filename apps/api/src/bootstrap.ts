@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { firstAccountCode, type NotificationService } from "@quarterdeck/core";
+import { firstAccountCode, type NotificationService } from "@quarterstack/core";
 import { NOTIFICATIONS } from "./tokens";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
-import { loadConfig } from "@quarterdeck/config";
-import { createDb, migrateToLatest, SqlUserRepository } from "@quarterdeck/db";
-import type { CloudUsageService, DigestService, ReviewService, StandupHistoryService } from "@quarterdeck/core";
+import { loadConfig } from "@quarterstack/config";
+import { createDb, migrateToLatest, SqlUserRepository } from "@quarterstack/db";
+import type { CloudUsageService, DigestService, ReviewService, StandupHistoryService } from "@quarterstack/core";
 import { createApp } from "./create-app";
 import { createLogger, type AppLogger } from "./logger";
 import { CLOUD, DIGEST, REVIEWS, STANDUP_HISTORY } from "./tokens";
@@ -28,7 +28,7 @@ export interface Booted {
  */
 export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Promise<Booted> {
   const loaded = loadConfig();
-  const webDir = process.env.QD_WEB_DIR ?? join(__dirname, "../../web/dist");
+  const webDir = process.env.QS_WEB_DIR ?? join(__dirname, "../../web/dist");
   const port = Number(process.env.PORT ?? 8080);
 
   if (loaded.status === "invalid") {
@@ -39,7 +39,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
 
   if (loaded.status === "setup") {
     const log = createLogger();
-    log.warn({ missing: loaded.missing }, "Quarterdeck is not configured yet and runs in setup mode.");
+    log.warn({ missing: loaded.missing }, "Quarterstack is not configured yet and runs in setup mode.");
     if (options.platformOwnsEnv) {
       const app = await createApp({ runtime: { mode: "setup", envFile: loaded.envFile, webDir: null, missing: loaded.missing, configureVia: "environment" }, logger: log });
       return { app, log, mode: "setup", port };
@@ -62,7 +62,7 @@ export async function bootstrap(options: { platformOwnsEnv?: boolean } = {}): Pr
     // Printed on purpose, like the code of the setup wizard: whoever can read the log may create the first account.
     log.warn(`Setup-Code: ${firstAccountCode(config.SESSION_SECRET)}  (needed once, for the first account, which becomes admin)`);
   }
-  const usageProviders = await loadUsagePlugins(config.QD_PLUGINS);
+  const usageProviders = await loadUsagePlugins(config.QS_PLUGINS);
   const app = await createApp({ usageProviders, runtime: { mode: "ready", config, db, envFile: loaded.envFile, webDir: options.platformOwnsEnv ? null : webDir, platformOwnsEnv: options.platformOwnsEnv === true }, logger: log });
   if (config.LOG_REQUESTS) {
     (app.getHttpAdapter().getInstance() as import("express").Express).use((req, res, next) => {

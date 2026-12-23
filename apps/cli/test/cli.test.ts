@@ -2,9 +2,9 @@ import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "@quarterdeck/config";
-import { firstAccountCode } from "@quarterdeck/core";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
+import { loadConfig } from "@quarterstack/config";
+import { firstAccountCode } from "@quarterstack/core";
+import { createDb, migrateToLatest } from "@quarterstack/db";
 import { configCheck, configInit, dbExport, dbImport, setupFromEnvironment, userFirstCode } from "../src/commands";
 
 function io() {
@@ -12,9 +12,9 @@ function io() {
   return { lines, io: { out: (l: string) => lines.push(l), err: (l: string) => lines.push(l) } };
 }
 
-describe("qd config", () => {
+describe("qs config", () => {
   it("init creates a private file with secrets and refuses to overwrite", () => {
-    const file = join(mkdtempSync(join(tmpdir(), "qd-")), "quarterdeck.env");
+    const file = join(mkdtempSync(join(tmpdir(), "qs-")), "quarterstack.env");
     const a = io();
     expect(configInit(file, a.io)).toBe(0);
     expect(statSync(file).mode & 0o777).toBe(0o600);
@@ -23,30 +23,30 @@ describe("qd config", () => {
   });
 
   it("prints the code for the first account", () => {
-    const file = join(mkdtempSync(join(tmpdir(), "qd-")), "quarterdeck.env");
+    const file = join(mkdtempSync(join(tmpdir(), "qs-")), "quarterstack.env");
     const a = io();
     expect(userFirstCode(a.io, () => loadConfig({ env: {}, envFile: file }))).toBe(1);
     const SESSION_SECRET = "s".repeat(40);
-    expect(userFirstCode(a.io, () => loadConfig({ env: { QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"), SESSION_SECRET }, envFile: file }))).toBe(0);
+    expect(userFirstCode(a.io, () => loadConfig({ env: { QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"), SESSION_SECRET }, envFile: file }))).toBe(0);
     expect(a.lines.join("\n")).toContain(firstAccountCode(SESSION_SECRET));
     expect(a.lines.join("\n")).not.toContain(SESSION_SECRET);
   });
 
   it("check lists missing values and never prints secrets", async () => {
-    const file = join(mkdtempSync(join(tmpdir(), "qd-")), "quarterdeck.env");
+    const file = join(mkdtempSync(join(tmpdir(), "qs-")), "quarterstack.env");
     configInit(file, io().io);
     const a = io();
     expect(await configCheck(a.io, false, () => loadConfig({ env: {}, envFile: file }))).toBe(1);
-    expect(a.lines.join("\n")).toContain("QD_PUBLIC_URL");
+    expect(a.lines.join("\n")).toContain("QS_PUBLIC_URL");
     const secret = /^SESSION_SECRET=(.*)$/m.exec(readFileSync(file, "utf8"))![1]!;
     expect(a.lines.join("\n")).not.toContain(secret);
   });
 
   it("check connects to the database", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "qd-"));
-    const file = join(dir, "quarterdeck.env");
+    const dir = mkdtempSync(join(tmpdir(), "qs-"));
+    const file = join(dir, "quarterstack.env");
     configInit(file, io().io);
-    const env = { QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: `sqlite://${dir}/q.db`, GITHUB_CLIENT_ID: "a", GITHUB_CLIENT_SECRET: "topsecretvalue" };
+    const env = { QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: `sqlite://${dir}/q.db`, GITHUB_CLIENT_ID: "a", GITHUB_CLIENT_SECRET: "topsecretvalue" };
     const a = io();
     expect(await configCheck(a.io, true, () => loadConfig({ env, envFile: file }))).toBe(0);
     const out = a.lines.join("\n");
@@ -55,12 +55,12 @@ describe("qd config", () => {
   });
 });
 
-describe("qd db export and import", () => {
+describe("qs db export and import", () => {
   const setup = (name: string) => {
-    const dir = mkdtempSync(join(tmpdir(), "qd-"));
-    const file = join(dir, "quarterdeck.env");
+    const dir = mkdtempSync(join(tmpdir(), "qs-"));
+    const file = join(dir, "quarterstack.env");
     configInit(file, io().io);
-    const env = { QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: `sqlite://${dir}/${name}.db`, GITHUB_CLIENT_ID: "a", GITHUB_CLIENT_SECRET: "s" };
+    const env = { QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: `sqlite://${dir}/${name}.db`, GITHUB_CLIENT_ID: "a", GITHUB_CLIENT_SECRET: "s" };
     return { dir, load: () => loadConfig({ env, envFile: file }), url: env.DATABASE_URL };
   };
 
@@ -91,18 +91,18 @@ describe("qd db export and import", () => {
   });
 });
 
-describe("qd setup --non-interactive", () => {
+describe("qs setup --non-interactive", () => {
   it("writes the values of the environment, generates and keeps the instance's keys, and refuses what would not start", () => {
-    const dir = mkdtempSync(join(tmpdir(), "qd-ni-"));
-    const file = join(dir, "quarterdeck.env");
+    const dir = mkdtempSync(join(tmpdir(), "qs-ni-"));
+    const file = join(dir, "quarterstack.env");
     const a = io();
-    expect(setupFromEnvironment(file, a.io, { QD_PUBLIC_URL: "https://qd.example.org" })).toBe(1);
+    expect(setupFromEnvironment(file, a.io, { QS_PUBLIC_URL: "https://qs.example.org" })).toBe(1);
     expect(a.lines.join("\n")).toMatch(/DATABASE_URL\s+missing/);
     expect(existsSync(file)).toBe(false);
 
     const secret = join(dir, "smtp");
     writeFileSync(secret, "smtp://u:pw@mail.example.org");
-    const env = { QD_PUBLIC_URL: "https://qd.example.org", DATABASE_URL: `sqlite://${dir}/q.db`, MAIL_DRIVER: "smtp", SMTP_URL_FILE: secret, PORT: "8080", PATH: "/bin" };
+    const env = { QS_PUBLIC_URL: "https://qs.example.org", DATABASE_URL: `sqlite://${dir}/q.db`, MAIL_DRIVER: "smtp", SMTP_URL_FILE: secret, PORT: "8080", PATH: "/bin" };
     expect(setupFromEnvironment(file, a.io, env)).toBe(0);
     const first = loadConfig({ env: {}, envFile: file });
     expect(first.status === "ok" && first.config).toMatchObject({ MAIL_DRIVER: "smtp", SMTP_URL: "smtp://u:pw@mail.example.org" });

@@ -1,14 +1,14 @@
 # Eigenes Betriebs-Repository
 
-Ein kleines Repository von dir auf GitHub sagt, welche Version von Quarterdeck wo läuft, bringt sie dorthin und schlägt Updates vor. Den Ort für Backend, Web-App und Datenbank wählst du einzeln, und nichts ist vorausgewählt: ein eigener Server, Webspace, eine Plattform oder jedes andere System über ein Skript.
+Ein kleines Repository von dir auf GitHub sagt, welche Version von Quarterstack wo läuft, bringt sie dorthin und schlägt Updates vor. Den Ort für Backend, Web-App und Datenbank wählst du einzeln, und nichts ist vorausgewählt: ein eigener Server, Webspace, eine Plattform oder jedes andere System über ein Skript.
 
 Zum Ausprobieren auf einem Rechner geht es nur mit Docker schneller: [Erste Schritte](getting-started.md).
 
 ## Wie es zusammenhängt
 
-| | Repository von Quarterdeck | Dein Repository |
+| | Repository von Quarterstack | Dein Repository |
 | --- | --- | --- |
-| Enthält | den Programmcode | `quarterdeck.yaml` und zwei oder drei kurze Workflows, keinen Code |
+| Enthält | den Programmcode | `quarterstack.yaml` und zwei oder drei kurze Workflows, keinen Code |
 | Veröffentlicht | fertige Dateien für jede Version | die Version, die du gewählt hast, an den Orten, die du gewählt hast |
 | Ändert sich | mit jeder Version | wenn du eine Einstellung änderst oder ein Update annimmst |
 
@@ -19,16 +19,16 @@ Weil dein Repository keine Kopie des Codes enthält, führt ein Update nie zu Me
 Du brauchst Node.js 22, einen GitHub-Account und die Zugangsdaten der Orte, die du nutzen willst.
 
 ```bash
-node qd.cjs setup      # „Online, fertig eingerichtet“ wählen
+node qs.cjs setup      # „Online, fertig eingerichtet“ wählen
 ```
 
-Der [Einrichtungsassistent](setup-wizard.md#im-terminal-qd-setup) fragt nach GitHub, Backend, Web-App, Datenbank und Anmeldung, probiert alles sofort aus und zeigt eine Zusammenfassung. Ein Webspace für die Web-App sollte schon existieren, mit seiner Adresse und HTTPS. Wenn du zustimmst, legt er das Repository an, speichert Passwörter und Schlüssel verschlüsselt als Repository-Secrets, veröffentlicht und zeigt, was noch zu tun ist, zum Beispiel einen DNS-Eintrag.
+Der [Einrichtungsassistent](setup-wizard.md#im-terminal-qs-setup) fragt nach GitHub, Backend, Web-App, Datenbank und Anmeldung, probiert alles sofort aus und zeigt eine Zusammenfassung. Ein Webspace für die Web-App sollte schon existieren, mit seiner Adresse und HTTPS. Wenn du zustimmst, legt er das Repository an, speichert Passwörter und Schlüssel verschlüsselt als Repository-Secrets, veröffentlicht und zeigt, was noch zu tun ist, zum Beispiel einen DNS-Eintrag.
 
 **Rechte bei GitHub:** Zum Anlegen des Repositorys braucht es die Rechte `repo` und `workflow`. Der Assistent nutzt den Account des Programms `gh` und fragt GitHub nach einem fehlenden Recht, oder er nimmt ein Token, das nirgends gespeichert wird.
 
 **Bei zwei Adressen beide unter eine Domain legen.** Nimm Namen wie `deck.example.org` und `deck-api.example.org`. Sonst behandeln Browser sie als verschiedene Websites und blockieren die Anmeldung.
 
-## quarterdeck.yaml
+## quarterstack.yaml
 
 Web-App auf Webspace, Backend auf einem eigenen Server:
 
@@ -69,14 +69,14 @@ Speichern veröffentlicht die Datei. Ein Fehler darin wird genannt, bevor sich e
 | `script` | jeder andere Ort: ein Skript in deinem Repository | `run` | was dein Skript braucht |
 | `external` | wird woanders aktualisiert | | |
 
-- **Datenbank:** jede PostgreSQL, über das Secret `DATABASE_URL`; auf einem Server auch SQLite (`sqlite:///data/quarterdeck.db`). Zum Umziehen siehe [Sicherung und Umzug](backup-and-move.md).
+- **Datenbank:** jede PostgreSQL, über das Secret `DATABASE_URL`; auf einem Server auch SQLite (`sqlite:///data/quarterstack.db`). Zum Umziehen siehe [Sicherung und Umzug](backup-and-move.md).
 - **`source: besitzer/name`** nimmt die Versionen eines Forks.
 - **`replace: true`** erlaubt das erste Hochladen in einen Ordner, in dem schon Dateien liegen. Dateien mit anderen Namen bleiben.
 - Unverschlüsseltes FTP wird nicht unterstützt: Es würde das Passwort lesbar übertragen.
 
 ### Ein eigener Server
 
-Er braucht Docker mit dem Compose-Plugin, und der Benutzer muss es verwenden dürfen (Gruppe `docker`). Die Veröffentlichung schreibt `compose.yaml` in den Ordner `path` (sonst `quarterdeck`), lesbar nur für diesen Benutzer, und startet das Image. Die Daten liegen im Docker-Volume `quarterdeck_data`.
+Er braucht Docker mit dem Compose-Plugin, und der Benutzer muss es verwenden dürfen (Gruppe `docker`). Die Veröffentlichung schreibt `compose.yaml` in den Ordner `path` (sonst `quarterstack`), lesbar nur für diesen Benutzer, und startet das Image. Die Daten liegen im Docker-Volume `quarterstack_data`.
 
 - `https: caddy` (Voreinstellung): Ein zweiter Container antwortet auf Port 80 und 443 und holt das Zertifikat selbst. Die Adresse muss auf den Server zeigen.
 - `https: own`: Dein eigener Webserver hat das Zertifikat und reicht Anfragen an `listen` weiter (sonst `127.0.0.1:8080`).
@@ -85,13 +85,13 @@ Er braucht Docker mit dem Compose-Plugin, und der Benutzer muss es verwenden dü
 
 ### Jedes andere System
 
-Mit `type: script` startet die Veröffentlichung ein Skript aus deinem Repository (`deploy-backend.sh`, `deploy-frontend.sh`) und prüft danach, ob die neue Version antwortet. Das Skript bekommt das Container-Image, die fertigen Dateien, die vollständige Konfiguration und alle Repository-Secrets; die Kommentare oben darin erklären sie, mit Beispielen für Azure, Fly, Kubernetes, Cloudflare und andere. Gibt es für dein Werkzeug eine GitHub Action, füge sie in `.github/workflows/deploy.yml` als Schritt vor `qd.cjs deploy` ein, zum Beispiel für die Anmeldung.
+Mit `type: script` startet die Veröffentlichung ein Skript aus deinem Repository (`deploy-backend.sh`, `deploy-frontend.sh`) und prüft danach, ob die neue Version antwortet. Das Skript bekommt das Container-Image, die fertigen Dateien, die vollständige Konfiguration und alle Repository-Secrets; die Kommentare oben darin erklären sie, mit Beispielen für Azure, Fly, Kubernetes, Cloudflare und andere. Gibt es für dein Werkzeug eine GitHub Action, füge sie in `.github/workflows/deploy.yml` als Schritt vor `qs.cjs deploy` ein, zum Beispiel für die Anmeldung.
 
 `keepsRunning: false` ist für Function-Plattformen.
 
 ### Secrets
 
-Unter *Settings → Secrets and variables → Actions*. Die Namen sind die der [Konfiguration](configuration.md). GitHub erlaubt keine Namen, die mit `GITHUB_` beginnen; davor kommt `QD_`, zum Beispiel `QD_GITHUB_CLIENT_SECRET`. Nach einer Änderung *Deploy* erneut starten.
+Unter *Settings → Secrets and variables → Actions*. Die Namen sind die der [Konfiguration](configuration.md). GitHub erlaubt keine Namen, die mit `GITHUB_` beginnen; davor kommt `QS_`, zum Beispiel `QS_GITHUB_CLIENT_SECRET`. Nach einer Änderung *Deploy* erneut starten.
 
 Bewahre `ENCRYPTION_KEY` zusätzlich an einem sicheren Ort auf. GitHub zeigt ein Secret nie wieder an, und ohne diesen Schlüssel sind die gespeicherten Tokens in einer Datenbanksicherung nicht lesbar.
 
@@ -118,19 +118,19 @@ Auf einem Server laufen sie von selbst. Eine Function-Plattform schläft zwische
 
 [Claude-Reviews](reviews.md) brauchen einen Server, der dauerhaft läuft.
 
-## Quarterdeck selbst verändern
+## Quarterstack selbst verändern
 
-Forke das Repository und schalte dort Actions ein. Jeder Push auf `main` deines Forks veröffentlicht einen Stand. Trage in `quarterdeck.yaml` `source: du/quarterdeck` und `version: edge` ein, oder starte den Assistenten mit `--source du/quarterdeck`. Neue Versionen kommen mit *Sync fork* von GitHub in deinen Fork. Die Lizenz (AGPL) verlangt, dass du den Leuten, die deine Instanz nutzen, deinen geänderten Code anbietest; der Link in der App zeigt dann auf deinen Fork.
+Forke das Repository und schalte dort Actions ein. Jeder Push auf `main` deines Forks veröffentlicht einen Stand. Trage in `quarterstack.yaml` `source: du/quarterstack` und `version: edge` ein, oder starte den Assistenten mit `--source du/quarterstack`. Neue Versionen kommen mit *Sync fork* von GitHub in deinen Fork. Die Lizenz (AGPL) verlangt, dass du den Leuten, die deine Instanz nutzen, deinen geänderten Code anbietest; der Link in der App zeigt dann auf deinen Fork.
 
 Aus einem Checkout, ohne etwas zu veröffentlichen:
 
 ```bash
 pnpm build && pnpm bundle:release
-qd deploy --release dist/release     # in einem Ordner mit quarterdeck.yaml, Secrets als Umgebungsvariablen
+qs deploy --release dist/release     # in einem Ordner mit quarterstack.yaml, Secrets als Umgebungsvariablen
 ```
 
 `--web-only` und `--backend-only` veröffentlichen nur eine Hälfte.
 
 ### Einen Ort ergänzen
 
-Ein Ort ist ein Objekt in einer Datei: `apps/cli/src/deploy/backends/` oder `frontends/`, eingetragen in der `index.ts` dort. Es nennt seine Felder für `quarterdeck.yaml`, sagt, was nicht geht, stellt im Assistenten seine Fragen und veröffentlicht (`apps/cli/src/deploy/adapter.ts`). Konfiguration prüfen, herunterladen, auf die neue Version warten, Workflows und Assistent kommen von außen; sonst ändert sich nichts.
+Ein Ort ist ein Objekt in einer Datei: `apps/cli/src/deploy/backends/` oder `frontends/`, eingetragen in der `index.ts` dort. Es nennt seine Felder für `quarterstack.yaml`, sagt, was nicht geht, stellt im Assistenten seine Fragen und veröffentlicht (`apps/cli/src/deploy/adapter.ts`). Konfiguration prüfen, herunterladen, auf die neue Version warten, Workflows und Assistent kommen von außen; sonst ändert sich nichts.

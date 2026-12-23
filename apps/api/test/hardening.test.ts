@@ -64,9 +64,9 @@ describe("sign-in failures", () => {
 
 describe("headers", () => {
   it("every response has the basic security headers, and the app pages carry a content security policy", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "qd-web-"));
+    const dir = mkdtempSync(join(tmpdir(), "qs-web-"));
     writeFileSync(join(dir, "index.html"), "<!doctype html><title>x</title>");
-    const { app } = await readyApp("open", { webDir: dir, config: { QD_PUBLIC_URL: "https://qd.example.org" } });
+    const { app } = await readyApp("open", { webDir: dir, config: { QS_PUBLIC_URL: "https://qs.example.org" } });
     const api = await agent(app).get("/api/v1/meta");
     expect(api.headers["x-content-type-options"]).toBe("nosniff");
     expect(api.headers["x-frame-options"]).toBe("DENY");
@@ -77,9 +77,9 @@ describe("headers", () => {
     expect(page.headers["content-security-policy"]).toContain("script-src 'self'");
     expect(page.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(page.headers["content-security-policy"]).toContain("connect-src 'self';");
-    const apart = await readyApp("open", { webDir: dir, config: { QD_PUBLIC_URL: "https://qd.example.org", QD_API_URL: "https://api.example.org/api" } });
+    const apart = await readyApp("open", { webDir: dir, config: { QS_PUBLIC_URL: "https://qs.example.org", QS_API_URL: "https://api.example.org/api" } });
     expect((await agent(apart.app).get("/projects")).headers["content-security-policy"]).toContain("connect-src 'self' https://api.example.org;");
-    const plain = await readyApp("open", { config: { QD_PUBLIC_URL: "http://localhost:8080" } });
+    const plain = await readyApp("open", { config: { QS_PUBLIC_URL: "http://localhost:8080" } });
     expect((await agent(plain.app).get("/api/v1/meta")).headers["strict-transport-security"]).toBeUndefined();
   });
 });

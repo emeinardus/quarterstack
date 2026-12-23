@@ -1,6 +1,6 @@
 # Skills
 
-Ein Skill ist ein Ordner mit einer `SKILL.md` und, wenn du willst, weiteren Dateien (Skripte, Referenzen, Vorlagen). Quarterdeck hält Skills im Claude-Skill-Format in einem **GitHub-Repository von dir**, bewahrt Versionen auf und lässt dich sie im Browser bearbeiten oder per Kommandozeile holen und hochladen.
+Ein Skill ist ein Ordner mit einer `SKILL.md` und, wenn du willst, weiteren Dateien (Skripte, Referenzen, Vorlagen). Quarterstack hält Skills im Claude-Skill-Format in einem **GitHub-Repository von dir**, bewahrt Versionen auf und lässt dich sie im Browser bearbeiten oder per Kommandozeile holen und hochladen.
 
 ## Das Repository
 
@@ -11,9 +11,9 @@ Der Skill-Manager beginnt mit der Wahl eines Repositorys. Ohne Repository lässt
 
 Danach gilt:
 
-- **Das Repository ist die Quelle.** Jede Änderung in Quarterdeck wird zuerst ein Commit auf dem Standard-Branch, mit dem verbundenen Konto als Autor. Scheitert der Commit, ändert sich auch in Quarterdeck nichts.
-- **Änderungen auf GitHub werden übernommen**, wenn du die Seite *Skills* öffnest, *Aktualisieren* drückst, etwas speicherst oder `qd skills list` und `qd skills pull` benutzt. Reviews nehmen den zuletzt übernommenen Stand.
-- **Ordner.** Jeder Ordner mit einer `SKILL.md` ist ein Skill, egal wo er im Repository liegt (auch `.claude/skills/…`). Neue Skills kommen dorthin, wo die meisten schon liegen, sonst nach `skills/<name>/`. Andere Dateien im Repository fasst Quarterdeck nicht an. Versteckte Dateien und Links in einem Skill-Ordner bleiben dort, werden aber nicht angezeigt.
+- **Das Repository ist die Quelle.** Jede Änderung in Quarterstack wird zuerst ein Commit auf dem Standard-Branch, mit dem verbundenen Konto als Autor. Scheitert der Commit, ändert sich auch in Quarterstack nichts.
+- **Änderungen auf GitHub werden übernommen**, wenn du die Seite *Skills* öffnest, *Aktualisieren* drückst, etwas speicherst oder `qs skills list` und `qs skills pull` benutzt. Reviews nehmen den zuletzt übernommenen Stand.
+- **Ordner.** Jeder Ordner mit einer `SKILL.md` ist ein Skill, egal wo er im Repository liegt (auch `.claude/skills/…`). Neue Skills kommen dorthin, wo die meisten schon liegen, sonst nach `skills/<name>/`. Andere Dateien im Repository fasst Quarterstack nicht an. Versteckte Dateien und Links in einem Skill-Ordner bleiben dort, werden aber nicht angezeigt.
 - **Umbenennen** benennt auch den Ordner um, wenn er wie der Skill hieß. **Löschen** löscht den Ordner; der Verlauf auf GitHub behält ihn.
 - **Zur gleichen Zeit geändert?** Hat sich der Skill auf GitHub geändert, seit du ihn geöffnet hast, wird deine Änderung mit einem Hinweis abgelehnt, statt die andere zu überschreiben.
 - **Nicht nutzbare Ordner** (ungültige `SKILL.md`, zu groß, doppelter Name) nennt die Seite mit Grund. War der Skill vorher gültig, bleibt der letzte gültige Stand nutzbar.
@@ -36,7 +36,7 @@ description: Sage, was der Skill tut und wann er benutzt werden soll.
 Anweisungen in Markdown …
 ```
 
-Name und Beschreibung werden **aus der `SKILL.md` gelesen** und nie doppelt eingegeben. Quarterdeck prüft sie bei jedem Speichern, Importieren und Hochladen:
+Name und Beschreibung werden **aus der `SKILL.md` gelesen** und nie doppelt eingegeben. Quarterstack prüft sie bei jedem Speichern, Importieren und Hochladen:
 
 | Regel | Folge |
 | --- | --- |
@@ -50,7 +50,7 @@ Fehler stoppen das Speichern und nennen die Datei; Warnungen werden angezeigt, d
 
 ## Grenzen
 
-Eine Datei höchstens 1 MiB, ein Skill höchstens 8 MiB und 100 Dateien, höchstens 50 Versionen je Skill (die ältesten fallen in Quarterdeck weg, nicht auf GitHub), ein ZIP höchstens 12 MiB, höchstens 200 Skills je Repository. Die API nimmt auf `/api/v1/skills` Anfragen bis 12 MB an; alle anderen Endpunkte bleiben bei 1 MB.
+Eine Datei höchstens 1 MiB, ein Skill höchstens 8 MiB und 100 Dateien, höchstens 50 Versionen je Skill (die ältesten fallen in Quarterstack weg, nicht auf GitHub), ein ZIP höchstens 12 MiB, höchstens 200 Skills je Repository. Die API nimmt auf `/api/v1/skills` Anfragen bis 12 MB an; alle anderen Endpunkte bleiben bei 1 MB.
 
 ## Versionen
 
@@ -69,23 +69,23 @@ Der Export liefert ein ZIP mit einem Ordner, der wie der Skill heißt, darin die
 
 ## Die Arbeitskopie, und was nie passiert
 
-Die Datenbank hält eine Arbeitskopie der Skills und ihrer letzten Versionen, damit Suche, Reviews und die Web-App nicht bei jedem Aufruf GitHub fragen. Einen anderen Speicherort (Dateien, S3) gibt es nicht. Trennst du das GitHub-Konto, bleibt die Kopie lesbar, bis du wieder ein Repository wählst. Quarterdeck führt nie etwas aus einem Skill aus. Skills sind privat für ihren Besitzer.
+Die Datenbank hält eine Arbeitskopie der Skills und ihrer letzten Versionen, damit Suche, Reviews und die Web-App nicht bei jedem Aufruf GitHub fragen. Einen anderen Speicherort (Dateien, S3) gibt es nicht. Trennst du das GitHub-Konto, bleibt die Kopie lesbar, bis du wieder ein Repository wählst. Quarterstack führt nie etwas aus einem Skill aus. Skills sind privat für ihren Besitzer.
 
 ## Kommandozeile
 
 Lege unter *Mehr → Zugriffstoken* ein Token an (Berechtigung **Nur Skills** reicht), dann:
 
 ```
-qd login --url https://dein-quarterdeck --token qd_pat_…
-qd skills list
-qd skills pull mein-skill --to ./mein-skill    # [--version 3] [--force]
-qd skills push ./mein-skill                    # neuer Skill oder neue Version  [--no-replace]
-qd skills check ./mein-skill                   # Prüfung ohne Netz gegen die obigen Regeln
-qd logout
+qs login --url https://dein-quarterstack --token qs_pat_…
+qs skills list
+qs skills pull mein-skill --to ./mein-skill    # [--version 3] [--force]
+qs skills push ./mein-skill                    # neuer Skill oder neue Version  [--no-replace]
+qs skills check ./mein-skill                   # Prüfung ohne Netz gegen die obigen Regeln
+qs logout
 ```
 
-`qd login` prüft das Token und speichert Adresse und Token in `~/.config/quarterdeck/credentials.json` (Rechte 600; `QD_CREDENTIALS` oder `XDG_CONFIG_HOME` ändern den Ort). `QD_URL` und `QD_TOKEN` in der Umgebung haben Vorrang, praktisch für Skripte und CI. `pull` schreibt nie außerhalb des Zielordners und legt Dateien ohne Ausführungsrecht an. `push` lässt versteckte Dateien und Links weg und sagt das.
+`qs login` prüft das Token und speichert Adresse und Token in `~/.config/quarterstack/credentials.json` (Rechte 600; `QS_CREDENTIALS` oder `XDG_CONFIG_HOME` ändern den Ort). `QS_URL` und `QS_TOKEN` in der Umgebung haben Vorrang, praktisch für Skripte und CI. `pull` schreibt nie außerhalb des Zielordners und legt Dateien ohne Ausführungsrecht an. `push` lässt versteckte Dateien und Links weg und sagt das.
 
 ## Zugriffstoken
 
-Persönliche Zugriffstoken sehen aus wie `qd_pat_…`. Gespeichert wird nur ein Hash; das Token wird einmal angezeigt. Pro Person sind 20 Token möglich, jedes mit Name, Berechtigung und optionalem Ablauf (1–3.650 Tage). *Skills* erreicht nur `/api/v1/skills…`; *Alles* erreicht alle deine Daten. **Kein Token kann je** Token anlegen oder löschen, sich an- oder abmelden oder Sitzungen verwalten; das geht nur im Browser. Token brauchen keinen CSRF-Header (sie sind keine Cookies). Die Liste zeigt die ersten Zeichen, die letzte Nutzung und den Ablauf; Widerrufen wirkt sofort.
+Persönliche Zugriffstoken sehen aus wie `qs_pat_…`. Gespeichert wird nur ein Hash; das Token wird einmal angezeigt. Pro Person sind 20 Token möglich, jedes mit Name, Berechtigung und optionalem Ablauf (1–3.650 Tage). *Skills* erreicht nur `/api/v1/skills…`; *Alles* erreicht alle deine Daten. **Kein Token kann je** Token anlegen oder löschen, sich an- oder abmelden oder Sitzungen verwalten; das geht nur im Browser. Token brauchen keinen CSRF-Header (sie sind keine Cookies). Die Liste zeigt die ersten Zeichen, die letzte Nutzung und den Ablauf; Widerrufen wirkt sofort.

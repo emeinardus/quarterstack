@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AreaId, CloudAccount, CloudAccountId, CloudAccountRepository, CloudSnapshot, UsageMetric, UserId } from "@quarterdeck/core";
+import type { AreaId, CloudAccount, CloudAccountId, CloudAccountRepository, CloudSnapshot, UsageMetric, UserId } from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { CloudAccountsTable, CloudSnapshotsTable } from "../schema";

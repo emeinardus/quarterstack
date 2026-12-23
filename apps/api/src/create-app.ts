@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { Module, type DynamicModule, type INestApplication } from "@nestjs/common";
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, StandupHistoryService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillMirror, SkillService, SkillStorageService, type SkillHost, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterdeck/core";
-import { exportPerson, SqlStandupRepository, SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterdeck/db";
+import { firstAccountCode, AesGcmCrypto, CloudUsageService, ReleaseService, RenewingGitHubConnections, ReviewService, SnippetService, StandupService, StandupHistoryService, type ReviewGitHub, type ReviewRunner, type ReviewWorkspaces, type ReleaseClient, type UsageProvider, ApiTokenService, SkillMirror, SkillService, SkillStorageService, type SkillHost, AreaService, AccountService, AuthService, DashboardService, BookmarkService, DigestService, InboxService, GitHubDataService, GitHubService, GitHubWebhookService, NoteService, NotificationService, ProjectService, SearchService, systemClock, TaskService, type Mailer, type PageFetcher, PushService, type PushSender, type PasswordHasher , type UserId } from "@quarterstack/core";
+import { exportPerson, SqlStandupRepository, SqlReviewRuleRepository, SqlReviewRunRepository, SqlSnippetRepository, SqlFocusRepository, SqlCloudAccountRepository, SqlReleaseActionRepository, SqlApiTokenRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlAreaRepository, SqlBookmarkRepository, SqlDigestRepository, SqlInboxRepository, SqlGitHubConnectionRepository, SqlGitHubDataRepository, SqlIdentityRepository, SqlTrackedRepoRepository, SqlNoteRepository, SqlNotificationRepository, SqlPreferenceRepository, SqlPushSubscriptionRepository, SqlProjectRepository, SqlSearchIndex, SqlDashboardRepository, SqlPasswordResetRepository, SqlSessionRepository, SqlTaskRepository, SqlUserRepository } from "@quarterstack/db";
 import { AuthGuard } from "./http/auth.guard";
 import { afterAnswer, paddedTo } from "./http/background";
 import { cookiePolicy } from "./http/cookies";
@@ -59,7 +59,7 @@ import { ReleasesController } from "./modules/releases.controller";
 import { GitHubConnectFlow } from "./github/connect-flow";
 import { GitHubOAuth } from "./github/oauth";
 import { testConnection, type ConnectionTarget } from "./settings/connection-test";
-import type { GitHubClient } from "@quarterdeck/core";
+import type { GitHubClient } from "@quarterstack/core";
 
 @Module({})
 class RootModule {}
@@ -90,13 +90,13 @@ export interface AppDeps {
   githubOAuth?: GitHubOAuth;
   /** Stands in for the network in connection tests. */
   connectionFetch?: typeof fetch;
-  /** Extra usage providers (plugins from QD_PLUGINS, or fakes in tests). */
+  /** Extra usage providers (plugins from QS_PLUGINS, or fakes in tests). */
   usageProviders?: UsageProvider[];
   /** Override for tests; defaults to web-push with the VAPID keys (only when WEB_PUSH=on). */
   pushSender?: PushSender;
   /** Override for tests; defaults to ending the process, which a process manager then restarts. */
   onRestart?: () => void;
-  /** Override for tests; defaults to QD_SUPERVISED=1 in the process environment. */
+  /** Override for tests; defaults to QS_SUPERVISED=1 in the process environment. */
   supervised?: boolean;
 }
 
@@ -124,9 +124,9 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
     const auth = new AuthService(users, new SqlSessionRepository(db), deps.hasher ?? argon2Hasher, systemClock, { signupMode: config.SIGNUP_MODE, localEnabled, firstAccountCode: firstAccountCode(config.SESSION_SECRET) }, new SqlIdentityRepository(db));
     const loginProviders = new Map<string, LoginProvider>();
     for (const p of deps.loginProviders ?? defaultLoginProviders(config)) loginProviders.set(p.id, p);
-    const apiBase = (config.QD_API_URL ?? config.QD_PUBLIC_URL + "/api").replace(/\/+$/, "");
+    const apiBase = (config.QS_API_URL ?? config.QS_PUBLIC_URL + "/api").replace(/\/+$/, "");
     const origins = config.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
-    const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QD_PUBLIC_URL, allowedOrigins: [config.QD_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
+    const signin: SigninSettings = { apiBase, webUrl: origins[0] ?? config.QS_PUBLIC_URL, allowedOrigins: [config.QS_PUBLIC_URL, ...origins], secret: config.SESSION_SECRET };
     controllers.push(DashboardController, AuthController, AccountController, ExternalAuthController, ProjectsController, AreasController, TasksController, NotesController, SearchController, GitHubController, WebhooksController, NotificationsController, DigestController, InboxController, BookmarksController, DailyWorkController, SkillsController, TokensController, CloudController, UsageCronController, ReleasesController, ReviewsController, SettingsController);
     const index = new SqlSearchIndex(db);
     const projectRepo = new SqlProjectRepository(db);
@@ -150,7 +150,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       config.WEB_PUSH && config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY
         ? new PushService(
             new SqlPushSubscriptionRepository(db),
-            deps.pushSender ?? new WebPushSender({ subject: vapidSubject(config.VAPID_SUBJECT, config.QD_PUBLIC_URL), publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY }),
+            deps.pushSender ?? new WebPushSender({ subject: vapidSubject(config.VAPID_SUBJECT, config.QS_PUBLIC_URL), publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY }),
             systemClock,
             { publicKey: config.VAPID_PUBLIC_KEY, allowedHosts: config.WEB_PUSH_ENDPOINT_HOSTS.split(",").map((h) => h.trim()).filter(Boolean) },
             deps.logger,
@@ -214,7 +214,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: SKILL_STORAGE, useValue: skillStorage },
       { provide: CLOUD, useValue: cloud },
       { provide: DASHBOARD, useValue: new DashboardService(new SqlDashboardRepository(db), new SqlGitHubDataRepository(db), connections, trackedRepos, projectRepo, users, cloud, systemClock) },
-      { provide: SETTINGS, useValue: new SettingsService(db, deps.runtime.envFile, { platformOwnsEnv: deps.runtime.platformOwnsEnv === true, supervised: deps.supervised ?? process.env.QD_SUPERVISED === "1" }) },
+      { provide: SETTINGS, useValue: new SettingsService(db, deps.runtime.envFile, { platformOwnsEnv: deps.runtime.platformOwnsEnv === true, supervised: deps.supervised ?? process.env.QS_SUPERVISED === "1" }) },
       { provide: "CONNECTION_TEST", useValue: (target: ConnectionTarget) => testConnection(config, target, deps.connectionFetch) },
       { provide: "ON_RESTART", useValue: deps.onRestart ?? (() => process.exit(0)) },
       { provide: API_TOKENS, useValue: new ApiTokenService(new SqlApiTokenRepository(db), users, systemClock) },
@@ -252,7 +252,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
       { provide: WEBHOOK_SECRET, useValue: webhookSecret },
       { provide: GITHUB_CONNECT, useValue: githubOAuth ? new GitHubConnectFlow(githubOAuth, github, `${apiBase}/v1/auth/github/callback`) : null },
       { provide: AREAS, useValue: new AreaService(new SqlAreaRepository(db), systemClock) },
-      { provide: COOKIE_POLICY, useValue: cookiePolicy(config.QD_PUBLIC_URL, config.CORS_ORIGINS) },
+      { provide: COOKIE_POLICY, useValue: cookiePolicy(config.QS_PUBLIC_URL, config.CORS_ORIGINS) },
       { provide: APP_GUARD, useClass: AuthGuard },
       { provide: LOGIN_PROVIDERS, useValue: loginProviders },
       { provide: LOCAL_ENABLED, useValue: localEnabled },
@@ -275,7 +275,7 @@ export async function createApp(deps: AppDeps): Promise<INestApplication> {
   app.use("/api/v1/skills", requireCredentials, express.json({ limit: "12mb" }), express.raw({ type: ["application/zip", "application/octet-stream"], limit: "13mb" }));
   app.useBodyParser("json", { limit: "1mb" });
   // No form parser: every client sends JSON, and a form is the one thing any other website can post here.
-  const publicUrl = deps.runtime.mode === "ready" ? deps.runtime.config.QD_PUBLIC_URL : "";
+  const publicUrl = deps.runtime.mode === "ready" ? deps.runtime.config.QS_PUBLIC_URL : "";
   app.use(securityHeaders(publicUrl.startsWith("https://")));
   app.useGlobalFilters(new ProblemFilter((err) => deps.logger.error({ err }, "unexpected error")));
   if (deps.runtime.mode === "ready" && deps.runtime.config.TRUST_PROXY) {
@@ -293,7 +293,7 @@ function requireCredentials(req: Request, res: Response, next: NextFunction) {
   res.status(401).type("application/problem+json").json({ type: "about:blank", title: "Unauthorized", status: 401, detail: "sign in first" });
 }
 
-function defaultLoginProviders(config: import("@quarterdeck/config").QuarterdeckConfig): LoginProvider[] {
+function defaultLoginProviders(config: import("@quarterstack/config").QuarterstackConfig): LoginProvider[] {
   const list: LoginProvider[] = [];
   if (config.AUTH_METHODS.includes("oidc") && config.OIDC_ISSUER && config.OIDC_CLIENT_ID && config.OIDC_CLIENT_SECRET) {
     list.push(new OidcLoginProvider(config.OIDC_ISSUER, config.OIDC_CLIENT_ID, config.OIDC_CLIENT_SECRET, config.OIDC_SCOPES, config.OIDC_DISPLAY_NAME));

@@ -2,8 +2,8 @@
 import type { Io } from "../commands";
 import { runConformance } from "./run";
 
-const USAGE = `Usage: qd conformance <api address> --email <address> [--password-env <NAME>]
-The password is read from the environment variable QD_PASSWORD (or the one named).
+const USAGE = `Usage: qs conformance <api address> --email <address> [--password-env <NAME>]
+The password is read from the environment variable QS_PASSWORD (or the one named).
 It creates and deletes data: use a test instance and an account made for it.`;
 
 export async function conformanceCommand(io: Io, args: string[], env: NodeJS.ProcessEnv, fetcher?: typeof fetch): Promise<number> {
@@ -13,7 +13,7 @@ export async function conformanceCommand(io: Io, args: string[], env: NodeJS.Pro
   };
   const url = args[0] && !args[0].startsWith("--") ? args[0] : undefined;
   const email = option("--email");
-  const password = env[option("--password-env") ?? "QD_PASSWORD"];
+  const password = env[option("--password-env") ?? "QS_PASSWORD"];
   if (!url || !email || !password) return io.err(USAGE), 1;
   const checks = await runConformance({ url, email, password, fetch: fetcher });
   for (const c of checks) {

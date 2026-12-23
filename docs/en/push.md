@@ -1,24 +1,24 @@
 # Push notifications
 
-Quarterdeck can send **push messages** to your browsers and phones, so a notification reaches you even when the app is closed. Push is a third channel next to *In the app* and *By e-mail* (see [Notifications](notifications.md)). It is **off by default**.
+Quarterstack can send **push messages** to your browsers and phones, so a notification reaches you even when the app is closed. Push is a third channel next to *In the app* and *By e-mail* (see [Notifications](notifications.md)). It is **off by default**.
 
 ## Switch it on (instance owner)
 
 Push needs a **VAPID key pair**: the server signs its messages with the private key, browsers get the public key.
 
-- **With the wizard:** `qd setup` asks "Send push notifications to browsers?"; the browser wizard always switches it on. Nobody gets a message before allowing it on a device. Both create the keys and write `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into `quarterdeck.env`.
-- **By hand:** `qd vapid` prints the three lines. Put them into `quarterdeck.env` or into your platform's variables (the private key is a secret; use `VAPID_PRIVATE_KEY_FILE` if you keep secrets in files).
+- **With the wizard:** `qs setup` asks "Send push notifications to browsers?"; the browser wizard always switches it on. Nobody gets a message before allowing it on a device. Both create the keys and write `WEB_PUSH=on`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into `quarterstack.env`.
+- **By hand:** `qs vapid` prints the three lines. Put them into `quarterstack.env` or into your platform's variables (the private key is a secret; use `VAPID_PRIVATE_KEY_FILE` if you keep secrets in files).
 
 Optional keys (see [Configuration](configuration.md)):
 
 | Key | Meaning |
 | --- | --- |
-| `VAPID_SUBJECT` | Contact for the push services, `mailto:you@example.org` or an https address. Default: `QD_PUBLIC_URL`. |
+| `VAPID_SUBJECT` | Contact for the push services, `mailto:you@example.org` or an https address. Default: `QS_PUBLIC_URL`. |
 | `WEB_PUSH_ENDPOINT_HOSTS` | Push services the server may send to. Default: Google (Chrome, Android), Mozilla (Firefox), Apple (Safari) and Microsoft (Edge). `*` allows any public https service, for example your own UnifiedPush server. |
 
 Do not change the keys later: every device would have to subscribe again.
 
-The browser only allows push on an **https** address (`localhost` counts). On iPhone and iPad, add Quarterdeck to the Home Screen first.
+The browser only allows push on an **https** address (`localhost` counts). On iPhone and iPad, add Quarterstack to the Home Screen first.
 
 ## Switch it on (each person, each device)
 

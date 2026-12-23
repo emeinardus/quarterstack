@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from "node:crypto";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req, Res } from "@nestjs/common";
-import type { AccountService, AuthService, SessionId } from "@quarterdeck/core";
+import type { AccountService, AuthService, SessionId } from "@quarterstack/core";
 import type { Response } from "express";
 import { z } from "zod";
 import { currentUser, Public, SessionOnly, type AuthedRequest } from "../http/auth.guard";
@@ -32,7 +32,7 @@ export class AuthController {
   async status(@Req() req: AuthedRequest) {
     // The web app may run on another origin and cannot read the API's cookies, so the CSRF token is also returned here.
     return {
-      signedIn: !!req.qd,
+      signedIn: !!req.qs,
       signupOpen: await this.auth.signupOpen(),
       /** The first account needs the setup code. */
       firstAccount: await this.auth.firstAccount(),
@@ -40,10 +40,10 @@ export class AuthController {
         ...(this.localEnabled ? [{ id: "local", label: "E-Mail" }] : []),
         ...[...this.providers.values()].map((p) => ({ id: p.id, label: p.label })),
       ],
-      user: req.qd?.user ?? null,
-      language: req.qd ? (await this.accounts.profile(req.qd.user.id)).language : null,
+      user: req.qs?.user ?? null,
+      language: req.qs ? (await this.accounts.profile(req.qs.user.id)).language : null,
       passwordReset: this.localEnabled ? (this.mail.sends ? "email" : "operator") : null,
-      csrfToken: req.qd ? (readCookie(req, CSRF_COOKIE) ?? null) : null,
+      csrfToken: req.qs ? (readCookie(req, CSRF_COOKIE) ?? null) : null,
     };
   }
 
@@ -99,7 +99,7 @@ export class AuthController {
   async sessions(@Req() req: AuthedRequest) {
     const user = currentUser(req);
     const list = await this.auth.listSessions(user.id);
-    return list.map((s) => ({ id: s.id, userAgent: s.userAgent, createdAt: s.createdAt, expiresAt: s.expiresAt, current: s.id === req.qd?.session?.id }));
+    return list.map((s) => ({ id: s.id, userAgent: s.userAgent, createdAt: s.createdAt, expiresAt: s.expiresAt, current: s.id === req.qs?.session?.id }));
   }
 
   @SessionOnly()

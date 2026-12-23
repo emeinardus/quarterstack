@@ -15,7 +15,7 @@ export function More({ apiUrl, user, onLogout }: { apiUrl: string; user: User; o
     { href: "/releases", title: "Releases", text: t("Suggest a version, generate notes, save as draft or publish", "Version vorschlagen, Notes erzeugen, als Entwurf speichern oder veröffentlichen") },
     { href: "/cloud", title: t("Cloud usage", "Cloud-Verbrauch"), text: t("Quotas of your cloud accounts, warnings at 80 % and 95 %", "Kontingente deiner Cloud-Konten, Warnung bei 80 % und 95 %") },
     { href: "/skills", title: "Skills", text: t("Skills in Claude format: edit, version, import, export", "Skills im Claude-Format: bearbeiten, versionieren, importieren, exportieren") },
-    { href: "/tokens", title: t("Access tokens", "Zugriffstoken"), text: t("Create and revoke tokens for the command line (qd)", "Tokens für die Kommandozeile (qd) anlegen und widerrufen") },
+    { href: "/tokens", title: t("Access tokens", "Zugriffstoken"), text: t("Create and revoke tokens for the command line (qs)", "Tokens für die Kommandozeile (qs) anlegen und widerrufen") },
     { href: "/settings", title: t("Settings", "Einstellungen"), text: t("Change credentials, switches and providers of this instance (admins only)", "Zugänge, Schalter und Anbieter dieser Instanz ändern (nur Admins)") },
     { href: "/github/activity", title: "Code", text: t("Pull requests and issues of your repositories", "Pull Requests und Issues deiner Repositories") },
     { href: "/github", title: "GitHub", text: t("Connect accounts, choose repositories, link them to projects", "Konten verbinden, Repositories wählen, Projekten zuordnen") },

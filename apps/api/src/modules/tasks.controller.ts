@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req } from "@nestjs/common";
-import { TASK_PRIORITIES, TASK_STATUSES, type ProjectId, type TaskId, type TaskPriority, type TaskService, type TaskStatus } from "@quarterdeck/core";
+import { TASK_PRIORITIES, TASK_STATUSES, type ProjectId, type TaskId, type TaskPriority, type TaskService, type TaskStatus } from "@quarterstack/core";
 import { z } from "zod";
 import { currentUser, type AuthedRequest } from "../http/auth.guard";
 import { parse } from "../http/validate";

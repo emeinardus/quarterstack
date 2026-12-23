@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { extractLinks, extractTags, titleKey } from "@quarterdeck/core";
+import { extractLinks, extractTags, titleKey } from "@quarterstack/core";
 import { sql, type Kysely } from "kysely";
 import type { DialectName } from "../connection";
 

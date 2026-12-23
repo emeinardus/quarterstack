@@ -55,11 +55,11 @@ All paths start with `/api/v1`. Errors use `application/problem+json` (RFC 9457)
 | `POST /skills/{id}/duplicate`, `DELETE /skills/{id}` | signed in or token | copy under a new name `{name}`; delete with all versions |
 | `GET /skills/{id}/versions`, `/compare?from=&to=`, `/diff?path=&from=&to=` | signed in or token | version list, file changes, line differences |
 | `POST /skills/{id}/restore` | signed in or token | `{version}` → copies it as a new current version |
-| `GET /skills/{id}/bundle?version=` | signed in or token | all files at once (`encoding` utf8 or base64), used by `qd skills pull` |
+| `GET /skills/{id}/bundle?version=` | signed in or token | all files at once (`encoding` utf8 or base64), used by `qs skills pull` |
 | `GET /skills/{id}/export?version=` | signed in or token | ZIP download |
 | `PUT /skills/{id}/projects` | signed in or token | `{projectIds}` assign to projects |
 | `GET /tokens`, `POST /tokens`, `DELETE /tokens/{id}` | **browser session only** | access tokens: create `{name, scope: "skills"\|"full", expiresInDays?}` → `201 {token, meta}` (token shown once); list never contains the token |
-| `GET /settings`, `PUT /settings {set?, clear?}`, `POST /settings/restart` | **browser session, admin only** | configuration: list keys (secrets only as set or not), change keys after a whole-file check, restart when `QD_SUPERVISED=1` ([settings](settings.md)) |
+| `GET /settings`, `PUT /settings {set?, clear?}`, `POST /settings/restart` | **browser session, admin only** | configuration: list keys (secrets only as set or not), change keys after a whole-file check, restart when `QS_SUPERVISED=1` ([settings](settings.md)) |
 | `GET /releases/overview?connection=&org=&pending=true` | signed in | status of up to 40 tracked repositories (a few read at a time): `{items: [status], truncated}`; a repository that fails has `error` set instead of failing the call; `pending=true` leaves out those without new commits |
 | `GET /releases/repos/{id}` | signed in | `{latest, drafts, recent, commitsSince, commitsTruncated, commits: [{sha, subject}], suggestion: {version, bump, counts, reason}, …}` for one tracked repository |
 | `POST /releases/repos/{id}/notes` | signed in | `{tagName, targetCommitish?, previousTagName?}` → `{name, body}` from GitHub's generate-notes; the previous release is used when `previousTagName` is empty |
@@ -108,7 +108,7 @@ Outside `/api/v1`: `GET /healthz` (process alive), `GET /readyz` (database reach
 The web app needs nothing but this API, so another backend can take its place. To check one:
 
 ```sh
-QD_PASSWORD=… qd conformance https://backend.example.org/api --email check@example.org
+QS_PASSWORD=… qs conformance https://backend.example.org/api --email check@example.org
 ```
 
 It signs in with e-mail and password and checks answers, status codes and errors of: meta, sign-in, areas, projects, tasks, dashboard, notes, search, inbox and access tokens. It creates data (one area stays behind, the API cannot delete areas), so use a test instance. It does **not** yet cover GitHub, releases, reviews, cloud usage, digest, notifications, bookmarks, skills beyond listing, account changes or settings.

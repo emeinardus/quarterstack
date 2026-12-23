@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Request, Response } from "express";
 
-export const SESSION_COOKIE = "qd_session";
-export const CSRF_COOKIE = "qd_csrf";
+export const SESSION_COOKIE = "qs_session";
+export const CSRF_COOKIE = "qs_csrf";
 export const CSRF_HEADER = "x-csrf-token";
 
 export function readCookie(req: Request, name: string): string | undefined {

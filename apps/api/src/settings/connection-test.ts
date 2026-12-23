@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { QuarterdeckConfig as Config } from "@quarterdeck/config";
+import type { QuarterstackConfig as Config } from "@quarterstack/config";
 
 export type ConnectionTarget = "github" | "oidc";
 
@@ -25,7 +25,7 @@ export async function testConnection(config: Config, target: ConnectionTarget, h
     const res = await http(`${config.GITHUB_URL.replace(/\/+$/, "")}/login/oauth/access_token`, {
       method: "POST",
       signal: AbortSignal.timeout(10_000),
-      headers: { accept: "application/json", "content-type": "application/json", "user-agent": "quarterdeck" },
+      headers: { accept: "application/json", "content-type": "application/json", "user-agent": "quarterstack" },
       body: JSON.stringify({ client_id: config.GITHUB_CLIENT_ID, client_secret: config.GITHUB_CLIENT_SECRET, code: "connection-test" }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };

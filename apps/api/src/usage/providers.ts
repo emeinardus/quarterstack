@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { UsageProvider, UsageProviderField, UsageReport } from "@quarterdeck/core";
+import type { UsageProvider, UsageProviderField, UsageReport } from "@quarterstack/core";
 import { safeGet, checkFetchTarget } from "../web/page-fetcher";
 import { parseMetricLines, readPath, toMetric } from "./metric-lines";
 
@@ -36,7 +36,7 @@ export function httpJsonProvider(options: { allowPrivateHosts: boolean }): Usage
       if (!c.headerValue || /[\r\n\0]/.test(c.headerValue)) throw new Error("the header value is empty or contains line breaks");
       headers[name] = c.headerValue;
     }
-    const res = await safeGet(url, { allowPrivateHosts: options.allowPrivateHosts, accept: "application/json", userAgent: "Quarterdeck-usage/1", headers, maxBytes: MAX_BYTES, stopAtLimit: false });
+    const res = await safeGet(url, { allowPrivateHosts: options.allowPrivateHosts, accept: "application/json", userAgent: "Quarterstack-usage/1", headers, maxBytes: MAX_BYTES, stopAtLimit: false });
     if (res.status >= 300 && res.status < 400) throw new Error("the address redirects; enter the final address");
     if (res.status === 401 || res.status === 403) throw new Error(`the service refused access (status ${res.status}); check the header`);
     if (res.status < 200 || res.status >= 300) throw new Error(`the service answered with status ${res.status}`);

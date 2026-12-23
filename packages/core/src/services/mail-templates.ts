@@ -6,8 +6,8 @@ export type Language = "de" | "en";
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const WORDS = {
-  de: { open: "Öffnen", footer: "Du bekommst diese Nachricht von deiner Quarterdeck-Instanz. Einstellungen: Mehr → Benachrichtigungen.", greeting: "Hallo" },
-  en: { open: "Open", footer: "You get this message from your Quarterdeck instance. Settings: More → Notifications.", greeting: "Hello" },
+  de: { open: "Öffnen", footer: "Du bekommst diese Nachricht von deiner Quarterstack-Instanz. Einstellungen: Mehr → Benachrichtigungen.", greeting: "Hallo" },
+  en: { open: "Open", footer: "You get this message from your Quarterstack instance. Settings: More → Notifications.", greeting: "Hello" },
 } as const;
 
 /** Plain text first, HTML as a plain wrapper of the same words. Nothing from the notification is trusted as markup. */
@@ -29,7 +29,7 @@ export function renderNotificationMail(
   return { to, subject: n.title.replace(/[\r\n]+/g, " ").slice(0, 200), text, html };
 }
 
-/** Texts of the notifications Quarterdeck creates itself, in the instance's language. */
+/** Texts of the notifications Quarterstack creates itself, in the instance's language. */
 export function texts(language: Language) {
   const de = language === "de";
   return {
@@ -43,10 +43,10 @@ export function texts(language: Language) {
     }),
     repositoryDeleted: (repo: string) => ({
       title: de ? `Repository ${repo} wurde gelöscht` : `Repository ${repo} was deleted`,
-      body: de ? "Bei GitHub gibt es dieses Repository nicht mehr. Entferne es in Quarterdeck, wenn du es nicht mehr brauchst." : "It no longer exists on GitHub. Remove it in Quarterdeck when you no longer need it.",
+      body: de ? "Bei GitHub gibt es dieses Repository nicht mehr. Entferne es in Quarterstack, wenn du es nicht mehr brauchst." : "It no longer exists on GitHub. Remove it in Quarterstack when you no longer need it.",
     }),
     test: () => ({
-      title: de ? "Testnachricht von Quarterdeck" : "Test message from Quarterdeck",
+      title: de ? "Testnachricht von Quarterstack" : "Test message from Quarterstack",
       body: de ? "Wenn du das liest, funktioniert der E-Mail-Versand." : "If you read this, sending e-mail works.",
     }),
   };

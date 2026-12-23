@@ -9,7 +9,7 @@ export const sqlite: DatabaseOption = {
   hint: () => t("Nothing to set up. Good for one instance with a few people.", "Nichts einzurichten. Gut für eine Instanz mit wenigen Leuten."),
   needsDisk: true,
   async ask({ iv, dataFolder, fixedFolder }) {
-    const usual = fixedFolder ? `${dataFolder}/quarterdeck.db` : join(dataFolder!, "quarterdeck.db");
+    const usual = fixedFolder ? `${dataFolder}/quarterstack.db` : join(dataFolder!, "quarterstack.db");
     const path = fixedFolder ? usual : await iv.ask({ id: "db.file", q: t("Path of the database file", "Pfad der Datenbankdatei"), def: usual });
     return { summary: `SQLite, ${path}`, url: async () => `sqlite://${path.startsWith("/") ? path : `/${path}`}` };
   },

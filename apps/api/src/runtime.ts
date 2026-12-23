@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { QuarterdeckConfig } from "@quarterdeck/config";
-import type { Db } from "@quarterdeck/db";
+import type { QuarterstackConfig } from "@quarterstack/config";
+import type { Db } from "@quarterstack/db";
 
-export { VERSION } from "@quarterdeck/config";
+export { VERSION } from "@quarterstack/config";
 
 /** What the running process knows about itself. In setup mode there is no config and no database yet. */
 export type Runtime =
   | {
       mode: "ready";
-      config: QuarterdeckConfig;
+      config: QuarterstackConfig;
       db: Db;
       envFile: string;
       webDir: string | null;
@@ -21,6 +21,6 @@ export type Runtime =
       webDir: string | null;
       /** Names (never values) of the required keys that are still missing. */
       missing?: string[];
-      /** "wizard" writes quarterdeck.env; "environment" means the platform owns the variables (serverless). */
+      /** "wizard" writes quarterstack.env; "environment" means the platform owns the variables (serverless). */
       configureVia?: "wizard" | "environment";
     };

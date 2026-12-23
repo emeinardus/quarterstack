@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
-import { ulid } from "@quarterdeck/core";
-import type { Db } from "@quarterdeck/db";
+import { ulid } from "@quarterstack/core";
+import type { Db } from "@quarterstack/db";
 import { agent, readyApp } from "./helpers";
 
 let app: INestApplication | undefined;

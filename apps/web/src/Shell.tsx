@@ -47,7 +47,7 @@ export const SIDEBAR = [
   { ...MORE, label: t("More", "Mehr") },
 ];
 
-const COLLAPSE_KEY = "qd.sidebar";
+const COLLAPSE_KEY = "qs.sidebar";
 
 function Icon({ d }: { d: string }) {
   return <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -97,7 +97,7 @@ export function Shell({ children, apiUrl, user, onLogout, unread = 0 }: { childr
   return (
     <div className="shell">
       <nav className={open ? "sidebar open" : "sidebar"} aria-label={t("Main navigation", "Hauptnavigation")}>
-        <div className="brand"><span className="logo">q/</span><span className="label">Quarterdeck</span></div>
+        <div className="brand"><span className="logo">q/</span><span className="label">Quarterstack</span></div>
         <button type="button" className="btn fold" aria-expanded={open} aria-label={t("Expand or fold the sidebar", "Seitenleiste auf- oder zuklappen")} onClick={toggle}>{open ? "«" : "»"}</button>
         <button type="button" className="btn search" aria-label={t("Search and commands", "Suchen und Befehle")} onClick={() => setPalette(true)}>
           <Icon d="M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4.5 4.5" />

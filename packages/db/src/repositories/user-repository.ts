@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { User, UserId, UserRepository, UserRole } from "@quarterdeck/core";
+import type { User, UserId, UserRepository, UserRole } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 import { sql, type Selectable } from "kysely";
 import type { UsersTable } from "../schema";
@@ -35,7 +35,7 @@ export class SqlUserRepository implements UserRepository {
   async saveFirst(u: User): Promise<boolean> {
     return this.db.kysely.transaction().execute(async (trx) => {
       // SQLite has one connection, so its transactions run one after the other. PostgreSQL needs a lock for that.
-      if (this.db.dialect === "postgres") await sql`select pg_advisory_xact_lock(hashtext('quarterdeck:first-account'))`.execute(trx);
+      if (this.db.dialect === "postgres") await sql`select pg_advisory_xact_lock(hashtext('quarterstack:first-account'))`.execute(trx);
       if (await trx.selectFrom("users").select("id").limit(1).executeTakeFirst()) return false;
       await trx.insertInto("users").values(this.row(u)).execute();
       return true;

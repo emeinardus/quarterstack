@@ -3,9 +3,9 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync, copyFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { HttpException } from "@nestjs/common";
-import { firstAccountCode } from "@quarterdeck/core";
-import { generateInstanceSecrets, generateSetupCode, generateVapidKeys, keepInstanceKeys, loadConfig, updateEnvFile } from "@quarterdeck/config";
-import { createDb, explainDatabaseError, isUnencryptedRemote, migrateToLatest } from "@quarterdeck/db";
+import { firstAccountCode } from "@quarterstack/core";
+import { generateInstanceSecrets, generateSetupCode, generateVapidKeys, keepInstanceKeys, loadConfig, updateEnvFile } from "@quarterstack/config";
+import { createDb, explainDatabaseError, isUnencryptedRemote, migrateToLatest } from "@quarterstack/db";
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60_000;
@@ -23,7 +23,7 @@ export interface SetupInput {
 }
 
 /**
- * Holds the one-time setup code and writes quarterdeck.env when the wizard finishes.
+ * Holds the one-time setup code and writes quarterstack.env when the wizard finishes.
  * The code is printed to the container log only; without it every setup call is rejected.
  */
 export class SetupService {
@@ -60,7 +60,7 @@ export class SetupService {
 
   /** Where a SQLite file can live on this machine: next to the configuration file (/data in the Docker image). */
   get sqliteUrl(): string {
-    return `sqlite://${resolve(dirname(this.envFile))}/quarterdeck.db`;
+    return `sqlite://${resolve(dirname(this.envFile))}/quarterstack.db`;
   }
 
   assertToken(token: string | undefined) {
@@ -93,10 +93,10 @@ export class SetupService {
     }
   }
 
-  /** Validates the full configuration, tries the database, writes quarterdeck.env atomically and returns the keys written (never values), and the code for the first account. */
+  /** Validates the full configuration, tries the database, writes quarterstack.env atomically and returns the keys written (never values), and the code for the first account. */
   private async save(input: SetupInput): Promise<{ written: string[]; firstAccountCode: string | null }> {
     let values: Record<string, string> = {
-      QD_PUBLIC_URL: input.publicUrl,
+      QS_PUBLIC_URL: input.publicUrl,
       DATABASE_URL: input.databaseUrl,
       ...generateInstanceSecrets(),
     };
@@ -134,7 +134,7 @@ export class SetupService {
     }
 
     const exists = existsSync(this.envFile);
-    const previous = exists ? readFileSync(this.envFile, "utf8") : "# Quarterdeck configuration, written by the setup wizard.\n# The single place for this instance's secrets and URLs.\n\n";
+    const previous = exists ? readFileSync(this.envFile, "utf8") : "# Quarterstack configuration, written by the setup wizard.\n# The single place for this instance's secrets and URLs.\n\n";
     // Keys this instance has already stay: tokens in the database are encrypted with them.
     const before = loadConfig({ envFile: this.envFile });
     const elsewhere = Object.entries(before.sources).filter(([, from]) => from === "env" || from === "secret-file").map(([key]) => key);

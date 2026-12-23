@@ -1,6 +1,6 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ProjectService, SkillService, ulid, type GitHubConnectionId, type SkillFile, type SkillStorage, type User, type UserId } from "@quarterdeck/core";
+import { ProjectService, SkillService, ulid, type GitHubConnectionId, type SkillFile, type SkillStorage, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlProjectRepository, SqlSearchIndex, SqlGitHubConnectionRepository, SqlSkillRepository, SqlSkillStorageRepository, SqlUserRepository, type Db, SqlAreaRepository } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];

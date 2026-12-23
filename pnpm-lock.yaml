@@ -38,13 +38,13 @@ importers:
       '@node-rs/argon2':
         specifier: ^2.2.2
         version: 2.2.2
-      '@quarterdeck/config':
+      '@quarterstack/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@quarterdeck/core':
+      '@quarterstack/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@quarterdeck/db':
+      '@quarterstack/db':
         specifier: workspace:*
         version: link:../../packages/db
       express:
@@ -96,13 +96,13 @@ importers:
 
   apps/cli:
     dependencies:
-      '@quarterdeck/config':
+      '@quarterstack/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@quarterdeck/core':
+      '@quarterstack/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@quarterdeck/db':
+      '@quarterstack/db':
         specifier: workspace:*
         version: link:../../packages/db
       basic-ftp:
@@ -197,7 +197,7 @@ importers:
 
   packages/db:
     dependencies:
-      '@quarterdeck/core':
+      '@quarterstack/core':
         specifier: workspace:*
         version: link:../core
       kysely:

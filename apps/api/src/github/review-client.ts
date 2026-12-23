@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { GitHubRepoGone, GitHubReviewRefused, GitHubReviewRejected, GitHubTokenRejected, upstream, type RemotePullRequest, type ReviewGitHub, type ReviewToPost } from "@quarterdeck/core";
+import { GitHubRepoGone, GitHubReviewRefused, GitHubReviewRejected, GitHubTokenRejected, upstream, type RemotePullRequest, type ReviewGitHub, type ReviewToPost } from "@quarterstack/core";
 import { toPull } from "./client";
 import { GITHUB_COM, type GitHubUrls } from "./urls";
 
@@ -13,7 +13,7 @@ function repoPath(fullName: string): string {
 
 /**
  * Reads a pull request and its diff, and posts one review. The only request that changes anything is
- * `POST /pulls/{n}/reviews`; Quarterdeck never approves, merges, edits or closes. Errors never carry the token.
+ * `POST /pulls/{n}/reviews`; Quarterstack never approves, merges, edits or closes. Errors never carry the token.
  */
 export class FetchReviewClient implements ReviewGitHub {
   constructor(
@@ -71,7 +71,7 @@ export class FetchReviewClient implements ReviewGitHub {
           authorization: `Bearer ${token}`,
           accept: opts.accept ?? "application/vnd.github+json",
           "x-github-api-version": "2022-11-28",
-          "user-agent": "quarterdeck",
+          "user-agent": "quarterstack",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),

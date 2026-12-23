@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { agent, readyApp } from "./helpers";
 import type { INestApplication } from "@nestjs/common";
-import { createDb, migrateToLatest, type Db } from "@quarterdeck/db";
+import { createDb, migrateToLatest, type Db } from "@quarterstack/db";
 
 describe("auth", () => {
   let app: INestApplication;
@@ -21,7 +21,7 @@ describe("auth", () => {
     const r = await first.register("Owner@Example.org");
     expect(r.status).toBe(201);
     expect(r.body.user).toMatchObject({ email: "owner@example.org", role: "admin" });
-    expect(r.headers["set-cookie"]?.join(";")).toMatch(/qd_session=.*HttpOnly/);
+    expect(r.headers["set-cookie"]?.join(";")).toMatch(/qs_session=.*HttpOnly/);
     expect(JSON.stringify(r.body)).not.toContain("passwordHash");
 
     expect((await agent(app).register("second@example.org")).status).toBe(403);

@@ -1,14 +1,14 @@
 # Your own deployment repository
 
-A small repository of yours on GitHub says which version of Quarterdeck runs where, puts it there and proposes updates. You choose the place for the backend, the web app and the database separately, and nothing is preselected: a server of your own, web space, a platform, or any other system through a script.
+A small repository of yours on GitHub says which version of Quarterstack runs where, puts it there and proposes updates. You choose the place for the backend, the web app and the database separately, and nothing is preselected: a server of your own, web space, a platform, or any other system through a script.
 
-To try Quarterdeck on one machine, Docker alone is quicker: [Getting started](getting-started.md).
+To try Quarterstack on one machine, Docker alone is quicker: [Getting started](getting-started.md).
 
 ## How it fits together
 
-| | Quarterdeck's repository | Your repository |
+| | Quarterstack's repository | Your repository |
 | --- | --- | --- |
-| Contains | the program code | `quarterdeck.yaml` and two or three short workflows, no code |
+| Contains | the program code | `quarterstack.yaml` and two or three short workflows, no code |
 | Publishes | finished files for every version | the version you chose, to the places you chose |
 | Changes | with every release | when you change a setting or accept an update |
 
@@ -19,16 +19,16 @@ Because your repository has no copy of the code, an update never causes merge co
 You need Node.js 22, a GitHub account, and the access data of the places you want to use.
 
 ```bash
-node qd.cjs setup      # choose "Online, set up for me"
+node qs.cjs setup      # choose "Online, set up for me"
 ```
 
-The [setup wizard](setup-wizard.md#in-the-terminal-qd-setup) asks for GitHub, backend, web app, database and sign-in, tries everything out at once and shows a summary. A web space for the web app should already exist, with its address and HTTPS. After you agree it creates the repository, stores passwords and keys as encrypted repository secrets, deploys, and shows what is left to do, for example a DNS record.
+The [setup wizard](setup-wizard.md#in-the-terminal-qs-setup) asks for GitHub, backend, web app, database and sign-in, tries everything out at once and shows a summary. A web space for the web app should already exist, with its address and HTTPS. After you agree it creates the repository, stores passwords and keys as encrypted repository secrets, deploys, and shows what is left to do, for example a DNS record.
 
 **Rights at GitHub:** creating the repository needs the rights `repo` and `workflow`. The wizard uses the account of the `gh` program and asks GitHub for a missing right, or takes a token that is saved nowhere.
 
 **With two addresses, put both under one domain.** Use names such as `deck.example.org` and `deck-api.example.org`. Browsers otherwise treat them as different websites and block the sign-in.
 
-## quarterdeck.yaml
+## quarterstack.yaml
 
 Web app on web space, backend on a server of your own:
 
@@ -69,14 +69,14 @@ Saving the file deploys it. A mistake in it is named before anything is changed.
 | `script` | any other place: a script in your repository | `run` | whatever your script needs |
 | `external` | is updated elsewhere | | |
 
-- **Database:** any PostgreSQL, by the secret `DATABASE_URL`; on a server also SQLite (`sqlite:///data/quarterdeck.db`). To move, see [Backup and moving](backup-and-move.md).
+- **Database:** any PostgreSQL, by the secret `DATABASE_URL`; on a server also SQLite (`sqlite:///data/quarterstack.db`). To move, see [Backup and moving](backup-and-move.md).
 - **`source: owner/name`** takes the versions of a fork.
 - **`replace: true`** allows the first upload into a folder that has files already. Files with other names stay.
 - Plain, unencrypted FTP is not supported: it would send the password readable.
 
 ### A server of your own
 
-It needs Docker with the compose plugin, and the user has to be allowed to use it (group `docker`). The deployment writes `compose.yaml` into the folder `path` (default `quarterdeck`), readable only for that user, and starts the image. Data lives in the Docker volume `quarterdeck_data`.
+It needs Docker with the compose plugin, and the user has to be allowed to use it (group `docker`). The deployment writes `compose.yaml` into the folder `path` (default `quarterstack`), readable only for that user, and starts the image. Data lives in the Docker volume `quarterstack_data`.
 
 - `https: caddy` (default): a second container answers on ports 80 and 443 and gets the certificate itself. Point the address to the server.
 - `https: own`: your own web server has the certificate and passes requests on to `listen` (default `127.0.0.1:8080`).
@@ -85,13 +85,13 @@ It needs Docker with the compose plugin, and the user has to be allowed to use i
 
 ### Any other system
 
-With `type: script` the deployment runs a script of your repository (`deploy-backend.sh`, `deploy-frontend.sh`) and checks afterwards that the new version answers. The script gets the container image, the finished files, the complete configuration and all repository secrets; the comments at its top explain them, with examples for Azure, Fly, Kubernetes, Cloudflare and others. If your tool has a GitHub Action, add it as a step before `qd.cjs deploy` in `.github/workflows/deploy.yml`, for example to sign in.
+With `type: script` the deployment runs a script of your repository (`deploy-backend.sh`, `deploy-frontend.sh`) and checks afterwards that the new version answers. The script gets the container image, the finished files, the complete configuration and all repository secrets; the comments at its top explain them, with examples for Azure, Fly, Kubernetes, Cloudflare and others. If your tool has a GitHub Action, add it as a step before `qs.cjs deploy` in `.github/workflows/deploy.yml`, for example to sign in.
 
 `keepsRunning: false` is for function platforms.
 
 ### Secrets
 
-Under *Settings → Secrets and variables → Actions*. The names are those of the [configuration](configuration.md). GitHub does not allow names that start with `GITHUB_`; put `QD_` in front of those, for example `QD_GITHUB_CLIENT_SECRET`. After changing one, run *Deploy* again.
+Under *Settings → Secrets and variables → Actions*. The names are those of the [configuration](configuration.md). GitHub does not allow names that start with `GITHUB_`; put `QS_` in front of those, for example `QS_GITHUB_CLIENT_SECRET`. After changing one, run *Deploy* again.
 
 Keep `ENCRYPTION_KEY` in a safe place as well. GitHub never shows a secret again, and without this key the stored tokens in a database backup are unreadable.
 
@@ -118,19 +118,19 @@ On a server these run on their own. A function platform sleeps between requests;
 
 [Claude reviews](reviews.md) need a server that keeps running.
 
-## Changing Quarterdeck itself
+## Changing Quarterstack itself
 
-Fork the repository and switch on Actions there. Every push to `main` of your fork publishes a build. Set `source: you/quarterdeck` and `version: edge` in `quarterdeck.yaml`, or start the wizard with `--source you/quarterdeck`. New versions reach your fork with GitHub's *Sync fork*. The licence (AGPL) asks you to offer your changed code to the people who use your instance; the link in the app then points to your fork.
+Fork the repository and switch on Actions there. Every push to `main` of your fork publishes a build. Set `source: you/quarterstack` and `version: edge` in `quarterstack.yaml`, or start the wizard with `--source you/quarterstack`. New versions reach your fork with GitHub's *Sync fork*. The licence (AGPL) asks you to offer your changed code to the people who use your instance; the link in the app then points to your fork.
 
 From a checkout, without publishing anything:
 
 ```bash
 pnpm build && pnpm bundle:release
-qd deploy --release dist/release     # in a folder with quarterdeck.yaml, secrets as environment variables
+qs deploy --release dist/release     # in a folder with quarterstack.yaml, secrets as environment variables
 ```
 
 `--web-only` and `--backend-only` deploy one half.
 
 ### Adding a place
 
-A place is one object in one file: `apps/cli/src/deploy/backends/` or `frontends/`, listed in the `index.ts` there. It names its fields for `quarterdeck.yaml`, says what does not work, asks its questions in the wizard and deploys (`apps/cli/src/deploy/adapter.ts`). Checking the configuration, downloading, waiting for the new version, the workflows and the wizard come from outside; nothing else has to change.
+A place is one object in one file: `apps/cli/src/deploy/backends/` or `frontends/`, listed in the `index.ts` there. It names its fields for `quarterstack.yaml`, says what does not work, asks its questions in the wizard and deploys (`apps/cli/src/deploy/adapter.ts`). Checking the configuration, downloading, waiting for the new version, the workflows and the wizard come from outside; nothing else has to change.

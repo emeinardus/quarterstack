@@ -14,7 +14,7 @@ export interface ReviewToPost {
   comments: { path: string; line: number; side: "RIGHT"; body: string }[];
 }
 
-/** The reads and the single write Quarterdeck does on GitHub for reviews. */
+/** The reads and the single write Quarterstack does on GitHub for reviews. */
 export interface ReviewGitHub {
   getPull(token: string, fullName: string, number: number): Promise<RemotePullRequest | null>;
   /** The diff between the base branch and a commit, as unified diff text. `truncated` when it is longer than `maxBytes`. */

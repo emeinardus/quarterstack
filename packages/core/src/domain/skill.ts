@@ -51,7 +51,7 @@ export interface SkillProblem {
   message: string;
 }
 
-/** The repository a person's skills live in. What Quarterdeck keeps itself is a working copy of it. */
+/** The repository a person's skills live in. What Quarterstack keeps itself is a working copy of it. */
 export interface SkillStorage {
   ownerId: UserId;
   provider: "github";

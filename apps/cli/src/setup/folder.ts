@@ -26,18 +26,18 @@ export function desktop(platform = process.platform, home = homedir()): string |
 }
 
 /** One folder for everything the wizard writes: on the desktop, or in the home folder where there is none. */
-export const usualFolder = () => join(desktop() ?? homedir(), "Quarterdeck");
+export const usualFolder = () => join(desktop() ?? homedir(), "Quarterstack");
 
-/** Puts the wizard itself into the folder, with a file to start it by double click. Only for the single file qd.cjs. */
+/** Puts the wizard itself into the folder, with a file to start it by double click. Only for the single file qs.cjs. */
 export function keepWizard(folder: string, script = process.argv[1] ?? "", platform = process.platform): string | null {
-  if (basename(script) !== "qd.cjs" || !existsSync(script)) return null;
+  if (basename(script) !== "qs.cjs" || !existsSync(script)) return null;
   mkdirSync(folder, { recursive: true });
-  const target = join(folder, "qd.cjs");
+  const target = join(folder, "qs.cjs");
   if (!existsSync(target) || realpathSync(target) !== realpathSync(script)) copyFileSync(script, target);
   const [name, text] =
     platform === "win32"
-      ? ["Quarterdeck Setup.cmd", '@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\nnode qd.cjs setup\r\npause\r\n']
-      : [platform === "darwin" ? "Quarterdeck Setup.command" : "quarterdeck-setup.sh", '#!/bin/sh\ncd "$(dirname "$0")" && exec node qd.cjs setup\n'];
+      ? ["Quarterstack Setup.cmd", '@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\nnode qs.cjs setup\r\npause\r\n']
+      : [platform === "darwin" ? "Quarterstack Setup.command" : "quarterstack-setup.sh", '#!/bin/sh\ncd "$(dirname "$0")" && exec node qs.cjs setup\n'];
   const starter = join(folder, name!);
   writeFileSync(starter, text!);
   if (platform !== "win32") chmodSync(starter, 0o755);

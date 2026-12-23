@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { FocusRepository, Notification, NotificationId, UserId } from "@quarterdeck/core";
+import type { FocusRepository, Notification, NotificationId, UserId } from "@quarterstack/core";
 import { toNotification } from "./notification-repository";
 import { toDate, type Db } from "../connection";
 

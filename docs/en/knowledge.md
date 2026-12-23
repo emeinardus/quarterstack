@@ -1,6 +1,6 @@
 # Knowledge: inbox, daily notes, links, tags, bookmarks
 
-This is the "second brain" part of Quarterdeck, in the web app under **Knowledge**. Everything here belongs to the signed-in person; other users never see it. Plain notes, tasks and search are described in [Tasks, notes and search](tasks-notes-search.md).
+This is the "second brain" part of Quarterstack, in the web app under **Knowledge**. Everything here belongs to the signed-in person; other users never see it. Plain notes, tasks and search are described in [Tasks, notes and search](tasks-notes-search.md).
 
 ## Inbox
 
@@ -34,7 +34,7 @@ Write `[[Title]]` or `[[Title|shown text]]` in a note to point at another note. 
 - **Renaming** a note rewrites `[[Old title]]` to the new title in your other notes, but only if no other note still has the old title. Code spans and code blocks are never touched.
 - Links inside code spans, code blocks and Markdown links are ignored. A note keeps at most 200 distinct links.
 
-**About the graph view:** Quarterdeck does not draw a graph. Links and backlinks are shown as lists on each note; that covers following and finding connections, but not a map of all notes.
+**About the graph view:** Quarterstack does not draw a graph. Links and backlinks are shown as lists on each note; that covers following and finding connections, but not a map of all notes.
 
 ## Tags
 
@@ -70,7 +70,7 @@ Settings (see [Configuration](configuration.md)):
 
 ## Share from the phone
 
-When the web app is installed (PWA), Quarterdeck shows up in the phone's share sheet. Sharing a page opens *Erfassen* with title, text and address already filled in as a *Gedanke*; one tap saves it to the inbox. Browsers that do not support share targets simply do not list it.
+When the web app is installed (PWA), Quarterstack shows up in the phone's share sheet. Sharing a page opens *Erfassen* with title, text and address already filled in as a *Gedanke*; one tap saves it to the inbox. Browsers that do not support share targets simply do not list it.
 
 ## Search
 

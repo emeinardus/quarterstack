@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReleaseAction, ReleaseActionRepository, UserId } from "@quarterdeck/core";
+import type { ReleaseAction, ReleaseActionRepository, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 
 export class SqlReleaseActionRepository implements ReleaseActionRepository {

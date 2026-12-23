@@ -18,14 +18,14 @@
 
 ## Neustart
 
-Der Knopf **Jetzt neu starten** erscheint nur, wenn etwas den Server wieder startet: Das Docker-Image setzt `QD_SUPERVISED=1` (Docker holt einen beendeten Container mit seiner `restart`-Regel zurück). Überall sonst (ein einzelner `node`-Prozess, systemd ohne `Restart=`) startest du den Server selbst neu, oder du setzt `QD_SUPERVISED=1`, sobald dein Prozessmanager ihn neu startet. Die Seite lädt neu, sobald der Server wieder antwortet.
+Der Knopf **Jetzt neu starten** erscheint nur, wenn etwas den Server wieder startet: Das Docker-Image setzt `QS_SUPERVISED=1` (Docker holt einen beendeten Container mit seiner `restart`-Regel zurück). Überall sonst (ein einzelner `node`-Prozess, systemd ohne `Restart=`) startest du den Server selbst neu, oder du setzt `QS_SUPERVISED=1`, sobald dein Prozessmanager ihn neu startet. Die Seite lädt neu, sobald der Server wieder antwortet.
 
 ## Was hier nicht geändert wird
 
 | Fall | Grund |
 | --- | --- |
 | `DATABASE_URL`, `SESSION_SECRET`, `ENCRYPTION_KEY`, `ENCRYPTION_KEY_PREVIOUS` (als *gesperrt* markiert) | Ein falscher Wert sperrt alle aus oder macht gespeicherte Token unlesbar. Ändere sie in der Datei wie in der [Konfiguration](configuration.md) beschrieben; eine Datenbank ziehst du mit [Export und Import](backup-and-move.md) um. |
-| `QD_PLUGINS`, `REVIEW_CLAUDE_BIN` (als *gesperrt* markiert) | Sie nennen Programme, die der Server ausführt. Wer das darf, hat Zugriff auf den Server selbst: Ändere sie in der Datei oder der Umgebung. |
+| `QS_PLUGINS`, `REVIEW_CLAUDE_BIN` (als *gesperrt* markiert) | Sie nennen Programme, die der Server ausführt. Wer das darf, hat Zugriff auf den Server selbst: Ändere sie in der Datei oder der Umgebung. |
 | Schlüssel, die die Plattform setzt: Prozess-Umgebung oder `KEY_FILE`-Secrets (als *von der Plattform* markiert) | Sie haben Vorrang vor der Datei, eine Änderung hier hätte keine Wirkung. Ändere sie dort, wo sie gesetzt werden. |
 | Serverless-Plattformen wie Vercel | Die Plattform verwaltet die Umgebung; die Seite zeigt nur an. |
 | Schlüssel mit Status *geplant* | Sie haben noch keine Wirkung und werden nicht aufgelistet. |

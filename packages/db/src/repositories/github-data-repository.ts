@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ulid } from "@quarterdeck/core";
+import { ulid } from "@quarterstack/core";
 import type {
   CodeFilter,
   GitHubDataRepository,
@@ -12,7 +12,7 @@ import type {
   PullRequestState,
   TrackedRepoId,
   UserId,
-} from "@quarterdeck/core";
+} from "@quarterstack/core";
 import type { Selectable } from "kysely";
 import { toDate, type Db } from "../connection";
 import type { GitHubIssuesTable, GitHubPullRequestsTable } from "../schema";

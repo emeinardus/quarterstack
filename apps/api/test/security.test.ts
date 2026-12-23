@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
-import type { ExternalIdentity, MailMessage } from "@quarterdeck/core";
-import { generateInstanceSecrets } from "@quarterdeck/config";
-import { firstAccountCode } from "@quarterdeck/core";
+import type { ExternalIdentity, MailMessage } from "@quarterstack/core";
+import { generateInstanceSecrets } from "@quarterstack/config";
+import { firstAccountCode } from "@quarterstack/core";
 import type { LoginProvider } from "../src/auth/login-providers";
 import { agent, readyApp } from "./helpers";
 
@@ -15,9 +15,9 @@ const PASSWORD = "correct horse battery";
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
 function envFile() {
-  const file = join(mkdtempSync(join(tmpdir(), "qd-sec-")), "quarterdeck.env");
+  const file = join(mkdtempSync(join(tmpdir(), "qs-sec-")), "quarterstack.env");
   const s = generateInstanceSecrets();
-  writeFileSync(file, `QD_PUBLIC_URL=http://localhost:8080\nDATABASE_URL=sqlite::memory:\nSESSION_SECRET=${s.SESSION_SECRET}\nENCRYPTION_KEY=${s.ENCRYPTION_KEY}\n`, { mode: 0o600 });
+  writeFileSync(file, `QS_PUBLIC_URL=http://localhost:8080\nDATABASE_URL=sqlite::memory:\nSESSION_SECRET=${s.SESSION_SECRET}\nENCRYPTION_KEY=${s.ENCRYPTION_KEY}\n`, { mode: 0o600 });
   return file;
 }
 
@@ -153,8 +153,8 @@ describe("linking an external identity", () => {
     await mallory.patch("/api/v1/me", { email: "victim@example.org", currentPassword: PASSWORD }).expect(200);
     provider.identity = identity("victim@example.org", "victim");
     expect(await externalSignIn(request.agent(app.getHttpServer()))).toContain("login_error");
-    const { AccountService, systemClock } = await import("@quarterdeck/core");
-    const { SqlUserRepository, SqlSessionRepository, SqlPasswordResetRepository, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository } = await import("@quarterdeck/db");
+    const { AccountService, systemClock } = await import("@quarterstack/core");
+    const { SqlUserRepository, SqlSessionRepository, SqlPasswordResetRepository, SqlApiTokenRepository, SqlIdentityRepository, SqlPushSubscriptionRepository } = await import("@quarterstack/db");
     const accounts = new AccountService(new SqlUserRepository(db), new SqlSessionRepository(db), new SqlPasswordResetRepository(db), { hash: async (p) => `plain:${p}`, verify: async () => false }, systemClock, { localEnabled: true }, { tokens: new SqlApiTokenRepository(db), identities: new SqlIdentityRepository(db), push: new SqlPushSubscriptionRepository(db) });
     const reset = await accounts.createReset("victim@example.org");
     await accounts.reset(reset!.token, "another long password");
@@ -191,7 +191,7 @@ describe("recent confirmation", () => {
     const { app } = await readyApp("open", { envFile: envFile() });
     const me = agent(app);
     await me.register("admin@example.org");
-    for (const key of ["QD_PLUGINS", "REVIEW_CLAUDE_BIN"]) expect((await me.put("/api/v1/settings", { set: { [key]: "/tmp/x.js" } })).status, key).toBe(422);
+    for (const key of ["QS_PLUGINS", "REVIEW_CLAUDE_BIN"]) expect((await me.put("/api/v1/settings", { set: { [key]: "/tmp/x.js" } })).status, key).toBe(422);
     await app.close();
   });
 });
@@ -264,7 +264,7 @@ describe("requests from other sites", () => {
 
   it("a malformed cookie counts as no cookie", async () => {
     const { app } = await readyApp("open");
-    expect((await request(app.getHttpServer()).get("/api/v1/auth/status").set("cookie", "qd_session=%")).status).toBe(200);
+    expect((await request(app.getHttpServer()).get("/api/v1/auth/status").set("cookie", "qs_session=%")).status).toBe(200);
     await app.close();
   });
 });

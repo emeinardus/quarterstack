@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { upstream } from "@quarterdeck/core";
+import { upstream } from "@quarterstack/core";
 import { GITHUB_COM, type GitHubUrls } from "./urls";
 
 type Fetch = typeof fetch;
@@ -42,7 +42,7 @@ export class GitHubOAuth {
     try {
       res = await this.http(`${this.urls.web}/login/oauth/access_token`, {
         method: "POST",
-        headers: { accept: "application/json", "content-type": "application/json", "user-agent": "quarterdeck" },
+        headers: { accept: "application/json", "content-type": "application/json", "user-agent": "quarterstack" },
         body: JSON.stringify({ client_id: this.clientId, client_secret: this.clientSecret, ...grant }),
       });
     } catch {

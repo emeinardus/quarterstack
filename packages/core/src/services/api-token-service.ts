@@ -8,7 +8,7 @@ import type { ApiTokenRepository, UserRepository } from "../ports/repositories";
 import { hashToken, toPublicUser, type PublicUser } from "./auth-service";
 import { text } from "./validation";
 
-export const API_TOKEN_PREFIX = "qd_pat_";
+export const API_TOKEN_PREFIX = "qs_pat_";
 export const MAX_API_TOKENS = 20;
 /** The time of last use is written at most this often, so that reading does not mean writing. */
 const TOUCH_MS = 10 * 60_000;

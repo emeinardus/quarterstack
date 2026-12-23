@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { WebhookChange } from "@quarterdeck/core";
+import type { WebhookChange } from "@quarterstack/core";
 import { z } from "zod";
 import { toIssue, toPull, toRemote } from "./client";
 

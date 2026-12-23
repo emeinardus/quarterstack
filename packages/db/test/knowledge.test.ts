@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Migrator, sql, type Migration } from "kysely";
-import { BookmarkService, InboxService, NoteService, TaskService, ulid, type User, type UserId } from "@quarterdeck/core";
+import { BookmarkService, InboxService, NoteService, TaskService, ulid, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlBookmarkRepository, SqlInboxRepository, SqlNoteRepository, SqlProjectRepository, SqlSearchIndex, SqlTaskRepository, SqlUserRepository, type Db } from "../src";
 import { init } from "../src/migrations/0001_init";
 import { areas } from "../src/migrations/0002_areas";

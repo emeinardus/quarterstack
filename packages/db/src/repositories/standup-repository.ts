@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { StandupDay, StandupRepository, UserId } from "@quarterdeck/core";
+import type { StandupDay, StandupRepository, UserId } from "@quarterstack/core";
 import { toDate, type Db } from "../connection";
 
 export class SqlStandupRepository implements StandupRepository {

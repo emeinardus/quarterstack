@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { timingSafeEqual } from "node:crypto";
 import { Body, Controller, Get, HttpCode, HttpException, Inject, Post, Put, Req } from "@nestjs/common";
-import { DIGEST_CATCH_UP_MINUTES, DomainError, type DigestService, type NotificationService, type StandupHistoryService } from "@quarterdeck/core";
+import { DIGEST_CATCH_UP_MINUTES, DomainError, type DigestService, type NotificationService, type StandupHistoryService } from "@quarterstack/core";
 import type { Request } from "express";
 import { z } from "zod";
 import { currentUser, Public, type AuthedRequest } from "../http/auth.guard";

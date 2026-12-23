@@ -39,7 +39,7 @@ const positiveInt = z.coerce.number().int().positive();
  * Keys the instance needs before it can leave setup mode.
  * GitHub is optional at start: it can be connected later in the settings, and GitHub features stay off until then.
  */
-export const REQUIRED_KEYS = ["QD_PUBLIC_URL", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY"] as const;
+export const REQUIRED_KEYS = ["QS_PUBLIC_URL", "DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY"] as const;
 
 /** Keys whose values are secrets: never logged, never returned by the API. */
 export const SECRET_KEYS = new Set([
@@ -66,7 +66,7 @@ export type AuthMethod = (typeof AUTH_METHODS)[number];
 export const configSchema = z
   .object({
     // Required (see REQUIRED_KEYS)
-    QD_PUBLIC_URL: url(["http", "https"]).transform((v) => v.replace(/\/+$/, "")),
+    QS_PUBLIC_URL: url(["http", "https"]).transform((v) => v.replace(/\/+$/, "")),
     DATABASE_URL: url(["postgres", "postgresql", "sqlite"]),
     SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
     ENCRYPTION_KEY: base64Key32,
@@ -101,7 +101,7 @@ export const configSchema = z
     REDIS_URL: url(["redis", "rediss"]).optional(),
     MAIL_DRIVER: z.enum(["log", "smtp", "postmark", "resend"]).default("log"),
     NOTIFICATION_LANGUAGE: z.enum(["de", "en"]).default("en"),
-    MAIL_FROM: z.string().default("Quarterdeck <quarterdeck@localhost>"),
+    MAIL_FROM: z.string().default("Quarterstack <quarterstack@localhost>"),
     SMTP_URL: url(["smtp", "smtps"]).optional(),
     MAIL_API_KEY: z.string().optional(),
     STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
@@ -124,23 +124,23 @@ export const configSchema = z
     REVIEW_MAX_TURNS: positiveInt.default(30),
     REVIEW_TIMEOUT_MIN: positiveInt.default(15),
     REVIEW_CONCURRENCY: positiveInt.default(1),
-    REVIEW_RUNNER_IMAGE: z.string().default("quarterdeck-runner:1"),
+    REVIEW_RUNNER_IMAGE: z.string().default("quarterstack-runner:1"),
     /** Docker network of the review container; empty uses Docker's default network. */
     REVIEW_DOCKER_NETWORK: z.string().optional(),
-    /** Where checkouts for reviews are made; needed when Quarterdeck itself runs in a container. */
+    /** Where checkouts for reviews are made; needed when Quarterstack itself runs in a container. */
     REVIEW_WORK_DIR: z.string().regex(/^\/[^:]*$/, "must be an absolute path without a colon").optional(),
     /** The `claude` program for REVIEW_RUNNER=local. */
     REVIEW_CLAUDE_BIN: z.string().default("claude"),
 
     // Operations
-    QD_API_URL: url(["http", "https"]).optional(),
+    QS_API_URL: url(["http", "https"]).optional(),
     CORS_ORIGINS: z.string().default(""),
     SIGNUP_MODE: z.enum(["first-user", "open", "closed"]).default("first-user"),
     TRUST_PROXY: trustProxy.default("false"),
     LOGIN_MAX_FAILURES: z.coerce.number().int().min(0).default(10),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     LOG_FORMAT: z.enum(["json", "pretty"]).default("json"),
-    /** stdout (default, collected by Docker, Kubernetes or any platform) or file:/path/to/quarterdeck.log */
+    /** stdout (default, collected by Docker, Kubernetes or any platform) or file:/path/to/quarterstack.log */
     LOG_DESTINATION: z.string().regex(/^(stdout|file:.+)$/, "must be stdout or file:<path>").default("stdout"),
     /** Log one line per HTTP request (method, path, status, duration; never bodies or headers). */
     LOG_REQUESTS: bool.default("false"),
@@ -152,8 +152,8 @@ export const configSchema = z
     USAGE_SYNC_INTERVAL: positiveInt.default(60),
     USAGE_ALLOW_PRIVATE_HOSTS: bool.default("false"),
     /** Provider plugins for cloud usage: npm package names or absolute file paths, comma separated. */
-    QD_PLUGINS: z.string().default("").transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean)),
-    QD_SOURCE_URL: z.string().default("https://github.com/emeinardus/quarterdeck"),
+    QS_PLUGINS: z.string().default("").transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean)),
+    QS_SOURCE_URL: z.string().default("https://github.com/emeinardus/quarterstack"),
     PORT: positiveInt.default(8080),
   })
   .superRefine((c, ctx) => {
@@ -169,10 +169,10 @@ export const configSchema = z
     need(["postmark", "resend"].includes(c.MAIL_DRIVER) && !c.MAIL_API_KEY, "MAIL_API_KEY", `required when MAIL_DRIVER=${c.MAIL_DRIVER}`);
     need(c.STORAGE_DRIVER === "s3" && !(c.S3_BUCKET && c.S3_ACCESS_KEY && c.S3_SECRET_KEY), "S3_BUCKET", "S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY are required when STORAGE_DRIVER=s3");
     need(c.WEB_PUSH && !(c.VAPID_PUBLIC_KEY && c.VAPID_PRIVATE_KEY), "VAPID_PRIVATE_KEY", "VAPID keys are required when WEB_PUSH=on");
-    need(!!c.VAPID_PUBLIC_KEY && !isVapidPublicKey(c.VAPID_PUBLIC_KEY), "VAPID_PUBLIC_KEY", "not a VAPID public key (base64url, 65 bytes); create one with `qd vapid`");
-    need(!!c.VAPID_PRIVATE_KEY && !isVapidPrivateKey(c.VAPID_PRIVATE_KEY), "VAPID_PRIVATE_KEY", "not a VAPID private key (base64url, 32 bytes); create one with `qd vapid`");
+    need(!!c.VAPID_PUBLIC_KEY && !isVapidPublicKey(c.VAPID_PUBLIC_KEY), "VAPID_PUBLIC_KEY", "not a VAPID public key (base64url, 65 bytes); create one with `qs vapid`");
+    need(!!c.VAPID_PRIVATE_KEY && !isVapidPrivateKey(c.VAPID_PRIVATE_KEY), "VAPID_PRIVATE_KEY", "not a VAPID private key (base64url, 32 bytes); create one with `qs vapid`");
     need(!!c.VAPID_SUBJECT && !/^(mailto:[^\s@]+@[^\s@]+|https:\/\/[^\s]+)$/.test(c.VAPID_SUBJECT), "VAPID_SUBJECT", "must be mailto:you@example.org or an https address");
     need(c.REVIEW_RUNNER !== "off" && !c.CLAUDE_CODE_OAUTH_TOKEN, "CLAUDE_CODE_OAUTH_TOKEN", "required when REVIEW_RUNNER is not off (run `claude setup-token`)");
   });
 
-export type QuarterdeckConfig = z.infer<typeof configSchema>;
+export type QuarterstackConfig = z.infer<typeof configSchema>;

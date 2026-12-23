@@ -6,4 +6,4 @@
 
 - [ ] `pnpm build && pnpm test` passes
 - [ ] Documented in `docs/en` and `docs/de`, if people notice the change
-- [ ] Commits are signed off (`git commit -s`)
+- [ ] I have read and accept the [contributor agreement](https://github.com/emeinardus/quarterstack/blob/main/CLA.md)

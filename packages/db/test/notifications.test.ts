@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NotificationService, ulid, type MailMessage, type Mailer, type User, type UserId } from "@quarterdeck/core";
+import { NotificationService, ulid, type MailMessage, type Mailer, type User, type UserId } from "@quarterstack/core";
 import { createDb, migrateToLatest, SqlNotificationRepository, SqlPreferenceRepository, SqlUserRepository, type Db } from "../src";
 
 const dialects: [string, string][] = [["sqlite", "sqlite::memory:"]];
@@ -36,7 +36,7 @@ describe.each(dialects)("notifications on %s", (_n, url) => {
     await migrateToLatest(db);
     a = await user("Ana");
     b = await user("Bo");
-    const settings = { language: "en" as const, get mailSends() { return sending; }, settingsUrl: "https://qd.example.org/notifications" };
+    const settings = { language: "en" as const, get mailSends() { return sending; }, settingsUrl: "https://qs.example.org/notifications" };
     service = new NotificationService(new SqlNotificationRepository(db), new SqlPreferenceRepository(db), new SqlUserRepository(db), mailer, { now: () => (now = new Date(now.getTime() + 1000)) }, settings);
   });
   afterAll(async () => db.close());

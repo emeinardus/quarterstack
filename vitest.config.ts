@@ -8,9 +8,9 @@ export default defineConfig({
     include: ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts"],
     environment: "node",
     alias: {
-      "@quarterdeck/config": src("config"),
-      "@quarterdeck/core": src("core"),
-      "@quarterdeck/db": src("db"),
+      "@quarterstack/config": src("config"),
+      "@quarterstack/core": src("core"),
+      "@quarterstack/db": src("db"),
     },
   },
 });

@@ -4,7 +4,7 @@ import { SETUP } from "../tokens";
 import type { SetupInput, SetupService } from "./setup.service";
 
 /** Without a process manager somebody has to start the server again by hand. */
-const restarts = process.env.QD_SUPERVISED === "1";
+const restarts = process.env.QS_SUPERVISED === "1";
 
 /** Only mounted in setup mode. All routes except unlock need the token returned by unlock. */
 @Controller("api/v1/setup")

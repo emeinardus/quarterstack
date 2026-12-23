@@ -1,6 +1,6 @@
 # Notifications
 
-Quarterdeck tells you about things that happen in your repositories: in the app (inbox) and, if you want, by e-mail.
+Quarterstack tells you about things that happen in your repositories: in the app (inbox) and, if you want, by e-mail.
 
 ## What you get notified about
 
@@ -34,13 +34,13 @@ Set these in the instance's configuration (see [Configuration](configuration.md)
 | `resend` | `MAIL_API_KEY` | [Resend](https://resend.com) |
 | `postmark` | `MAIL_API_KEY` (server token) | [Postmark](https://postmarkapp.com) |
 
-Also `MAIL_FROM` (sender, e.g. `Quarterdeck <qd@example.org>`; the domain must be allowed by your provider) and `NOTIFICATION_LANGUAGE` (`en` default, or `de`; the language of notifications and e-mails for people who have not chosen one in their account).
+Also `MAIL_FROM` (sender, e.g. `Quarterstack <qs@example.org>`; the domain must be allowed by your provider) and `NOTIFICATION_LANGUAGE` (`en` default, or `de`; the language of notifications and e-mails for people who have not chosen one in their account).
 
 *Test mail to me* on the notifications page sends a message to your own address and shows the reason if it fails.
 
 ## Daily digest
 
-Once a day Quarterdeck can send you a summary: overdue tasks, tasks due today, issues and pull requests assigned to you, open pull requests of others, and how many pull requests were merged yesterday. Everything comes from what Quarterdeck already stores; nothing is fetched from GitHub when the digest is built. Sections without entries are left out, and if there is nothing to report at all, nothing is sent.
+Once a day Quarterstack can send you a summary: overdue tasks, tasks due today, issues and pull requests assigned to you, open pull requests of others, and how many pull requests were merged yesterday. Everything comes from what Quarterstack already stores; nothing is fetched from GitHub when the digest is built. Sections without entries are left out, and if there is nothing to report at all, nothing is sent.
 
 Set it up under *More → Notifications → Daily digest*:
 

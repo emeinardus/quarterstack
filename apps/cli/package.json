@@ -1,17 +1,17 @@
 {
-  "name": "@quarterdeck/cli",
+  "name": "@quarterstack/cli",
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "bin": {
-    "qd": "dist/main.js",
-    "quarterdeck": "dist/main.js"
+    "qs": "dist/main.js",
+    "quarterstack": "dist/main.js"
   },
   "main": "dist/main.js",
   "dependencies": {
-    "@quarterdeck/config": "workspace:*",
-    "@quarterdeck/core": "workspace:*",
-    "@quarterdeck/db": "workspace:*",
+    "@quarterstack/config": "workspace:*",
+    "@quarterstack/core": "workspace:*",
+    "@quarterstack/db": "workspace:*",
     "basic-ftp": "^6.2.6",
     "blakejs": "^1.2.1",
     "fflate": "^0.8.4",

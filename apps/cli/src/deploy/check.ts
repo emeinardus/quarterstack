@@ -26,7 +26,7 @@ export async function checkBackend(http: Http, api: string, version: string, wai
       try {
         meta = JSON.parse(r.text);
       } catch {
-        last = "the answer does not come from Quarterdeck";
+        last = "the answer does not come from Quarterstack";
         continue;
       }
       if (meta.setupMode) last = `it is not fully configured${meta.missing?.length ? `; missing: ${meta.missing.join(", ")}` : ""}`;

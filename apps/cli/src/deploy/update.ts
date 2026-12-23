@@ -6,7 +6,7 @@ import { loadSpec, SPEC_FILE, type DeployDeps } from "./command";
 import { compareVersions, DeployError, githubHeaders, type Http } from "./release";
 import { parseSpec, readSecrets, SpecError } from "./spec";
 
-const BRANCH = "quarterdeck-update";
+const BRANCH = "quarterstack-update";
 
 interface GitHubRelease {
   tag_name: string;
@@ -25,7 +25,7 @@ export function withVersion(text: string, version: string): string {
 
 export async function newerReleases(http: Http, source: string, current: string, token?: string, api = "https://api.github.com"): Promise<(GitHubRelease & { version: string })[]> {
   const res = await http(`${api}/repos/${source}/releases?per_page=100`, { headers: githubHeaders(token) });
-  if (!res.ok) throw new DeployError(`Reading the versions of ${source} failed (HTTP ${res.status}).${res.status === 404 ? " If it is private, the secret QUARTERDECK_TOKEN needs a token that may read it." : ""}`);
+  if (!res.ok) throw new DeployError(`Reading the versions of ${source} failed (HTTP ${res.status}).${res.status === 404 ? " If it is private, the secret QUARTERSTACK_TOKEN needs a token that may read it." : ""}`);
   return ((await res.json()) as GitHubRelease[])
     .filter((r) => !r.draft && !r.prerelease && /^v\d+\.\d+\.\d+$/.test(r.tag_name))
     .map((r) => ({ ...r, version: r.tag_name.slice(1) }))
@@ -36,7 +36,7 @@ export async function newerReleases(http: Http, source: string, current: string,
 /** A name in somebody else's notes must not notify that person from this repository. */
 const quiet = (text: string) => text.replace(/@(?=[\w-])/g, "@\u200b");
 
-/** qd update [--pull-request]: moves quarterdeck.yaml to the newest version, in the file or as a pull request. */
+/** qs update [--pull-request]: moves quarterstack.yaml to the newest version, in the file or as a pull request. */
 export async function updateCommand(io: Io, args: string[], deps: DeployDeps): Promise<number> {
   try {
     const spec = loadSpec();
@@ -46,7 +46,7 @@ export async function updateCommand(io: Io, args: string[], deps: DeployDeps): P
       return 0;
     }
     const api = deps.env.GITHUB_API_URL ?? "https://api.github.com";
-    const newer = await newerReleases(deps.http, spec.source, spec.version, secrets.QUARTERDECK_TOKEN ?? secrets.GH_TOKEN, api);
+    const newer = await newerReleases(deps.http, spec.source, spec.version, secrets.QUARTERSTACK_TOKEN ?? secrets.GH_TOKEN, api);
     const newest = newer[0];
     if (!newest) {
       io.out(`${spec.version} is the newest version.`);
@@ -77,7 +77,7 @@ export async function updateCommand(io: Io, args: string[], deps: DeployDeps): P
     if (parseSpec(text).version !== spec.version) throw new DeployError(`${SPEC_FILE} changed in the meantime; the next run looks again.`);
 
     // One branch, always rebuilt from the default branch: a newer version replaces the open pull request instead of adding one.
-    const title = `Update Quarterdeck to ${newest.version}`;
+    const title = `Update Quarterstack to ${newest.version}`;
     const branch = await gh("GET", `/contents/${SPEC_FILE}?ref=${BRANCH}`, undefined, [404]);
     const open = (await gh("GET", `/pulls?state=open&head=${repo.split("/")[0]}:${BRANCH}`)).body as { number: number; html_url: string; title: string }[];
     if (open[0]?.title === title && branch.status === 200 && Buffer.from(branch.body.content, "base64").toString("utf8") === withVersion(text, newest.version)) {

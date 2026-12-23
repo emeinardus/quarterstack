@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DomainError } from "@quarterdeck/core";
+import { DomainError } from "@quarterstack/core";
 import type { z } from "zod";
 
 /** Parses a request body; failures become a 422 problem with one entry per field. */

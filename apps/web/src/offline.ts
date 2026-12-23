@@ -3,22 +3,22 @@
 
 /** Only what a person reads on the go. Never settings, tokens or credentials. */
 const KEEP = /^\/v1\/(meta|auth\/status|dashboard|projects|areas|tasks|notes|inbox|bookmarks|snippets)(\/|\?|$)/;
-const DB = "qd-offline";
+const DB = "qs-offline";
 const STORE = "captures";
 
 export const keepable = (path: string) => KEEP.test(path);
 
 // What anybody may see on this device: how the instance is set up, and who is signed in (replaced with every answer).
-const SHARED = "qd-shared-v2";
+const SHARED = "qs-shared-v2";
 // Everything else is kept per person, so the next one to sign in cannot read it.
-const DATA = "qd-data-";
+const DATA = "qs-data-";
 const dataOf = (user: string) => `${DATA}v2-${user}`;
 const isShared = (url: string) => /\/config\.json$|\/v1\/(meta|auth\/status)$/.test(url);
 
 /** The person this page works for; empty while nobody is signed in. */
 let owner = "";
-const LAST = "qd.user";
-const SIGN_OUT = "qd.sign-out";
+const LAST = "qs.user";
+const SIGN_OUT = "qs.sign-out";
 
 function setting(key: string): string | null {
   try {
@@ -154,7 +154,7 @@ async function deliver(entry: Queued, post: (path: string, json: unknown) => Pro
 async function alone(work: () => Promise<number>): Promise<number> {
   const locks = globalThis.navigator?.locks;
   if (!locks) return work();
-  return locks.request("qd-flush", { ifAvailable: true }, (lock) => (lock ? work() : 0));
+  return locks.request("qs-flush", { ifAvailable: true }, (lock) => (lock ? work() : 0));
 }
 
 let sending = false;

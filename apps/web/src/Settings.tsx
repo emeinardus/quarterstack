@@ -126,7 +126,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
   }
 
   async function restart() {
-    if (!confirm(t("Restart Quarterdeck now? The page is unreachable for a moment.", "Quarterdeck jetzt neu starten? Die Seite ist für einen Moment nicht erreichbar."))) return;
+    if (!confirm(t("Restart Quarterstack now? The page is unreachable for a moment.", "Quarterstack jetzt neu starten? Die Seite ist für einen Moment nicht erreichbar."))) return;
     setError(null);
     try {
       await api(apiUrl, "/v1/settings/restart", { method: "POST", json: {} });
@@ -170,7 +170,7 @@ export function Settings({ apiUrl }: { apiUrl: string }) {
       {(data.restartPending || saved) && (
         <div className="card editor stack" role="status">
           <strong>{t("Restart needed", "Neustart nötig")}</strong>
-          <span className="small muted">{t("Saved changes apply only after Quarterdeck is restarted.", "Gespeicherte Änderungen gelten erst, wenn Quarterdeck neu gestartet wurde.")}</span>
+          <span className="small muted">{t("Saved changes apply only after Quarterstack is restarted.", "Gespeicherte Änderungen gelten erst, wenn Quarterstack neu gestartet wurde.")}</span>
           {data.canRestart ? (
             <div><button className="btn pri" type="button" disabled={restarting} onClick={() => void restart()}>{restarting ? t("Restarting …", "Startet neu …") : t("Restart now", "Jetzt neu starten")}</button></div>
           ) : (

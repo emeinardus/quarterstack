@@ -10,27 +10,27 @@ COPY packages ./packages
 COPY apps ./apps
 RUN pnpm install --frozen-lockfile
 RUN pnpm build
-RUN pnpm --filter @quarterdeck/api deploy --legacy --prod /out/api \
- && pnpm --filter @quarterdeck/cli deploy --legacy --prod /out/cli \
+RUN pnpm --filter @quarterstack/api deploy --legacy --prod /out/api \
+ && pnpm --filter @quarterstack/cli deploy --legacy --prod /out/cli \
  && cp -r apps/web/dist /out/web
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
     PORT=8080 \
-    QD_ENV_FILE=/data/quarterdeck.env \
-    QD_SUPERVISED=1 \
-    QD_WEB_DIR=/app/web
+    QS_ENV_FILE=/data/quarterstack.env \
+    QS_SUPERVISED=1 \
+    QS_WEB_DIR=/app/web
 # For Claude reviews: git fetches the code, the docker command starts the review containers (it needs access to a daemon, see docs/en/reviews.md).
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
 # The version this image was built from; empty for a build of one's own.
-ARG QD_BUILD_VERSION=""
-ENV QD_BUILD_VERSION=$QD_BUILD_VERSION
+ARG QS_BUILD_VERSION=""
+ENV QS_BUILD_VERSION=$QS_BUILD_VERSION
 WORKDIR /app
 COPY --from=build /out/api ./api
 COPY --from=build /out/cli ./cli
 COPY --from=build /out/web ./web
-RUN printf '#!/bin/sh\nexec node /app/cli/dist/main.js "$@"\n' > /usr/local/bin/qd && chmod +x /usr/local/bin/qd \
+RUN printf '#!/bin/sh\nexec node /app/cli/dist/main.js "$@"\n' > /usr/local/bin/qs && chmod +x /usr/local/bin/qs \
  && mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]

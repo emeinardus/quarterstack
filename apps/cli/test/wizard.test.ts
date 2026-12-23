@@ -5,8 +5,8 @@ import { blake2b } from "blakejs";
 import nacl from "tweetnacl";
 import { parse } from "yaml";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parseEnvFile } from "@quarterdeck/config";
-import { firstAccountCode } from "@quarterdeck/core";
+import { parseEnvFile } from "@quarterstack/config";
+import { firstAccountCode } from "@quarterstack/core";
 import type { SshTools } from "../src/deploy/adapter";
 import { DeployError } from "../src/deploy/release";
 import { backendEnv, checkEnv, parseSpec } from "../src/deploy/spec";
@@ -56,11 +56,11 @@ function web(routes: Record<string, Reply>) {
 }
 
 const noSsh: SshTools = { readHostKey: () => Promise.reject(new Error("no ssh")), run: () => Promise.reject(new Error("no ssh")), openWebspace: () => Promise.reject(new Error("no ssh")) };
-const deps = (more: Partial<WizardDeps>): WizardDeps => ({ io: terminal([]).io, fetch: web({}).fetch, gh: { token: () => null, addRights: () => false }, ssh: noSsh, tryDatabase: async () => null, envFile: join(dir, "quarterdeck.env"), folder: join(dir, "Quarterdeck"), wait: async () => {}, ...more });
+const deps = (more: Partial<WizardDeps>): WizardDeps => ({ io: terminal([]).io, fetch: web({}).fetch, gh: { token: () => null, addRights: () => false }, ssh: noSsh, tryDatabase: async () => null, envFile: join(dir, "quarterstack.env"), folder: join(dir, "Quarterstack"), wait: async () => {}, ...more });
 
 const cwd = process.cwd();
 let dir: string;
-beforeEach(() => process.chdir((dir = mkdtempSync(join(tmpdir(), "qd-wiz-")))));
+beforeEach(() => process.chdir((dir = mkdtempSync(join(tmpdir(), "qs-wiz-")))));
 afterEach(() => {
   process.chdir(cwd);
   setLang("en");
@@ -82,14 +82,14 @@ describe("addresses", () => {
   });
 });
 
-describe("qd setup on this computer", () => {
+describe("qs setup on this computer", () => {
   it("asks three things and writes a private file", async () => {
-    const s = terminal([["How should Quarterdeck run", "2"], ["Under which address", ""], ["Where should the data be stored", "1"], ["Path of the database", ""], ["Connect GitHub now", ""], ["Set up some of it", ""], ["Enter: go ahead", ""]]);
+    const s = terminal([["How should Quarterstack run", "2"], ["Under which address", ""], ["Where should the data be stored", "1"], ["Path of the database", ""], ["Connect GitHub now", ""], ["Set up some of it", ""], ["Enter: go ahead", ""]]);
     const r = await runWizard(deps({ io: s.io }));
     expect(s.left).toEqual([]);
-    expect(statSync("quarterdeck.env").mode & 0o777).toBe(0o600);
-    const env = parseEnvFile(readFileSync("quarterdeck.env", "utf8"));
-    expect(env).toMatchObject({ QD_PUBLIC_URL: "http://localhost:8080", AUTH_METHODS: "local", DATABASE_URL: `sqlite://${join(dir, "quarterdeck.db")}` });
+    expect(statSync("quarterstack.env").mode & 0o777).toBe(0o600);
+    const env = parseEnvFile(readFileSync("quarterstack.env", "utf8"));
+    expect(env).toMatchObject({ QS_PUBLIC_URL: "http://localhost:8080", AUTH_METHODS: "local", DATABASE_URL: `sqlite://${join(dir, "quarterstack.db")}` });
     expect(s.text()).toContain(firstAccountCode(r.values.SESSION_SECRET!));
     expect(env).not.toHaveProperty("GITHUB_WEBHOOK_SECRET");
   });
@@ -97,13 +97,13 @@ describe("qd setup on this computer", () => {
   it("keeps the keys of an instance that is there already", async () => {
     const go = async () => {
       await runWizard(deps({ io: terminal([["run", "2"], ["address", "deck.example.org"], ["data", "1"], ["Path", ""], ["GitHub", ""], ["Set up", "y"], ["Send e-mails", ""], ["Push", "y"], ["E-mail address for the push", "me@example.org"], ["Single sign-on", ""], ["Claude review", ""], ["Enter: go ahead", ""]]).io }));
-      return parseEnvFile(readFileSync("quarterdeck.env", "utf8"));
+      return parseEnvFile(readFileSync("quarterstack.env", "utf8"));
     };
     const first = await go();
-    expect(first).toMatchObject({ QD_PUBLIC_URL: "https://deck.example.org", VAPID_SUBJECT: "mailto:me@example.org" });
+    expect(first).toMatchObject({ QS_PUBLIC_URL: "https://deck.example.org", VAPID_SUBJECT: "mailto:me@example.org" });
     const second = await go();
     for (const k of ["SESSION_SECRET", "ENCRYPTION_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]) expect(second[k], k).toBe(first[k]);
-    expect(existsSync("quarterdeck.env.bak")).toBe(true);
+    expect(existsSync("quarterstack.env.bak")).toBe(true);
   });
 
   it("goes back with <, and changes one part from the summary without asking the rest again", async () => {
@@ -113,7 +113,7 @@ describe("qd setup on this computer", () => {
     ]);
     await runWizard(deps({ io: s.io }));
     expect(s.left).toEqual([]);
-    expect(parseEnvFile(readFileSync("quarterdeck.env", "utf8"))).toMatchObject({ QD_PUBLIC_URL: "https://c.example.org", DATABASE_URL: LINK });
+    expect(parseEnvFile(readFileSync("quarterstack.env", "utf8"))).toMatchObject({ QS_PUBLIC_URL: "https://c.example.org", DATABASE_URL: LINK });
     expect(s.text()).not.toContain("geheim");
   });
 
@@ -133,28 +133,28 @@ it("without an instance in the current folder, everything goes into the one fold
     return runWizard(deps({ io: s.io, envFile: undefined })).then(() => (expect(s.left).toEqual([]), s.text()));
   };
   const text = await go([["address", ""]]);
-  const file = join(dir, "Quarterdeck", "localhost", "compose.yaml");
-  expect(text).toContain(`cd "${join(dir, "Quarterdeck", "localhost")}"`);
+  const file = join(dir, "Quarterstack", "localhost", "compose.yaml");
+  expect(text).toContain(`cd "${join(dir, "Quarterstack", "localhost")}"`);
   const read = () => (parse(readFileSync(file, "utf8")) as any).services;
-  const first = read().quarterdeck;
-  expect(first).toMatchObject({ image: "ghcr.io/emeinardus/quarterdeck:edge", ports: ["127.0.0.1:8080:8080"], environment: { DATABASE_URL: "sqlite:///data/quarterdeck.db", QD_PUBLIC_URL: "http://localhost:8080" } });
+  const first = read().quarterstack;
+  expect(first).toMatchObject({ image: "ghcr.io/emeinardus/quarterstack:edge", ports: ["127.0.0.1:8080:8080"], environment: { DATABASE_URL: "sqlite:///data/quarterstack.db", QS_PUBLIC_URL: "http://localhost:8080" } });
   expect(statSync(file).mode & 0o777).toBe(0o600);
   await go([["address", ""]]);
-  expect(read().quarterdeck.environment.ENCRYPTION_KEY).toBe(first.environment.ENCRYPTION_KEY); // a second run keeps the data readable
+  expect(read().quarterstack.environment.ENCRYPTION_KEY).toBe(first.environment.ENCRYPTION_KEY); // a second run keeps the data readable
   await go([["address", "deck.example.org"], ["already a web server", "1"]]);
-  expect(Object.keys((parse(readFileSync(join(dir, "Quarterdeck", "deck.example.org", "compose.yaml"), "utf8")) as any).services)).toEqual(["quarterdeck", "caddy"]);
-  expect(readdirSync(dir)).toEqual(["Quarterdeck"]);
+  expect(Object.keys((parse(readFileSync(join(dir, "Quarterstack", "deck.example.org", "compose.yaml"), "utf8")) as any).services)).toEqual(["quarterstack", "caddy"]);
+  expect(readdirSync(dir)).toEqual(["Quarterstack"]);
 });
 
 it("keeps the wizard in the folder, with something to double-click", () => {
-  const script = join(dir, "qd.cjs");
+  const script = join(dir, "qs.cjs");
   writeFileSync(script, "// wizard");
-  const folder = join(dir, "Quarterdeck");
+  const folder = join(dir, "Quarterstack");
   expect(keepWizard(folder, join(dir, "main.js"))).toBeNull();
-  expect(keepWizard(folder, script, "win32")).toBe(join(folder, "Quarterdeck Setup.cmd"));
-  expect(readFileSync(join(folder, "Quarterdeck Setup.cmd"), "utf8")).toContain("node qd.cjs setup\r\n");
-  expect(keepWizard(folder, join(folder, "qd.cjs"), "darwin")).toContain(".command"); // started from there: nothing to copy
-  expect(readFileSync(join(folder, "qd.cjs"), "utf8")).toBe("// wizard");
+  expect(keepWizard(folder, script, "win32")).toBe(join(folder, "Quarterstack Setup.cmd"));
+  expect(readFileSync(join(folder, "Quarterstack Setup.cmd"), "utf8")).toContain("node qs.cjs setup\r\n");
+  expect(keepWizard(folder, join(folder, "qs.cjs"), "darwin")).toContain(".command"); // started from there: nothing to copy
+  expect(readFileSync(join(folder, "qs.cjs"), "utf8")).toBe("// wizard");
 });
 
 it("asks for the language first, English unless chosen otherwise", async () => {
@@ -188,19 +188,19 @@ describe("how it looks", () => {
 it("writes only a file for people who deploy themselves, and says what a function needs", async () => {
   const s = terminal([["run", "3"], ["address", "deck.example.org"], ["host the web app separately", "y"], ["Address of the backend", ""], ["function", "y"], ["data be stored", "1"], ["Link", LINK], ["GitHub", ""], ["Set up", ""], ["Enter: go ahead", ""]]);
   await runWizard(deps({ io: s.io }));
-  const env = parseEnvFile(readFileSync("quarterdeck.platform.env", "utf8"));
-  expect(env).toMatchObject({ QD_API_URL: "https://deck-api.example.org/api", CORS_ORIGINS: "https://deck.example.org", SCHEDULER: "off" });
+  const env = parseEnvFile(readFileSync("quarterstack.platform.env", "utf8"));
+  expect(env).toMatchObject({ QS_API_URL: "https://deck-api.example.org/api", CORS_ORIGINS: "https://deck.example.org", SCHEDULER: "off" });
   expect(env.CRON_SECRET!.length).toBeGreaterThanOrEqual(24);
   expect(env.DATABASE_URL).toContain("ep-cold-hill-1-pooler."); // many short connections
   expect(s.text()).toContain("https://deck-api.example.org/api/v1/internal/digest/run");
 });
 
-describe("qd setup online", () => {
+describe("qs setup online", () => {
   const G = "https://api.github.com";
   const V = "https://api.vercel.com";
   const R = `${G}/repos/me/instance`;
 
-  /** GitHub with one user, a private Quarterdeck and an empty account; Vercel with two teams. */
+  /** GitHub with one user, a private Quarterstack and an empty account; Vercel with two teams. */
   function services(over: Record<string, Reply> = {}) {
     const box = nacl.box.keyPair();
     const secrets: Record<string, string> = {};
@@ -215,8 +215,8 @@ describe("qd setup online", () => {
         const text = files[u.pathname.split("/contents/")[1]!];
         return text === undefined ? [404, {}] : { sha: "s", content: Buffer.from(text).toString("base64") };
       },
-      [`GET ${G}/repos/emeinardus/quarterdeck`]: (_b: unknown, h: Record<string, string>) => (h.authorization ? {} : [404, {}]),
-      [`GET ${G}/repos/emeinardus/quarterdeck/releases`]: (_b: unknown, h: Record<string, string>) => (h.authorization === "Bearer readtoken" ? { filter: undefined } && [200, []] : [404, {}]),
+      [`GET ${G}/repos/emeinardus/quarterstack`]: (_b: unknown, h: Record<string, string>) => (h.authorization ? {} : [404, {}]),
+      [`GET ${G}/repos/emeinardus/quarterstack/releases`]: (_b: unknown, h: Record<string, string>) => (h.authorization === "Bearer readtoken" ? { filter: undefined } && [200, []] : [404, {}]),
       [`POST ${G}/user/repos`]: () => ((created = true), [201, {}]),
       [`GET ${R}/actions/secrets/public-key`]: { key: Buffer.from(box.publicKey).toString("base64"), key_id: "k" },
       [`GET ${R}/actions/secrets?`]: () => ({ secrets: Object.keys(secrets).map((name) => ({ name })) }),
@@ -231,7 +231,7 @@ describe("qd setup online", () => {
         const path = u.pathname.split("/contents/")[1]!;
         files[path] = Buffer.from(b.content, "base64").toString();
         order.push(path);
-        if (path === "quarterdeck.yaml") run++;
+        if (path === "quarterstack.yaml") run++;
         return {};
       },
       [`POST ${R}/actions/workflows/deploy.yml/dispatches`]: () => (run++, [200, null]),
@@ -240,8 +240,8 @@ describe("qd setup online", () => {
       [`GET ${R}/check-runs/5/annotations`]: () => [200, run === 1 ? [{ annotation_level: "warning", message: "Create this DNS record at the provider of your domain: CNAME  deck-api.example.org  →  cname.vercel-dns.com" }] : []],
       [`GET ${V}/v2/user`]: (_b: unknown, h: Record<string, string>) => (h.authorization === "Bearer vt" ? { user: { username: "me", version: "northstar" } } : [403, {}]),
       [`GET ${V}/v2/teams`]: (_b: unknown, h: Record<string, string>) => (h.authorization === "Bearer vt" ? { teams: [{ id: "team_1", name: "Private" }, { id: "team_2", name: "Club" }] } : [403, {}]),
-      [`GET ${V}/v9/projects/quarterdeck`]: [404, {}],
-      [`GET ${V}/v9/projects/quarterdeck-api`]: { link: { type: "github" } },
+      [`GET ${V}/v9/projects/quarterstack`]: [404, {}],
+      [`GET ${V}/v9/projects/quarterstack-api`]: { link: { type: "github" } },
       ...over,
     });
     return { ...w, secrets, files, order, runs: () => run };
@@ -266,7 +266,7 @@ describe("qd setup online", () => {
     return { ssh, tree };
   }
 
-  const start: Script = [["run", "1"], ["What you need", ""], ["GitHub account me", ""], ["Name of the repository", "instance"], ["may read emeinardus/quarterdeck", "readtoken"]];
+  const start: Script = [["run", "1"], ["What you need", ""], ["GitHub account me", ""], ["Name of the repository", "instance"], ["may read emeinardus/quarterstack", "readtoken"]];
   const vercel: Script = [["Where should the backend run", "2"], ["Vercel token", "vt"], ["In which Vercel account", "1"], ["Name of the Vercel project", ""], ["Where should it run", ""]];
   const gh = { token: () => "ght", addRights: () => false };
 
@@ -274,8 +274,8 @@ describe("qd setup online", () => {
     const s = services();
     const { ssh, tree } = webspace();
     const io = terminal([
-      ["run", "1"], ["What you need", ""], ["GitHub account me", ""], ["Name of the repository", "instance"], ["may read emeinardus/quarterdeck", "wrong"], ["cannot read", "readtoken"],
-      ["Where should the backend run", "2"], ["Vercel token", "nope"], ["does not accept", "vt"], ["In which Vercel account", "1"], ["Name of the Vercel project", "quarterdeck-api"], ["belongs to something else", ""], ["Where should it run", ""],
+      ["run", "1"], ["What you need", ""], ["GitHub account me", ""], ["Name of the repository", "instance"], ["may read emeinardus/quarterstack", "wrong"], ["cannot read", "readtoken"],
+      ["Where should the backend run", "2"], ["Vercel token", "nope"], ["does not accept", "vt"], ["In which Vercel account", "1"], ["Name of the Vercel project", "quarterstack-api"], ["belongs to something else", ""], ["Where should it run", ""],
       ["Where should the web app be", "2"], ["Under which address", "hosting1.netcup.net"], ["belongs to the hosting company", "deck.example.org"], ["Address of the backend", "api.vercel.app"], ["belongs to the hosting company", ""],
       ["Server of the web space", "46.0.0.1"], ["User name", "me"], ["Password", "wrong"], ["[46.0.0.1]", ""], ["[me]", ""], ["Password", "pw"],
       ["There is no folder named deck.example.org", "1"], ["Which folder belongs", ""],
@@ -292,14 +292,14 @@ describe("qd setup online", () => {
     await runWizard(deps({ io: io.io, fetch: s.fetch, gh, ssh }));
     expect(io.left).toEqual([]);
 
-    expect(s.order.at(-1)).toBe("quarterdeck.yaml");
-    const spec = parseSpec(s.files["quarterdeck.yaml"]!);
+    expect(s.order.at(-1)).toBe("quarterstack.yaml");
+    const spec = parseSpec(s.files["quarterstack.yaml"]!);
     expect(spec).toMatchObject({
       version: "edge",
       frontend: { type: "sftp", url: "https://deck.example.org", host: "46.0.0.1", path: "deck.example.org", replace: false },
-      backend: { type: "vercel", url: "https://deck-api.example.org", project: "quarterdeck", team: "team_1", region: "fra1" },
+      backend: { type: "vercel", url: "https://deck-api.example.org", project: "quarterstack", team: "team_1", region: "fra1" },
     });
-    expect(s.secrets).toMatchObject({ FRONTEND_PASSWORD: "pw", VERCEL_TOKEN: "vt", QUARTERDECK_TOKEN: "readtoken", QD_GITHUB_CLIENT_SECRET: "csecret" });
+    expect(s.secrets).toMatchObject({ FRONTEND_PASSWORD: "pw", VERCEL_TOKEN: "vt", QUARTERSTACK_TOKEN: "readtoken", QS_GITHUB_CLIENT_SECRET: "csecret" });
     expect(s.secrets.DATABASE_URL).toContain("-pooler.");
     expect(checkEnv(backendEnv(spec, s.secrets), new Set())).toEqual([]);
 
@@ -310,7 +310,7 @@ describe("qd setup online", () => {
     expect(s.runs()).toBe(2);
     // System folders and secrets stay out of sight; the code is in a private file, not on the screen.
     expect(text).not.toMatch(/\) (bin|etc|logs)/);
-    const keys = readFileSync("Quarterdeck/instance/keys.txt", "utf8");
+    const keys = readFileSync("Quarterstack/instance/keys.txt", "utf8");
     expect(keys).toContain(firstAccountCode(s.secrets.SESSION_SECRET!));
     expect(text).not.toContain(firstAccountCode(s.secrets.SESSION_SECRET!));
     for (const secret of ["csecret", "readtoken", "geheim", s.secrets.ENCRYPTION_KEY!]) expect(text + Object.values(s.files).join()).not.toContain(secret);
@@ -321,7 +321,7 @@ describe("qd setup online", () => {
     const io = terminal([...start, ...vercel, ["web app be", "2"], ["Under which address", "example.org"], ["Address of the backend", ""], ["Server", "ftp.host.net"], ["User name", "ftponly"], ["Password", "pw"], ["Which folder", ""], ["is not empty: index.html", "y"], ["data be stored", "1"], ["Link", LINK], ["GitHub", ""], ["Set up", ""], ["Enter: go ahead", ""], ["check again", "2"]]);
     await runWizard(deps({ io: io.io, fetch: s.fetch, gh, ssh: webspace().ssh }));
     expect(io.left).toEqual([]);
-    expect(parseSpec(s.files["quarterdeck.yaml"]!)).toMatchObject({ frontend: { type: "ftps", path: "example.org", replace: true }, backend: { url: "https://api.example.org" } });
+    expect(parseSpec(s.files["quarterstack.yaml"]!)).toMatchObject({ frontend: { type: "ftps", path: "example.org", replace: true }, backend: { url: "https://api.example.org" } });
     expect(io.text()).toContain("FTP over TLS");
   });
 
@@ -339,7 +339,7 @@ describe("qd setup online", () => {
     const io = terminal([...start, ...vercel, ["web app be", "3"], ["only under one of these conditions", "3"], ["web app be", "1"], ["free name below vercel.app", "my-deck.vercel.app"], ["data be stored", "1"], ["Link", LINK], ["GitHub", ""], ["Set up", ""], ["Enter: go ahead", ""], ["check again", ""]]);
     await runWizard(deps({ io: io.io, fetch: s.fetch, gh }));
     expect(io.left).toEqual([]);
-    const spec = parseSpec(s.files["quarterdeck.yaml"]!);
+    const spec = parseSpec(s.files["quarterstack.yaml"]!);
     expect([spec.frontend.type, spec.frontend.url, spec.backend.url]).toEqual(["backend", "https://my-deck.vercel.app", "https://my-deck.vercel.app"]);
   });
 
@@ -350,12 +350,12 @@ describe("qd setup online", () => {
     const io = terminal([...start, ["backend run", "1"], ["Address of the server", "1.2.3.4"], ["User name for SSH", ""], ["How should your repository", ""], ["authorized_keys", ""], ["web server such as nginx", "1"], ["Token for the image", "it"], ["web app be", "1"], ["Under which address", "deck.example.org"], ["data be stored", "1"], ["GitHub", ""], ["Set up", ""], ["Enter: go ahead", ""], ["Your answers are kept", ""], ["check again", "2"]]);
     await runWizard(deps({ io: io.io, fetch, gh, ssh: webspace().ssh }));
     expect(io.left).toEqual([]);
-    expect(parseSpec(s.files["quarterdeck.yaml"]!)).toMatchObject({ frontend: { type: "backend" }, backend: { type: "server", host: "1.2.3.4", user: "root", https: "caddy" } });
-    expect(s.secrets).toMatchObject({ DATABASE_URL: "sqlite:///data/quarterdeck.db", REGISTRY_TOKEN: "it" });
+    expect(parseSpec(s.files["quarterstack.yaml"]!)).toMatchObject({ frontend: { type: "backend" }, backend: { type: "server", host: "1.2.3.4", user: "root", https: "caddy" } });
+    expect(s.secrets).toMatchObject({ DATABASE_URL: "sqlite:///data/quarterstack.db", REGISTRY_TOKEN: "it" });
     expect(s.secrets.BACKEND_SSH_KEY).toContain("PRIVATE KEY");
     expect(s.secrets).not.toHaveProperty("CRON_SECRET");
     expect(Object.keys(s.files)).not.toContain(".github/workflows/jobs.yml");
-    expect(readFileSync("Quarterdeck/instance/keys.txt", "utf8")).toContain(s.secrets.ENCRYPTION_KEY!);
+    expect(readFileSync("Quarterstack/instance/keys.txt", "utf8")).toContain(s.secrets.ENCRYPTION_KEY!);
   });
 
   it("shows why a deployment failed and lets one answer be changed", async () => {
@@ -373,7 +373,7 @@ describe("qd setup online", () => {
     await runWizard(deps({ io: io.io, fetch, gh }));
     expect(io.left).toEqual([]);
     expect(io.text()).not.toContain("exit code 1");
-    expect(parseSpec(s.files["quarterdeck.yaml"]!).frontend.url).toBe("https://new.example.org");
+    expect(parseSpec(s.files["quarterstack.yaml"]!).frontend.url).toBe("https://new.example.org");
   });
 
   it("uploads the web app from here when GitHub does not reach the web space", async () => {
@@ -394,7 +394,7 @@ describe("qd setup online", () => {
     expect(io.text()).toContain("Open https://example.org and create your account");
   });
 
-  it("asks what to do with a database that belongs to a Quarterdeck already", async () => {
+  it("asks what to do with a database that belongs to a Quarterstack already", async () => {
     const key = Buffer.alloc(32, 9).toString("base64");
     const run = async (rest: Script) => {
       const s = services();
@@ -403,10 +403,10 @@ describe("qd setup online", () => {
       expect(io.left).toEqual([]);
       return { s, text: io.text() };
     };
-    const kept = await run([["already belongs to a Quarterdeck", "2"], ["Former encryption key", "short"], ["no such key", key]]);
-    expect(kept.s.secrets.QD_ENCRYPTION_KEY ?? kept.s.secrets.ENCRYPTION_KEY).toBe(key);
+    const kept = await run([["already belongs to a Quarterstack", "2"], ["Former encryption key", "short"], ["no such key", key]]);
+    expect(kept.s.secrets.QS_ENCRYPTION_KEY ?? kept.s.secrets.ENCRYPTION_KEY).toBe(key);
     expect(kept.text).toContain("sign in as before");
-    const other = await run([["already belongs to a Quarterdeck", "1"], ["data be stored", "1"], ["Link", LINK.replace("cold", "warm")]]);
+    const other = await run([["already belongs to a Quarterstack", "1"], ["data be stored", "1"], ["Link", LINK.replace("cold", "warm")]]);
     expect(other.s.secrets.DATABASE_URL).toContain("warm-hill");
     expect(other.text).toContain("create your account");
   });
@@ -414,7 +414,7 @@ describe("qd setup online", () => {
   it("speaks German", async () => {
     setLang("de");
     const s = services();
-    const io = terminal([["Wie soll Quarterdeck laufen", "1"], ["Webspace sollte schon existieren", ""], ["GitHub-Account me", "j"], ["Name des Repositorys", "zurück"], ["GitHub-Account me", "x"], ["mit j oder n", ""], ["Name des Repositorys", "<"]]);
+    const io = terminal([["Wie soll Quarterstack laufen", "1"], ["Webspace sollte schon existieren", ""], ["GitHub-Account me", "j"], ["Name des Repositorys", "zurück"], ["GitHub-Account me", "x"], ["mit j oder n", ""], ["Name des Repositorys", "<"]]);
     await expect(runWizard(deps({ io: io.io, fetch: s.fetch, gh }))).rejects.toThrow("Deinen GitHub-Account");
   });
 });

@@ -36,8 +36,8 @@ export const FRONTEND_SCRIPT = `#!/bin/sh
 # Puts the web app online. Called by the Deploy workflow; exit code 0 means it worked.
 # Afterwards the workflow opens frontend.url and checks it.
 #
-#   QD_VERSION   the version, e.g. 1.4.0
-#   QD_SITE      folder with the finished files, for any web server that answers unknown addresses with index.html
+#   QS_VERSION   the version, e.g. 1.4.0
+#   QS_SITE      folder with the finished files, for any web server that answers unknown addresses with index.html
 #
 # Every repository secret is there under its own name.
 set -eu
@@ -48,13 +48,13 @@ exit 1
 # Examples, one is enough:
 #
 # Cloudflare Pages (secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
-#   npx wrangler pages deploy "$QD_SITE" --project-name my-project --branch main
+#   npx wrangler pages deploy "$QS_SITE" --project-name my-project --branch main
 #
 # Netlify (secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID; needs a file _redirects with: /* /index.html 200)
-#   npx netlify-cli deploy --prod --dir "$QD_SITE"
+#   npx netlify-cli deploy --prod --dir "$QS_SITE"
 #
 # A bucket (AWS access keys as secrets)
-#   aws s3 sync "$QD_SITE" s3://my-bucket --delete
+#   aws s3 sync "$QS_SITE" s3://my-bucket --delete
 `;
 
 const script = frontend({
@@ -67,7 +67,7 @@ const script = frontend({
   async deploy(site, { spec, release, secrets }) {
     const dir = workFolder();
     writeFiles(dir, site);
-    await runScript(spec.run, secrets, { QD_VERSION: release.version, QD_SITE: dir });
+    await runScript(spec.run, secrets, { QS_VERSION: release.version, QS_SITE: dir });
   },
   async ask({ iv }) {
     iv.info(t("Your repository gets deploy-frontend.sh with examples. The first deployment stops there until you have filled it in.", "Dein Repository bekommt deploy-frontend.sh mit Beispielen. Die erste Veröffentlichung hält dort an, bis du es ausgefüllt hast."));

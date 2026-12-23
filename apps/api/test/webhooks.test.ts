@@ -2,9 +2,9 @@ import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { configSchema, generateInstanceSecrets } from "@quarterdeck/config";
-import { createDb, migrateToLatest } from "@quarterdeck/db";
-import type { GitHubClient, MailMessage, PasswordHasher, RemoteRepo } from "@quarterdeck/core";
+import { configSchema, generateInstanceSecrets } from "@quarterstack/config";
+import { createDb, migrateToLatest } from "@quarterstack/db";
+import type { GitHubClient, MailMessage, PasswordHasher, RemoteRepo } from "@quarterstack/core";
 import { createApp } from "../src/create-app";
 import { createLogger } from "../src/logger";
 import { GitHubOAuth } from "../src/github/oauth";
@@ -53,7 +53,7 @@ afterEach(async () => {
 async function build(env: Record<string, string> = {}) {
   const db = createDb("sqlite::memory:");
   await migrateToLatest(db);
-  const config = configSchema.parse({ QD_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", NOTIFICATION_LANGUAGE: "de", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), ...env });
+  const config = configSchema.parse({ QS_PUBLIC_URL: "http://localhost:8080", DATABASE_URL: "sqlite::memory:", SIGNUP_MODE: "open", NOTIFICATION_LANGUAGE: "de", GITHUB_CLIENT_ID: "cid", GITHUB_CLIENT_SECRET: "csec", ...generateInstanceSecrets(), ...env });
   app = await createApp({ runtime: { mode: "ready", config, db, envFile: "none", webDir: null }, logger: createLogger("silent" as "info"), hasher, githubClient: github, githubOAuth: oauth, mailer: { send: async (m) => { if (mailFails) throw new Error("mail: the mail server could not be reached (check SMTP_URL)"); mailed.push(m); return { id: "1" }; } } });
   await app.init();
   return app;
@@ -93,7 +93,7 @@ describe("signature", () => {
 });
 
 describe("payloads", () => {
-  it("reduces events to Quarterdeck's shapes and ignores the rest", () => {
+  it("reduces events to Quarterstack's shapes and ignores the rest", () => {
     expect(parseWebhook("ping", {})).toEqual({ type: "ping" });
     expect(parseWebhook("push", {})).toEqual({ type: "ignored", event: "push" });
     const pr = parseWebhook("pull_request", { action: "opened", repository: repoPayload(), pull_request: pullPayload(4, { merged_at: "2026-12-21T10:00:00Z", state: "closed" }) });
@@ -292,7 +292,7 @@ describe("notifications endpoints", () => {
   it("sends a test mail to the person, or says why not", async () => {
     const { a } = await tracking();
     expect((await a.post("/api/v1/notifications/test-email", {}).expect(200)).body).toEqual({ sent: false });
-    expect(mailed.at(-1)).toMatchObject({ to: "ana@example.org", subject: "Testnachricht von Quarterdeck" });
+    expect(mailed.at(-1)).toMatchObject({ to: "ana@example.org", subject: "Testnachricht von Quarterstack" });
     mailFails = true;
     const r = await a.post("/api/v1/notifications/test-email", {});
     expect(r.status).toBe(502);

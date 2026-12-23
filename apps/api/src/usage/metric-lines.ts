@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { UsageMetric } from "@quarterdeck/core";
+import type { UsageMetric } from "@quarterstack/core";
 
 /** One line of the metrics field: `key | label | unit | source | limit`. Blank lines and lines starting with # are ignored. */
 export interface MetricLine {
