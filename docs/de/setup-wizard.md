@@ -24,7 +24,7 @@ Alles andere richtest du dort ein, wo du es brauchst: E-Mail, OpenID Connect und
 
 ## Im Terminal: `qd setup`
 
-`qd setup` ist der Assistent für jede Art von Installation. Starte ihn auf deinem eigenen Rechner: `node qd.cjs setup` mit der Datei aus den [Releases](getting-started.md#einrichtungsassistent-ohne-klonen) oder `pnpm qd setup` in einem Checkout. Auf einem deutschen System spricht er Deutsch, sonst Englisch; `--lang de` oder `--lang en` legt es fest.
+`qd setup` ist der Assistent für jede Art von Installation. Starte ihn auf deinem eigenen Rechner: `node qd.cjs setup` mit der Datei aus den [Releases](getting-started.md#einrichtungsassistent-ohne-klonen) oder `pnpm qd setup` in einem Checkout. Er fragt zuerst nach der Sprache, Englisch oder Deutsch; `--lang de` oder `--lang en` überspringt diese Frage.
 
 **Drei Wege:**
 

@@ -12,7 +12,8 @@ import { configCheck, configInit, dbExport, dbImport, dbMigrate, keysRotate, set
 const HELP = `qd – Quarterdeck command line
 
 Usage:
-  qd setup [--lang en|de]     Set up an instance: where it runs, its address, database, sign-in
+  qd setup                    Set up an instance: where it runs, its address, database, sign-in
+  qd setup --lang en|de       The same without asking for the language first
   qd setup --dir <folder>     Where the wizard keeps its files (default: Quarterdeck on the desktop)
   qd setup --non-interactive  The same without questions, with values from environment variables
   qd deploy [--web-only|--backend-only]  Bring web app and backend to what quarterdeck.yaml says

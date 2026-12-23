@@ -13,11 +13,11 @@ import { buildSite } from "./deploy/site";
 import { apiUrl, frontendOf, parseSpec } from "./deploy/spec";
 import { readHostKey, runOnce } from "./deploy/ssh";
 import { keepWizard, usualFolder } from "./setup/folder";
-import { setLang, systemLang, t, type Lang } from "./setup/i18n";
+import { setLang, t, type Lang } from "./setup/i18n";
 import { ghProgram } from "./setup/repository";
 import { terminalIo } from "./setup/terminal";
 import { SetupAbort, type Fetch } from "./setup/types";
-import { runWizard } from "./setup/wizard";
+import { askLanguage, runWizard } from "./setup/wizard";
 
 export interface Io {
   out(line: string): void;
@@ -189,12 +189,13 @@ export async function dbMigrate(io: Io): Promise<number> {
 
 /** qd setup: the interactive wizard (see setup/wizard.ts). */
 export async function setupInteractive(envFile: string, io: Io, options: { source?: string; lang?: Lang; folder?: string } = {}): Promise<number> {
-  setLang(options.lang ?? systemLang());
+  setLang(options.lang ?? "en");
   const terminal = terminalIo(() => t("Stopped. If you had not agreed yet, nothing was created.", "Abgebrochen. Falls du noch nicht zugestimmt hattest, wurde nichts angelegt."));
   // Inside the image, in a checkout or next to an instance, the configuration belongs there. Otherwise into the one folder.
   const here = !!process.env.QD_ENV_FILE || ["quarterdeck.env", "compose.yaml", "pnpm-workspace.yaml"].some((f) => existsSync(f));
   const folder = resolve(options.folder ?? usualFolder());
   try {
+    if (!options.lang) setLang(await askLanguage(terminal));
     const result = await runWizard({
       io: terminal,
       fetch: globalThis.fetch as unknown as Fetch,

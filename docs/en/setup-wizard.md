@@ -24,7 +24,7 @@ Everything else is set up where it is used: mail, OpenID Connect and Claude revi
 
 ## In the terminal: `qd setup`
 
-`qd setup` is the wizard for every kind of installation. Run it on your own computer: `node qd.cjs setup` with the file from the [releases](getting-started.md#setup-wizard-without-cloning), or `pnpm qd setup` in a checkout. It speaks German on a German system and English otherwise; `--lang en` or `--lang de` decides.
+`qd setup` is the wizard for every kind of installation. Run it on your own computer: `node qd.cjs setup` with the file from the [releases](getting-started.md#setup-wizard-without-cloning), or `pnpm qd setup` in a checkout. It first asks for the language, English or German; `--lang en` or `--lang de` skips that question.
 
 **Three ways:**
 

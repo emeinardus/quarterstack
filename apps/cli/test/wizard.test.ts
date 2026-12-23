@@ -17,7 +17,7 @@ import { colors, fit, large, paint, wrap } from "../src/setup/look";
 import { setLang } from "../src/setup/i18n";
 import type { TerminalIo } from "../src/setup/interview";
 import type { Fetch } from "../src/setup/types";
-import { runWizard, type WizardDeps } from "../src/setup/wizard";
+import { askLanguage, runWizard, type WizardDeps } from "../src/setup/wizard";
 
 /** What is typed, each with a part of the question it belongs to. Fails when another question comes. */
 type Script = [question: string, typed: string][];
@@ -155,6 +155,16 @@ it("keeps the wizard in the folder, with something to double-click", () => {
   expect(readFileSync(join(folder, "Quarterdeck Setup.cmd"), "utf8")).toContain("node qd.cjs setup\r\n");
   expect(keepWizard(folder, join(folder, "qd.cjs"), "darwin")).toContain(".command"); // started from there: nothing to copy
   expect(readFileSync(join(folder, "qd.cjs"), "utf8")).toBe("// wizard");
+});
+
+it("asks for the language first, English unless chosen otherwise", async () => {
+  const ask = (...typed: string[]) => askLanguage(terminal(typed.map((x) => ["Enter: English", x])).io);
+  expect(await ask("")).toBe("en");
+  expect(await ask("fr", "2")).toBe("de");
+  const picked: number[] = [];
+  const menu = { ...terminal([]).io, select: async (entries: { label: string }[], at: number) => (picked.push(at), entries.findIndex((e) => e.label === "Deutsch")) };
+  expect(await askLanguage(menu)).toBe("de");
+  expect(picked).toEqual([0]); // English is preselected
 });
 
 describe("how it looks", () => {

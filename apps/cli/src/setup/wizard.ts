@@ -13,7 +13,7 @@ import { composeFile } from "../deploy/backends/server";
 import { defaultSource } from "../deploy/spec";
 import { newerReleases } from "../deploy/update";
 import { isForeign, siteOf, suggestApiAddress, toAddress } from "./address";
-import { t } from "./i18n";
+import { t, type Lang } from "./i18n";
 import { busy, Interview, menu, type TerminalIo } from "./interview";
 import { DATABASES } from "./registry";
 import { askRepository, latestRun, publish, redeploy, watchDeployment, type GhProgram, type RepositoryAnswer } from "./repository";
@@ -68,6 +68,17 @@ interface Plan {
 }
 
 const BLOCK = "─".repeat(64);
+
+/** The first thing, before anything is said in one of the two. English unless somebody chooses otherwise. */
+export async function askLanguage(io: TerminalIo): Promise<Lang> {
+  io.welcome?.([]);
+  io.out("Language / Sprache", "question");
+  for (;;) {
+    const a = await menu(io, "Enter: English   2: Deutsch > ", [["", "English"], ["2", "Deutsch"]]);
+    if (/^(|1|en|english)$/i.test(a)) return "en";
+    if (/^(2|de|deutsch)$/i.test(a)) return "de";
+  }
+}
 
 /**
  * qd setup. One question at a time, in the order people think: how, where, under which address, which data, who signs
